@@ -129,8 +129,9 @@ export function standardIssues(q: RawQuestion): Issue[] {
       // 12. combined topics
       if (!m.concepts || m.concepts.length < 2) e.push({ rule: 12, msg: 'does not record two or more combined topics' });
       // 13. abstract constants
-      // (an escaped dollar sign, as in a price like \$3, is text, not the start of math)
-      const tex = (q.stem.replace(/\\\$/g, ' ').match(/\$[^$]+\$/g) ?? []).join(' ').replace(/\\[a-zA-Z]+/g, ' ');
+      // (an escaped dollar sign, as in a price like \$3, is text, not the start of math; display math $$…$$ is read
+      // as one span, so the text between two displays is not mistaken for math)
+      const tex = (q.stem.replace(/\\\$/g, ' ').replace(/\$\$([^$]+)\$\$/g, (_, d: string) => '$' + d + '$').match(/\$[^$]+\$/g) ?? []).join(' ').replace(/\\[a-zA-Z]+/g, ' ');
       // any single letter other than the usual variables (x, y, z), function names (f, g) and e, i counts as a constant
       if (!/(^|[^a-zA-Z\\])[a-dh-wA-Z]([^a-zA-Z]|$)/.test(tex.replace(/\b[a-z]{2,}\b/g, ' '))) e.push({ rule: 13, msg: 'uses only numbers (no constant such as a, b, c or k)' });
       // 14. the twist
