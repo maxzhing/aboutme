@@ -19,11 +19,12 @@ import { LINF_STD } from './linf';
 import { LIN2_STD } from './lin2';
 import { INEQ_STD } from './ineq';
 import { EQUIV_STD } from './equiv';
+import { NLEQ_STD } from './nleq';
 
 const strip = ({ tags: _t, ...q }: RawQuestion & { tags?: unknown }): RawQuestion => q;
 
 const FULL: RawQuestion[] = [...SYS_STD, ...[...COET_RESEARCH, ...COET_LIT, ...CID_STD, ...INF_STD, ...COEQ_STD, ...WIC_STD].map(strip)];
-const PATCHES: (Partial<RawQuestion> & { id: string })[] = [...SYS_PATCHES, ...[...TSP_STD, ...CTC_STD].map(({ tags: _t, ...p }) => p), ...TRA_STD, ...SYN_STD, ...SYN_STD_FACTS, ...LIN1_STD, ...LINF_STD, ...LIN2_STD, ...INEQ_STD, ...EQUIV_STD];
+const PATCHES: (Partial<RawQuestion> & { id: string })[] = [...SYS_PATCHES, ...[...TSP_STD, ...CTC_STD].map(({ tags: _t, ...p }) => p), ...TRA_STD, ...SYN_STD, ...SYN_STD_FACTS, ...LIN1_STD, ...LINF_STD, ...LIN2_STD, ...INEQ_STD, ...EQUIV_STD, ...NLEQ_STD];
 
 const fullById = new Map(FULL.map((q) => [q.id, q]));
 const patchById = new Map(PATCHES.map((p) => [p.id, p]));
