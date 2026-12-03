@@ -1,27 +1,27 @@
 # Question standard audit
 
-Generated 2026-11-28 by `scripts/standard-audit.ts`. The rules are in `src/data/questions/standard.ts`.
+Generated 2026-12-03 by `scripts/standard-audit.ts`. The rules are in `src/data/questions/standard.ts`.
 
-**626 of 1549** original questions meet the standard.
+**666 of 1549** original questions meet the standard.
 
 ## Questions failing each rule
 
 | Rule | What it requires | Failing |
 |---|---|---|
-| 1 | Hard tiers match College Board hard questions (all hard-question rules below pass) | 799 |
+| 1 | Hard tiers match College Board hard questions (all hard-question rules below pass) | 766 |
 | 2 | Reading and Writing passages come from a real, checked source; keyed answers avoid absolute words | 214 |
 | 3 | All needed information is given; one defensible answer; no trick wording or double negatives | 2 |
-| 4 | Each wrong choice is a realistic student mistake | 397 |
-| 5 | Real-world settings give enough context; no outside specialist knowledge | 923 |
+| 4 | Each wrong choice is a realistic student mistake | 372 |
+| 5 | Real-world settings give enough context; no outside specialist knowledge | 883 |
 | 6 | Choices match in grammar, length and format | 110 |
-| 7 | A teacher check of the math, grammar or reading logic | 923 |
-| 8 | A bias and clarity check | 923 |
+| 7 | A teacher check of the math, grammar or reading logic | 883 |
+| 8 | A bias and clarity check | 883 |
 | 9 | Hard passages: long, complex sentences and demanding vocabulary | 0 |
 | 10 | Hard reasoning: a claim or hypothesis plus evidence, and a precise logical step | 0 |
 | 11 | Hard grammar: the error is hidden behind an interruption | 186 |
-| 12 | Hard math: two or more topics combined | 613 |
-| 13 | Hard math: abstract constants instead of only numbers | 383 |
-| 14 | Hard math: an extra final step (the twist) | 613 |
+| 12 | Hard math: two or more topics combined | 580 |
+| 13 | Hard math: abstract constants instead of only numbers | 370 |
+| 14 | Hard math: an extra final step (the twist) | 580 |
 | 15 | Hard math: every wrong choice is the result of a specific, predictable mistake | 0 |
 
 ## By skill
@@ -29,7 +29,7 @@ Generated 2026-11-28 by `scripts/standard-audit.ts`. The rules are in `src/data/
 | Skill | Questions | Meet the standard |
 |---|---|---|
 | Linear equations in one variable (`lin1`) | 40 | 40 |
-| Linear functions (`linf`) | 40 | 0 |
+| Linear functions (`linf`) | 40 | 40 |
 | Linear equations in two variables (`lin2`) | 39 | 0 |
 | Systems of two linear equations in two variables (`sys`) | 44 | 44 |
 | Linear inequalities in one or two variables (`ineq`) | 40 | 0 |
