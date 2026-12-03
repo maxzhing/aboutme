@@ -2,26 +2,26 @@
 
 Generated 2026-12-03 by `scripts/standard-audit.ts`. The rules are in `src/data/questions/standard.ts`.
 
-**745 of 1549** original questions meet the standard.
+**810 of 1549** original questions meet the standard.
 
 ## Questions failing each rule
 
 | Rule | What it requires | Failing |
 |---|---|---|
-| 1 | Hard tiers match College Board hard questions (all hard-question rules below pass) | 699 |
+| 1 | Hard tiers match College Board hard questions (all hard-question rules below pass) | 643 |
 | 2 | Reading and Writing passages come from a real, checked source; keyed answers avoid absolute words | 214 |
-| 3 | All needed information is given; one defensible answer; no trick wording or double negatives | 2 |
-| 4 | Each wrong choice is a realistic student mistake | 333 |
-| 5 | Real-world settings give enough context; no outside specialist knowledge | 804 |
+| 3 | All needed information is given; one defensible answer; no trick wording or double negatives | 1 |
+| 4 | Each wrong choice is a realistic student mistake | 295 |
+| 5 | Real-world settings give enough context; no outside specialist knowledge | 739 |
 | 6 | Choices match in grammar, length and format | 109 |
-| 7 | A teacher check of the math, grammar or reading logic | 804 |
-| 8 | A bias and clarity check | 804 |
+| 7 | A teacher check of the math, grammar or reading logic | 739 |
+| 8 | A bias and clarity check | 739 |
 | 9 | Hard passages: long, complex sentences and demanding vocabulary | 0 |
 | 10 | Hard reasoning: a claim or hypothesis plus evidence, and a precise logical step | 0 |
 | 11 | Hard grammar: the error is hidden behind an interruption | 186 |
-| 12 | Hard math: two or more topics combined | 513 |
-| 13 | Hard math: abstract constants instead of only numbers | 335 |
-| 14 | Hard math: an extra final step (the twist) | 513 |
+| 12 | Hard math: two or more topics combined | 457 |
+| 13 | Hard math: abstract constants instead of only numbers | 307 |
+| 14 | Hard math: an extra final step (the twist) | 457 |
 | 15 | Hard math: every wrong choice is the result of a specific, predictable mistake | 0 |
 
 ## By skill
@@ -33,7 +33,7 @@ Generated 2026-12-03 by `scripts/standard-audit.ts`. The rules are in `src/data/
 | Linear equations in two variables (`lin2`) | 39 | 39 |
 | Systems of two linear equations in two variables (`sys`) | 44 | 44 |
 | Linear inequalities in one or two variables (`ineq`) | 40 | 40 |
-| Equivalent expressions (`equiv`) | 65 | 0 |
+| Equivalent expressions (`equiv`) | 65 | 65 |
 | Nonlinear equations in one variable and systems of equations in two variables (`nleq`) | 80 | 0 |
 | Nonlinear functions (`nlf`) | 73 | 0 |
 | Ratios, rates, proportional relationships, and units (`ratio`) | 35 | 0 |
