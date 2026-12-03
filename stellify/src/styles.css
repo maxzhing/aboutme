@@ -398,3 +398,21 @@ a.card, button.card { transition: border-color 160ms ease-out; }
 .l-promise .l-plain ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .l-promise .l-plain li { line-height: 1.5; color: rgb(var(--muted)); }
 .l-promise .l-plain b { color: rgb(var(--ink)); }
+
+/* star pop on press (Feel.tsx); pointer-events off so it never blocks a click */
+.star-pop { position: fixed; z-index: 80; width: 0; height: 0; pointer-events: none; }
+.star-pop span {
+  position: absolute; left: 0; top: 0; width: var(--sz); height: var(--sz); margin: calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2);
+  background: rgb(var(--star));
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  animation: star-pop .62s cubic-bezier(.2, .7, .3, 1) forwards; opacity: 0;
+}
+@keyframes star-pop {
+  0% { transform: translate(0, 0) scale(.3) rotate(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(140deg); opacity: 0; }
+}
+/* a soft squish when a button or choice is pressed */
+.btn-primary:active:not(:disabled), .btn-ghost:active:not(:disabled), .chip:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .star-pop { display: none; } }
+html.reduce-motion .star-pop { display: none; }

@@ -1029,3 +1029,19 @@ test('video lessons: every SAT skill has a video; it plays, stops for the pause-
   // offline, the browser reports the video it could not fetch; that is expected here
   expect(errors.filter((e) => !/Failed to load resource|ERR_FAILED/.test(e))).toEqual([]);
 });
+
+test('onboarding: past SAT section scores can be typed digit by digit, and impossible scores are flagged', async ({ page }) => {
+  const errors = watch(page);
+  await go(page, '/onboarding');
+  await page.getByRole('button', { name: 'The SAT' }).click();
+  const math = page.getByLabel(/Math score/);
+  await math.pressSequentially('5'); await expect(math).toHaveValue('5');
+  await math.pressSequentially('20'); await expect(math).toHaveValue('520');
+  const rw = page.getByLabel(/Reading & Writing score/);
+  await rw.pressSequentially('950'); // three digits, out of range
+  await expect(page.getByRole('alert')).toContainText('160 to 800');
+  await rw.fill(''); await rw.pressSequentially('610');
+  await expect(rw).toHaveValue('610');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

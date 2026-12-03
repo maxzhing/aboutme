@@ -4,9 +4,36 @@ import { haptic, sfx } from '@/lib/sfx';
 import { useStore } from '@/lib/store';
 
 const PRESSABLE = 'button, a[href], [role="tab"], [role="radio"], [role="checkbox"], summary, input[type="checkbox"], input[type="radio"]';
+/** Controls that get a star pop when pressed: buttons, chips, answer choices and tabs (not plain text links). */
+const POPPABLE = 'button, [role="tab"], [role="radio"], [role="checkbox"], .btn, .btn-primary, .btn-ghost, .chip';
+
 /**
- * Press feedback: a quiet sound and a tiny vibration on phones, both off when the student turns sound off.
- * The old ripple and sparkle effects are retired (DESIGN.md: motion only where it carries meaning).
+ * A few gold stars that pop out from the press point and fade, in pure DOM so it costs nothing to React.
+ * Bigger on main buttons and answer choices. Off when the student turns on Reduce motion, or the device asks for it.
+ */
+function starPop(x: number, y: number, big: boolean) {
+  const n = big ? 8 : 5;
+  const wrap = document.createElement('div');
+  wrap.className = 'star-pop';
+  wrap.setAttribute('aria-hidden', 'true');
+  wrap.style.left = `${x}px`; wrap.style.top = `${y}px`;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    const ang = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+    const dist = (big ? 34 : 22) + Math.random() * (big ? 20 : 12);
+    s.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+    s.style.setProperty('--dy', `${Math.sin(ang) * dist}px`);
+    s.style.setProperty('--sz', `${(big ? 12 : 9) + Math.random() * 5}px`);
+    s.style.animationDelay = `${Math.random() * 40}ms`;
+    wrap.appendChild(s);
+  }
+  document.body.appendChild(wrap);
+  window.setTimeout(() => wrap.remove(), 750);
+}
+
+/**
+ * Press feedback: a quiet sound and a tiny vibration on phones (both off when the student turns sound off), and a
+ * small star pop on buttons, chips and answer choices (off with Reduce motion).
  */
 export function SoftFeel() {
   useEffect(() => {
@@ -15,6 +42,11 @@ export function SoftFeel() {
       const el = (e.target as Element | null)?.closest?.(PRESSABLE) as HTMLElement | null;
       if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return;
       if (!el.closest('[data-silent]')) { sfx('tap'); haptic(); }
+      const reduced = useStore.getState().settings.reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced && !el.closest('[data-no-pop]') && el.matches(POPPABLE)) {
+        const big = el.matches('.btn-primary, [role="radio"], [data-testid^="choice"]');
+        starPop(e.clientX, e.clientY, big);
+      }
     };
     document.addEventListener('pointerdown', down, { capture: true, passive: true });
     return () => document.removeEventListener('pointerdown', down, { capture: true });

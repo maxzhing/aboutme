@@ -15,6 +15,31 @@ import { Card, PageHeader, Progress, cn } from '@/components/ui';
 import { AccountChoice } from '@/components/Account';
 import { accountMode, cloudAvailable, reconcile } from '@/lib/cloud';
 
+/**
+ * A section score box. It keeps exactly what the student types (so "5", then "52", then "520" all show), and saves
+ * the score only once it is a real section score (160–800, rounded to the nearest 10 like the real scale).
+ */
+function ScoreField({ id, label, value, onCommit }: { id: string; label: string; value?: number; onCommit: (v: number | undefined) => void }) {
+  const [draft, setDraft] = useState(value ? String(value) : '');
+  const [touched, setTouched] = useState(false);
+  const n = Number(draft);
+  const bad = draft !== '' && (draft.length === 3 || touched) && !(n >= 160 && n <= 800);
+  return (
+    <div>
+      <label className="label" htmlFor={id}>{label}</label>
+      <input id={id} className={cn('input', bad && 'border-bad')} inputMode="numeric" autoComplete="off" placeholder="e.g. 520" value={draft} aria-invalid={bad || undefined} aria-describedby={bad ? `${id}-err` : undefined}
+        onChange={(e) => {
+          const d = e.target.value.replace(/\D/g, '').slice(0, 3);
+          setDraft(d);
+          const v = Number(d);
+          onCommit(d.length === 3 && v >= 160 && v <= 800 ? Math.round(v / 10) * 10 : undefined);
+        }}
+        onBlur={() => setTouched(true)} />
+      {bad && <p id={`${id}-err`} className="mt-1 text-xs text-bad" role="alert">Section scores go from 160 to 800.</p>}
+    </div>
+  );
+}
+
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const chip = (on: boolean) => cn('chip !px-3 !py-1.5 text-left', on && 'border-brand bg-brand/15 text-ink');
 
@@ -96,7 +121,7 @@ export function OnboardingPage() {
             <div><span className="label">Have you taken the SAT or PSAT?</span><div className="flex flex-wrap gap-2">{([['none', 'Not yet'], ['psat', 'The PSAT'], ['sat', 'The SAT']] as const).map(([v, l]) => <button type="button" key={v} aria-pressed={i.taken === v} onClick={() => set({ taken: v })} className={chip(i.taken === v)}>{l}</button>)}</div></div>
             {(i.taken === 'psat' || i.taken === 'sat') && (
               <div className="grid gap-3 sm:grid-cols-2">
-                {(['rw', 'math'] as const).map((k) => <div key={k}><label className="label" htmlFor={`ob-${k}`}>{SECTION_NAME[k]} score (if you know it)</label><input id={`ob-${k}`} className="input" inputMode="numeric" placeholder="e.g. 520" value={i.past?.[k] ?? ''} onChange={(e) => { const v = Number(e.target.value.replace(/\D/g, '').slice(0, 3)); set({ past: { ...i.past, [k]: v >= 160 && v <= 800 ? Math.round(v / 10) * 10 : undefined } }); }} /></div>)}
+                {(['rw', 'math'] as const).map((k) => <ScoreField key={k} id={`ob-${k}`} label={`${SECTION_NAME[k]} score (if you know it)`} value={i.past?.[k]} onCommit={(v) => set({ past: { ...i.past, [k]: v } })} />)}
                 <p className="text-xs text-faint sm:col-span-2">Section scores, 160–800 for the PSAT or 200–800 for the SAT. They set your starting point; the check fine-tunes it.</p>
               </div>
             )}
