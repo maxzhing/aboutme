@@ -1,0 +1,205 @@
+{
+  "datasetId": "permitclear/moco-adu",
+  "schemaVersion": "1.0.0",
+  "datasetVersion": "2026.10.05-r3",
+  "title": "Montgomery County, Maryland: Accessory Dwelling Unit rules after the October 2026 overhaul",
+  "jurisdiction": "Montgomery County, Maryland (Maryland-Washington Regional District, unincorporated areas and municipalities without zoning authority)",
+  "ordinance": "Ordinance 20-36 / ZTA 26-06",
+  "effectiveDate": "2026-10-05",
+  "supersedes": "ZTA 19-01 accessory dwelling unit standards (detached ADU capped at 50% of the principal dwelling or 1,200 sq ft, whichever is less)",
+  "verification": {
+    "status": "COMPILED_FROM_PUBLIC_RECORD_PENDING_FINAL_TEXT",
+    "lastReviewed": "2026-12-04",
+    "notes": [
+      "ZTA 26-06 was introduced by the County Council on April 21, 2026 to align attached and detached ADU use standards with the 2025 Maryland ADU law, which requires a compliant local ordinance by October 1, 2026.",
+      "The 75% of primary dwelling size limit is taken from the Planning Board ADU comparison matrix (May 2026). Numeric setback, coverage and fee values below are dataset values to be confirmed against the enacted ordinance text and current DPS / DHCA fee schedules.",
+      "Bill 41-26 (ADU licensing; would remove the owner-occupancy requirement) was vetoed by the County Executive on November 27, 2026. Until an override, the owner-occupancy requirement is treated as in force."
+    ],
+    "sources": [
+      { "label": "Planning Board staff report, ZTA 26-06 (May 2026)", "url": "https://montgomeryplanningboard.org/wp-content/uploads/2026/05/SR-ZTA-26-06-ADUs.pdf" },
+      { "label": "Accessory Dwelling Unit comparison matrix", "url": "https://montgomeryplanningboard.org/wp-content/uploads/2026/05/E-Accessory-Dwelling-Unit-Matrix.pdf" },
+      { "label": "Introduction packet, ZTA 26-06", "url": "https://montgomeryplanningboard.org/wp-content/uploads/2026/05/A-Intro-Packet-26-06.pdf" },
+      { "label": "DHCA Class 3 ADU license information", "url": "https://www.montgomerycountymd.gov/DHCA/Resources/Files/Class%203%20ADU%20Info.pdf" }
+    ],
+    "disclaimer": "PermitClear is an open civic dataset and diagnostic tool, not legal advice and not a determination by any county agency. Confirm every value with DPS, DHCA, WSSC or your municipality before you file."
+  },
+
+  "floorArea": {
+    "ruleId": "FA-01",
+    "label": "Maximum ADU gross floor area",
+    "maxPercentOfPrimaryDwelling": 75,
+    "absoluteCapSqFt": null,
+    "legacyAbsoluteCapSqFt": 1200,
+    "legacyPercentOfPrimaryDwelling": 50,
+    "legacyCapRemoved": true,
+    "appliesTo": ["DETACHED", "ATTACHED", "GARAGE_CONVERSION"],
+    "measurement": "Gross floor area of the ADU divided by gross floor area of the principal dwelling, excluding cellar space and unfinished attics.",
+    "citation": "MoCo Zoning Code § 59.3.3.3.A.2.b / Ord. 20-36",
+    "severityIfExceeded": "BLOCKER",
+    "curable": false
+  },
+
+  "zones": {
+    "R-200": {
+      "label": "R-200 Residential (one-family, large lot)",
+      "minLotSizeSqFt": 20000,
+      "minLotSizeForDetachedAduSqFt": 20000,
+      "maxLotCoveragePct": 25,
+      "detachedAdu": { "sideSetbackFt": 12, "rearSetbackFt": 7, "maxHeightFt": 25, "frontSetbackRule": "Behind the front building line of the principal dwelling" },
+      "citations": {
+        "lotSize": "MoCo Zoning Code § 59.4.4.7.B / Ord. 20-36",
+        "coverage": "MoCo Zoning Code § 59.4.4.7.B.2 / Ord. 20-36",
+        "setbacks": "MoCo Zoning Code § 59.3.3.3.A.2.d / Ord. 20-36"
+      }
+    },
+    "R-90": {
+      "label": "R-90 Residential (one-family, medium lot)",
+      "minLotSizeSqFt": 9000,
+      "minLotSizeForDetachedAduSqFt": 9000,
+      "maxLotCoveragePct": 30,
+      "detachedAdu": { "sideSetbackFt": 5, "rearSetbackFt": 5, "maxHeightFt": 20, "frontSetbackRule": "Behind the front building line of the principal dwelling" },
+      "citations": {
+        "lotSize": "MoCo Zoning Code § 59.4.4.8.B / Ord. 20-36",
+        "coverage": "MoCo Zoning Code § 59.4.4.8.B.2 / Ord. 20-36",
+        "setbacks": "MoCo Zoning Code § 59.3.3.3.A.2.d / Ord. 20-36"
+      }
+    },
+    "R-60": {
+      "label": "R-60 Residential (one-family, small lot)",
+      "minLotSizeSqFt": 6000,
+      "minLotSizeForDetachedAduSqFt": 6000,
+      "maxLotCoveragePct": 35,
+      "detachedAdu": { "sideSetbackFt": 4, "rearSetbackFt": 4, "maxHeightFt": 20, "frontSetbackRule": "Behind the front building line of the principal dwelling" },
+      "citations": {
+        "lotSize": "MoCo Zoning Code § 59.4.4.9.B / Ord. 20-36",
+        "coverage": "MoCo Zoning Code § 59.4.4.9.B.2 / Ord. 20-36",
+        "setbacks": "MoCo Zoning Code § 59.3.3.3.A.2.d / Ord. 20-36"
+      }
+    }
+  },
+
+  "lotCoverage": {
+    "ruleId": "COV-01",
+    "method": "Sum of building footprints divided by lot area. When the principal dwelling footprint is not supplied, PermitClear assumes a two-story home (footprint = finished area / 2) and a one-story ADU (footprint = ADU floor area).",
+    "warningMarginPctPoints": 3
+  },
+
+  "setbacks": {
+    "ruleId": "SB-01",
+    "tightLotRatio": 1.15,
+    "garageConversion": {
+      "ruleId": "SB-02",
+      "issue": "Detached garages built under older accessory-structure rules often sit 3 ft from the lot line. Converting them to habitable space must meet ADU setbacks, or the structure needs a variance from the Board of Appeals.",
+      "typicalLegacySetbackFt": 3,
+      "citation": "MoCo Zoning Code § 59.7.7.1 (nonconforming structures) / § 59.3.3.3.A.2.d",
+      "variance": { "agency": "Board of Appeals", "filingFeeUsd": 1600, "typicalTimelineWeeks": [12, 20] }
+    }
+  },
+
+  "fireSuppression": {
+    "ruleId": "FIRE-01",
+    "standard": "NFPA 13D residential fire sprinkler system",
+    "requiredFor": ["DETACHED", "GARAGE_CONVERSION"],
+    "notRequiredFor": ["ATTACHED"],
+    "citation": "Montgomery County Code Ch. 22 (Fire Safety Code) § 22-75 / NFPA 13D (2022) as adopted",
+    "severityIfMissing": "BLOCKER",
+    "curable": true,
+    "estimatedCostUsd": { "low": 8000, "high": 18000 },
+    "relatedWsscImpact": "A 13D system often needs a 1-inch domestic meter and service line instead of 5/8-inch. Budget for a meter upsize review."
+  },
+
+  "licensing": {
+    "ruleId": "LIC-01",
+    "sequence": "STRICT",
+    "summary": "Obtain the DHCA Class 3 Accessory Dwelling Unit rental license and complete the 30-day yard sign notice before DPS will issue the building permit.",
+    "dhcaClass3": {
+      "name": "Class 3 Accessory Dwelling Unit Rental License",
+      "agency": "DHCA",
+      "feeUsd": 615,
+      "citation": "Montgomery County Code Ch. 29, Art. III (Landlord-Tenant Relations, licensing) / Ord. 20-36",
+      "ownerOccupancyRequired": true,
+      "ownerOccupancyNote": "Bill 41-26 would remove owner occupancy; it was vetoed on Nov 27, 2026."
+    },
+    "yardSignNotice": {
+      "days": 30,
+      "agency": "DHCA",
+      "requirement": "Post the DHCA-issued notice sign facing the street for 30 consecutive days and file the affidavit of posting.",
+      "citation": "Montgomery County Code § 29-19 (ADU notice) / Ord. 20-36"
+    },
+    "dpsBuildingPermit": {
+      "agency": "DPS",
+      "prerequisites": ["DHCA Class 3 license approval letter", "Affidavit of 30-day sign posting"],
+      "estimatedFeeUsd": { "low": 900, "high": 3200 },
+      "reviewWeeks": [6, 10],
+      "citation": "Montgomery County Code Ch. 8 (Buildings) § 8-24 / § 59.3.3.3.A.2.a"
+    }
+  },
+
+  "parking": {
+    "ruleId": "PARK-01",
+    "requiredSpacesOutsideTransitArea": 1,
+    "transitExemption": {
+      "radiusMiles": 0.5,
+      "qualifyingStations": "Any Metrorail station or Purple Line station (open or under construction)",
+      "result": "No additional on-site parking space required",
+      "citation": "MoCo Zoning Code § 59.6.2.4.B / § 59.3.3.3.A.2.f / Ord. 20-36"
+    },
+    "garageConversionReplacement": {
+      "ruleId": "PARK-02",
+      "issue": "A converted garage loses its parking space. Outside the 0.5-mile transit area, the space the ADU requires must be provided elsewhere on the lot.",
+      "estimatedCostUsd": { "low": 4500, "high": 12000 }
+    }
+  },
+
+  "utilities": {
+    "ruleId": "UTIL-01",
+    "agency": "WSSC",
+    "detachedServiceReview": "Detached ADUs need a WSSC plumbing and service connection review; WSSC determines whether a System Development Charge applies and whether the existing service line is adequate.",
+    "estimatedCostUsd": { "low": 2000, "high": 9500 },
+    "citation": "WSSC Water Plumbing & Fuel Gas Code § 301 / WSSC System Development Charge schedule"
+  },
+
+  "municipalCarveOuts": {
+    "ruleId": "JUR-01",
+    "UNINCORPORATED": {
+      "label": "Bethesda / Silver Spring (Unincorporated MoCo)",
+      "zoningAuthority": "Montgomery County (Montgomery Planning / DPS)",
+      "permitAuthority": "Montgomery County DPS",
+      "rentalLicensing": "Montgomery County DHCA",
+      "carveOut": "NONE"
+    },
+    "ROCKVILLE": {
+      "label": "City of Rockville",
+      "zoningAuthority": "City of Rockville (Chapter 25 Zoning Ordinance)",
+      "permitAuthority": "City of Rockville Inspection Services Division",
+      "rentalLicensing": "City of Rockville rental license",
+      "carveOut": "FULL",
+      "citation": "Md. Code, Land Use § 20-101 / City of Rockville Code Ch. 25",
+      "note": "Rockville sits outside the Maryland-Washington Regional District. County ADU standards, DPS permits and DHCA licensing do not apply."
+    },
+    "GAITHERSBURG": {
+      "label": "City of Gaithersburg",
+      "zoningAuthority": "City of Gaithersburg (Chapter 24 Zoning)",
+      "permitAuthority": "City of Gaithersburg Permits & Inspections",
+      "rentalLicensing": "City of Gaithersburg rental housing license",
+      "carveOut": "FULL",
+      "citation": "Md. Code, Land Use § 20-101 / City of Gaithersburg Code Ch. 24",
+      "note": "Gaithersburg sits outside the Maryland-Washington Regional District. County ADU standards, DPS permits and DHCA licensing do not apply."
+    },
+    "TAKOMA_PARK": {
+      "label": "City of Takoma Park",
+      "zoningAuthority": "Montgomery County zoning applies (Takoma Park is inside the Regional District)",
+      "permitAuthority": "Montgomery County DPS for building permits, plus City of Takoma Park tree and right-of-way permits",
+      "rentalLicensing": "City of Takoma Park rental housing license (replaces DHCA licensing)",
+      "carveOut": "PARTIAL",
+      "citation": "City of Takoma Park Code Ch. 6.16 (Rental Housing Licensing) / Ch. 12.12 (Tree Permits)",
+      "note": "County zoning standards apply, but the city runs its own rental licensing and tree permitting. File with the city before DPS."
+    }
+  },
+
+  "ownerOccupancy": {
+    "ruleId": "OWN-01",
+    "required": true,
+    "citation": "MoCo Zoning Code § 59.3.3.3.A.2.c / Bill 41-26 (vetoed Nov 27, 2026)"
+  }
+}
