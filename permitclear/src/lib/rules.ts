@@ -34,6 +34,7 @@ export interface MocoAduRules {
   title: string;
   jurisdiction: string;
   ordinance: string;
+  enactedDate: string;
   effectiveDate: string;
   supersedes: string;
   verification: {
@@ -42,6 +43,20 @@ export interface MocoAduRules {
     notes: string[];
     sources: { label: string; url: string }[];
     disclaimer: string;
+  };
+  legislativeHistory: {
+    ordinance20_36: { zta: string; introduced: string; enacted: string; effective: string; status: string };
+    bill41_26: {
+      subject: string;
+      councilPassed: string;
+      councilVote: string;
+      vetoed: string;
+      vetoOverridden: string;
+      overrideVote: string;
+      status: string;
+      effectiveDate: string | null;
+      effectiveDateNote: string;
+    };
   };
   floorArea: {
     ruleId: string;
@@ -61,6 +76,7 @@ export interface MocoAduRules {
   lotCoverage: { ruleId: string; method: string; warningMarginPctPoints: number };
   setbacks: {
     ruleId: string;
+    basis: string;
     tightLotRatio: number;
     garageConversion: {
       ruleId: string;
@@ -92,6 +108,7 @@ export interface MocoAduRules {
       citation: string;
       ownerOccupancyRequired: boolean;
       ownerOccupancyNote: string;
+      feeWaivedForAffordable: boolean;
     };
     yardSignNotice: { days: number; agency: string; requirement: string; citation: string };
     dpsBuildingPermit: {
@@ -110,7 +127,17 @@ export interface MocoAduRules {
   };
   utilities: { ruleId: string; agency: string; detachedServiceReview: string; estimatedCostUsd: UsdRange; citation: string };
   municipalCarveOuts: { ruleId: string } & Record<Municipality, CarveOut>;
-  ownerOccupancy: { ruleId: string; required: boolean; citation: string };
+  ownerOccupancy: { ruleId: string; required: boolean; removedBy: string; citation: string };
+  ownershipCap: { ruleId: string; maxAdusPerOwner: number; severityIfExceeded: string; curable: boolean; citation: string };
+  affordabilityFeeWaiver: {
+    ruleId: string;
+    termYears: number;
+    maxAmiPct: number;
+    commitment: string;
+    waivedFees: string[];
+    notWaived: string[];
+    citation: string;
+  };
 }
 
 // `satisfies` checks the JSON against the schema at build time without widening it.

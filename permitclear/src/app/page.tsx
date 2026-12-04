@@ -1,4 +1,4 @@
-import { Database, Download, ExternalLink } from "lucide-react";
+import { Database, Download, ExternalLink, MessageSquareWarning } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { HeroIntro } from "@/components/HeroIntro";
 import { Workbench, type SampleDocMeta, type ZoneGeometry } from "@/components/Workbench";
@@ -25,6 +25,22 @@ const zoneGeometry = Object.fromEntries(
     { side: RULES.zones[z].detachedAdu.sideSetbackFt, rear: RULES.zones[z].detachedAdu.rearSetbackFt, minLot: RULES.zones[z].minLotSizeSqFt },
   ]),
 ) as ZoneGeometry;
+
+// "Verify or Report a Zoning Rule": set NEXT_PUBLIC_FEEDBACK_EMAIL in Vercel to route reports to a maintainer inbox.
+// Without it, the link still opens a pre-filled email with the recipient left blank.
+const FEEDBACK_EMAIL = process.env.NEXT_PUBLIC_FEEDBACK_EMAIL?.trim() ?? "";
+const FEEDBACK_HREF = `mailto:${encodeURIComponent(FEEDBACK_EMAIL).replace("%40", "@")}?${new URLSearchParams({
+  subject: `PermitClear rule report (dataset v${RULES.datasetVersion})`,
+  body: [
+    "Rule ID (e.g. SB-01, FEE-01):",
+    "What the dataset says:",
+    "What it should say:",
+    "Source (code section, permit record or agency guidance):",
+    "Your role (builder, architect, homeowner, researcher, agency staff):",
+  ].join("\n\n"),
+})
+  .toString()
+  .replace(/\+/g, "%20")}`;
 
 const COMPARISONS = [
   {
@@ -57,9 +73,11 @@ const PIPELINE = [
 
 const SCHEMA_KEYS = [
   ["floorArea", "75% of the main house, legacy 1,200 sq ft cap marked removed"],
-  ["zones", "R-60, R-90, R-200 lot size, coverage, ADU setbacks and height"],
+  ["zones", "R-60, R-90, R-200 lot size, coverage, 5/5 ft and 12/7 ft setbacks"],
   ["fireSuppression", "NFPA 13D triggers for detached ADUs and garage conversions"],
   ["licensing", "DHCA Class 3 license fee, 30-day sign notice, DPS prerequisites"],
+  ["ownershipCap", "Bill 41-26: owner occupancy removed, 2 ADUs per owner"],
+  ["affordabilityFeeWaiver", "DHCA and DPS fees waived at ≤65% AMI for 10 years"],
   ["parking", "0.5 mi Metrorail / Purple Line exemption, garage replacement rule"],
   ["municipalCarveOuts", "Rockville, Gaithersburg (full), Takoma Park (licensing only)"],
 ] as const;
@@ -184,7 +202,8 @@ export default function Home() {
                     </a>
                   </div>
                   <p className="border-t border-hairline px-5 py-3 text-[12px] leading-relaxed text-muted">
-                    {RULES.ordinance}, effective {RULES.effectiveDate}. Last reviewed {RULES.verification.lastReviewed}.
+                    {RULES.ordinance}, enacted {RULES.enactedDate}, effective {RULES.effectiveDate}. Bill 41-26 enacted over veto{" "}
+                    {RULES.legislativeHistory.bill41_26.vetoOverridden}. Last reviewed {RULES.verification.lastReviewed}.
                   </p>
                 </div>
               </Reveal>
@@ -202,6 +221,20 @@ export default function Home() {
             </div>
             <p className="mt-3 max-w-[52ch] leading-relaxed">{RULES.verification.disclaimer}</p>
             <p className="mt-3 text-muted">Open source under the MIT license. Dataset contributions welcome.</p>
+            <div className="mt-6 rounded-xl border border-hairline bg-canvas/70 p-4">
+              <p className="font-medium text-ink">Build, design or study ADUs in Montgomery County?</p>
+              <p className="mt-1 leading-relaxed">
+                If a rule, fee or citation here does not match what you see at the permit counter, tell us. Each report is checked
+                against the code before the dataset changes.
+              </p>
+              <a
+                href={FEEDBACK_HREF}
+                className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-ink/80 bg-card px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-ink hover:text-white"
+              >
+                <MessageSquareWarning className="size-4" aria-hidden />
+                Verify or Report a Zoning Rule
+              </a>
+            </div>
           </div>
           <div>
             <h2 className="font-semibold text-ink">Sources</h2>

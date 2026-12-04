@@ -50,6 +50,8 @@ export function normalizeInputs(raw: Partial<StructuredInputs> | null | undefine
     lotSizeSqFt: num(src.lotSizeSqFt, RULES.zones[zone].minLotSizeSqFt) || RULES.zones[zone].minLotSizeSqFt,
     nearTransit: Boolean(src.nearTransit),
     sprinklersPlanned: Boolean(src.sprinklersPlanned),
+    existingAdusOwned: Math.floor(num(src.existingAdusOwned, 0)),
+    affordableCommitment: Boolean(src.affordableCommitment),
   };
 }
 
@@ -60,8 +62,11 @@ interface Finding extends DeterministicFlag {
 
 export function runDeterministicChecks(raw: Partial<StructuredInputs>): AnalysisReport {
   const input = normalizeInputs(raw);
-  const { municipality, zone, aduType, primaryDwellingSqFt, lotSizeSqFt, nearTransit, sprinklersPlanned } = input;
+  const { municipality, zone, aduType, primaryDwellingSqFt, lotSizeSqFt, nearTransit, sprinklersPlanned, existingAdusOwned } = input;
   const carve = RULES.municipalCarveOuts[municipality];
+  const takoma = municipality === "TAKOMA_PARK";
+  // Bill 41-26 waivers are county fees; they do not apply inside Rockville or Gaithersburg.
+  const affordable = input.affordableCommitment && carve.carveOut !== "FULL";
   const zoneRules = RULES.zones[zone];
   const isDetachedLike = aduType === "DETACHED" || aduType === "GARAGE_CONVERSION";
 
@@ -244,7 +249,7 @@ export function runDeterministicChecks(raw: Partial<StructuredInputs>): Analysis
     flags.push({
       ruleId: lic.ruleId,
       status: "WARNING",
-      label: `Strict order: DHCA Class 3 license (${usd(lic.dhcaClass3.feeUsd)}) and ${lic.yardSignNotice.days}-day sign notice before DPS accepts the permit.`,
+      label: `Strict order: DHCA Class 3 license (${affordable ? "fee waived" : usd(lic.dhcaClass3.feeUsd)}) and ${lic.yardSignNotice.days}-day sign notice before DPS accepts the permit.`,
       citation: lic.dhcaClass3.citation,
     });
     traps.push({
@@ -255,13 +260,56 @@ export function runDeterministicChecks(raw: Partial<StructuredInputs>): Analysis
     });
   }
 
-  // OWN-01: owner occupancy ---------------------------------------------------------
-  if (RULES.ownerOccupancy.required && carve.carveOut === "NONE") {
+  // OWN-01 / OWN-02 / FEE-01: Bill 41-26 (enacted over veto Dec 1, 2026) -------------
+  // County zoning applies in Takoma Park, so the ownership rules do too; only DPS fees can be waived there.
+  const own = RULES.ownerOccupancy;
+  const cap = RULES.ownershipCap;
+  const bill = RULES.legislativeHistory.bill41_26;
+  flags.push({
+    ruleId: own.ruleId,
+    status: own.required ? "WARNING" : "PASS",
+    label: own.required
+      ? "Owner must live in the main house or the ADU."
+      : `Owner occupancy no longer required: Bill 41-26 veto overridden ${bill.overrideVote} on Dec 1, 2026.`,
+    citation: own.citation,
+  });
+  const adusAfter = existingAdusOwned + 1;
+  flags.push({
+    ruleId: cap.ruleId,
+    status: adusAfter > cap.maxAdusPerOwner ? "BLOCKER" : "PASS",
+    label:
+      adusAfter > cap.maxAdusPerOwner
+        ? `This would be ADU number ${adusAfter} for this owner; Bill 41-26 caps owners at ${cap.maxAdusPerOwner}.`
+        : `ADU ${adusAfter} of the ${cap.maxAdusPerOwner} allowed per owner under Bill 41-26.`,
+    citation: cap.citation,
+    curable: cap.curable,
+  });
+  if (adusAfter > cap.maxAdusPerOwner) {
+    traps.push({
+      title: "The per-owner cap counts every ADU you hold",
+      explanation: `Removing owner occupancy came with a ${cap.maxAdusPerOwner}-ADU cap per owner. Plans and fees spent on a third unit are lost unless an existing ADU license is surrendered first.`,
+      ruleCitation: cap.citation,
+      estimatedCostImpact: "Design and application costs for the third unit are unrecoverable ($3,000–$10,000 typical)",
+    });
+  }
+  const waiver = RULES.affordabilityFeeWaiver;
+  if (affordable) {
+    const dps = lic.dpsBuildingPermit.estimatedFeeUsd;
+    const waivedLow = dps.low + (takoma ? 0 : lic.dhcaClass3.feeUsd);
+    const waivedHigh = dps.high + (takoma ? 0 : lic.dhcaClass3.feeUsd);
     flags.push({
-      ruleId: RULES.ownerOccupancy.ruleId,
-      status: "WARNING",
-      label: "Owner must live in the main house or the ADU. Bill 41-26 would remove this but was vetoed on Nov 27, 2026.",
-      citation: RULES.ownerOccupancy.citation,
+      ruleId: waiver.ruleId,
+      status: "PASS",
+      label: takoma
+        ? `Affordable ADU (≤${waiver.maxAmiPct}% AMI for ${waiver.termYears} years): DPS permit fees waived. The City of Takoma Park license fee is not covered.`
+        : `Affordable ADU (≤${waiver.maxAmiPct}% AMI for ${waiver.termYears} years): DHCA license and DPS permit fees waived.`,
+      citation: waiver.citation,
+    });
+    traps.push({
+      title: "The fee waiver is a 10-year rent commitment",
+      explanation: `${waiver.commitment} The waiver saves fees once, but the rent limit runs for the full term, and WSSC charges are not waived.`,
+      ruleCitation: waiver.citation,
+      estimatedCostImpact: `Saves ${usd(waivedLow)}–${usd(waivedHigh)} in fees; weigh against ${waiver.termYears} years of below-market rent`,
     });
   }
 
@@ -431,12 +479,18 @@ function inspectorQuestions(input: Required<StructuredInputs>, findings: Finding
     const city = RULES.municipalCarveOuts[input.municipality].label;
     return [
       `Does ${city} allow a ${ADU_TYPE_PHRASES[input.aduType]} on my lot, and which section of the city code sets its size limit?`,
-      `Does ${city} require owner occupancy and a public notice period before the building permit, like the county does?`,
+      `Does ${city} require owner occupancy or cap the number of ADUs per owner? The county's Bill 41-26 changes do not apply inside city limits.`,
       `Is a sprinkler system required for this ADU type under the city's adopted fire code, and who reviews the drawings?`,
     ];
   }
   if (input.aduType === "GARAGE_CONVERSION") {
     q.push("My garage is closer to the lot line than today's ADU setback. Is it a legal nonconforming structure, and can it be converted without a Board of Appeals variance?");
+  }
+  if (has("OWN-02", "BLOCKER")) {
+    q.push("Does the 2-ADU cap count ADUs held by an LLC I control, and can I surrender an existing license to make room for this one?");
+  }
+  if (has("FEE-01")) {
+    q.push("For the Bill 41-26 fee waiver, what agreement do I sign for the 10-year 65% AMI commitment, and is the waiver applied at filing or refunded later?");
   }
   if (has("FIRE-01")) {
     q.push("Will Fire Protection accept NFPA 13D shop drawings submitted with the building permit, and does the sprinkler demand require a WSSC meter upsize on my service?");
@@ -458,6 +512,9 @@ function buildCountyChecklist(input: Required<StructuredInputs>): ChecklistStep[
   const lic = RULES.licensing;
   const takoma = input.municipality === "TAKOMA_PARK";
   const approval = takoma ? "City of Takoma Park license approval" : "DHCA approval letter";
+  const affordable = input.affordableCommitment;
+  const waiver = RULES.affordabilityFeeWaiver;
+  const affordableDoc = `, ${waiver.termYears}-year affordability commitment (≤${waiver.maxAmiPct}% AMI)`;
   const steps: Omit<ChecklistStep, "stepNumber">[] = [];
 
   if (takoma) {
@@ -472,9 +529,11 @@ function buildCountyChecklist(input: Required<StructuredInputs>): ChecklistStep[
     steps.push({
       action: `Apply for the DHCA Class 3 Accessory Dwelling Unit rental license`,
       agency: "DHCA",
-      requiredFormOrDoc: "Class 3 ADU License Application, proof of owner occupancy, site sketch, floor plan with gross floor areas",
-      estimatedFee: usd(lic.dhcaClass3.feeUsd),
-      proTip: "Show the parking space (or the transit exemption) on the site sketch. Missing parking is the top reason applications are returned.",
+      requiredFormOrDoc: `Class 3 ADU License Application, list of ADUs you already own (cap of ${RULES.ownershipCap.maxAdusPerOwner}), site sketch, floor plan with gross floor areas${affordable ? affordableDoc : ""}`,
+      estimatedFee: affordable ? `$0 (waived; normally ${usd(lic.dhcaClass3.feeUsd)})` : usd(lic.dhcaClass3.feeUsd),
+      proTip: affordable
+        ? "Show the parking space (or the transit exemption) on the site sketch, and mark the application as an affordable ADU so the fee is not charged."
+        : `Show the parking space (or the transit exemption) on the site sketch. Committing to ≤${waiver.maxAmiPct}% AMI rents for ${waiver.termYears} years waives this fee and the DPS permit fees.`,
     });
   }
   if (!takoma) {
@@ -504,7 +563,9 @@ function buildCountyChecklist(input: Required<StructuredInputs>): ChecklistStep[
       input.aduType === "ATTACHED"
         ? `Building permit application, architectural plans, floor area worksheet, ${approval}`
         : `Building permit application, site plan with setbacks, NFPA 13D shop drawings, floor area worksheet, ${approval}`,
-    estimatedFee: usdRange(lic.dpsBuildingPermit.estimatedFeeUsd),
+    estimatedFee: affordable
+      ? `$0 (waived; normally ${usdRange(lic.dpsBuildingPermit.estimatedFeeUsd)})`
+      : usdRange(lic.dpsBuildingPermit.estimatedFeeUsd),
     proTip: "Upload everything in one ePermits submission. Partial uploads drop to the back of the review queue.",
   });
   steps.push({

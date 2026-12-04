@@ -17,7 +17,7 @@ export interface SampleDoc {
 
 const ZTA_26_06_TEXT = `MONTGOMERY COUNTY DEPARTMENT OF PERMITTING SERVICES
 Accessory Dwelling Unit Guidelines, Effective October 5, 2026
-Implementing Ordinance 20-36 (Zoning Text Amendment 26-06)
+Implementing Ordinance 20-36 (Zoning Text Amendment 26-06), enacted September 15, 2026
 
 1. PURPOSE
 These guidelines explain how DPS reviews building permit applications for attached and detached accessory dwelling units (ADUs) under Section 59.3.3.3.A of the Zoning Ordinance as amended by Ordinance 20-36. They replace the October 2019 guidelines issued under ZTA 19-01.
@@ -29,7 +29,7 @@ These guidelines explain how DPS reviews building permit applications for attach
 3. LOT AND SITE STANDARDS
 3.1 A detached ADU is permitted on any lot that meets the minimum lot area of its zone: 6,000 sq ft (R-60), 9,000 sq ft (R-90) and 20,000 sq ft (R-200).
 3.2 Total lot coverage, including the ADU, must not exceed 35 percent (R-60), 30 percent (R-90) or 25 percent (R-200).
-3.3 Detached ADU setbacks: side and rear 4 ft (R-60), 5 ft (R-90), side 12 ft and rear 7 ft (R-200). The ADU must sit behind the front building line of the principal dwelling.
+3.3 Detached accessory structure setbacks, including detached ADUs: side 5 ft and rear 5 ft (R-60 and R-90); side 12 ft and rear 7 ft (R-200). The ADU must sit behind the front building line of the principal dwelling.
 3.4 An existing accessory structure that does not meet 3.3 may not be converted to habitable space unless the Board of Appeals grants a variance.
 
 4. FIRE PROTECTION
@@ -55,14 +55,15 @@ Office of Landlord-Tenant Affairs
 Class 3 Accessory Dwelling Unit Rental License: Applicant Checklist (Chapter 29)
 
 BEFORE YOU APPLY
-[ ] The property owner lives in either the principal dwelling or the ADU and will continue to do so while the license is active. (Bill 41-26, which would remove this requirement, was vetoed on November 27, 2026.)
+[ ] Owner occupancy is no longer required. Bill 41-26 removed it when the County Council overrode the veto 10-0 on December 1, 2026.
+[ ] You will hold no more than 2 ADU licenses in the county, including this one.
 [ ] The property is in a zone that allows an ADU and is not within the City of Rockville, the City of Gaithersburg or the City of Takoma Park.
 [ ] You have not yet applied to DPS for the building permit. DPS requires this license approval first.
 
 APPLICATION PACKAGE
 [ ] Completed Class 3 Accessory Dwelling Unit License Application, signed by all owners of record.
-[ ] License fee of $615 (non-refundable), payable online or by check to Montgomery County Government.
-[ ] Proof of owner occupancy: two of driver's license, voter registration, or homestead tax credit record showing the property address.
+[ ] License fee of $615 (non-refundable), payable online or by check to Montgomery County Government. The fee, and DPS permit fees, are waived if you commit to renting the ADU at or below 65% of Area Median Income for 10 years (Bill 41-26).
+[ ] List of every ADU you own or hold a license for in Montgomery County.
 [ ] Site sketch showing the ADU location, entrance, and the on-site parking space (or a statement that the lot is within one-half mile of a Metrorail or Purple Line station).
 [ ] Floor plan with gross floor area of the ADU and the principal dwelling.
 

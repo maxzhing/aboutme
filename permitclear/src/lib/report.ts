@@ -9,6 +9,7 @@ export function reportToMarkdown(r: AnalysisResponse, done: ReadonlySet<number> 
     `# PermitClear diagnostic: ${r.verdict}`,
     "",
     `**Project:** ${i.sqft.toLocaleString("en-US")} sq ft ${ADU_TYPE_LABELS[i.aduType]}, ${i.zone}, ${MUNICIPALITY_LABELS[i.municipality]}`,
+    `**Owner:** ${i.existingAdusOwned} ADU(s) already owned; affordable commitment (≤65% AMI, 10 yrs): ${i.affordableCommitment ? "yes" : "no"}`,
     `**Dataset:** ${r.dataset.ordinance}, effective ${r.dataset.effectiveDate} (v${r.dataset.datasetVersion})`,
     `**Source document:** ${r.documentTitle}`,
     `**Analysis mode:** ${r.analysisMode === "GEMINI_ENRICHED" ? "Deterministic engine + Gemini enrichment" : "Deterministic engine"}`,

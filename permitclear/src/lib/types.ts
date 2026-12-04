@@ -23,6 +23,10 @@ export interface StructuredInputs {
   nearTransit?: boolean;
   /** An NFPA 13D sprinkler system is in the plans. */
   sprinklersPlanned?: boolean;
+  /** ADUs the owner already holds in the county (Bill 41-26 caps owners at 2). */
+  existingAdusOwned?: number;
+  /** Owner commits to rent at or below 65% AMI for 10 years (Bill 41-26 fee waiver). */
+  affordableCommitment?: boolean;
 }
 
 export interface DeterministicFlag {

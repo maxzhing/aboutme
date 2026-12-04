@@ -41,6 +41,8 @@ interface Params {
   lotSqFt: string;
   nearTransit: boolean;
   sprinklersPlanned: boolean;
+  existingAdus: string;
+  affordable: boolean;
   goal: string;
 }
 
@@ -63,6 +65,8 @@ const PRESETS: readonly Preset[] = [
       lotSqFt: "7500",
       nearTransit: false,
       sprinklersPlanned: true,
+      existingAdus: "0",
+      affordable: false,
       goal: "Build a 750 sq ft one-bedroom cottage in the backyard of our Bethesda home (R-60 lot) for my parents, with an NFPA 13D sprinkler system.",
     },
   },
@@ -78,6 +82,8 @@ const PRESETS: readonly Preset[] = [
       lotSqFt: "6500",
       nearTransit: false,
       sprinklersPlanned: false,
+      existingAdus: "0",
+      affordable: false,
       goal: "Convert our detached 1950s garage in Silver Spring into a studio rental. We were hoping to skip the sprinkler system to keep costs down.",
     },
   },
@@ -93,6 +99,8 @@ const PRESETS: readonly Preset[] = [
       lotSqFt: "10000",
       nearTransit: true,
       sprinklersPlanned: true,
+      existingAdus: "0",
+      affordable: false,
       goal: "Build a 900 sq ft detached cottage behind our house in the City of Rockville, near the Rockville Metro station.",
     },
   },
@@ -192,6 +200,8 @@ export function Workbench({
               lotSizeSqFt: toNum(p.lotSqFt),
               nearTransit: p.nearTransit,
               sprinklersPlanned: p.sprinklersPlanned,
+              existingAdusOwned: toNum(p.existingAdus),
+              affordableCommitment: p.affordable,
             },
           }),
         });
@@ -439,6 +449,17 @@ export function Workbench({
                   checked={params.sprinklersPlanned}
                   onChange={(v) => set("sprinklersPlanned", v)}
                   label="NFPA 13D sprinklers planned"
+                />
+              </div>
+
+              <Field label="ADUs you already own in the county" htmlFor={`${ids}-owned`}>
+                <NumberInput id={`${ids}-owned`} value={params.existingAdus} onChange={(v) => set("existingAdus", v)} unit="units" />
+              </Field>
+              <div className="flex items-end pb-2.5">
+                <Toggle
+                  checked={params.affordable}
+                  onChange={(v) => set("affordable", v)}
+                  label="Affordable ADU (≤65% AMI for 10 yrs — waives DHCA/DPS fees)"
                 />
               </div>
 
