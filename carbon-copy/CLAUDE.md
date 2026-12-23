@@ -1,0 +1,14 @@
+# Carbon Copy
+
+Practice-money stock engine (Python) plus a one-file app. `SPEC.md` is the source of truth; `PROGRESS.md` says where the build stands.
+
+- Never read, print or commit `.env`, `data/` or `out/`. Never write the owner's name, brokerage or account type.
+- Run: `uv sync`, `uv run carbon status`, `uv run pytest`. Browser checks need Node with Playwright: `node tests/app_check.mjs`.
+- Deciding code (`rider`, `short`, `analysts`, `score`, `picks`, `skeptic`) only gets a `View` from `market.as_of(day)`. It must never import `answers.py`.
+- `core.py` holds the size, pick and trust formulas. The live engine, the time machine and the skill test all call the same functions.
+- All numbers live in `config.toml`. No magic numbers in code. The learning part never writes to that file.
+- The ledger (`data/ledger/`) is append-only and hash-chained. Never edit, reset or back-date it.
+- Missing data stays missing. Sample data exists only under `carbon demo`, in its own folder.
+- A past-data result is always labelled "past-data test", next to how many recipes were tried.
+- Paper colours in the app mean status only: white is the AI's trade, yellow is copied, pink is skipped.
+- Write for someone who is not a finance professional: short and plain.

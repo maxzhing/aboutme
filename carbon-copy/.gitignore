@@ -1,0 +1,9 @@
+data/
+out/
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+starter/timemachine/data/
+*.egg-info/

@@ -1,0 +1,266 @@
+"""Everything about companies that isn't a price: filings, insider trades, news, posts, themes. Each row has the time it became
+public, and a BookView only hands out rows that were public by its cutoff."""
+import bisect
+from collections import defaultdict
+from datetime import date, timedelta
+
+import numpy as np
+
+from .fundamentals import FEATURES, Company
+
+COL = {k: i for i, k in enumerate(FEATURES)}
+STALE = 270                      # days after which the last filed numbers no longer count
+TROUBLE_FORMS = ("NT 10-K", "NT 10-Q")
+OFFER_FORMS = ("424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "S-1", "S-3", "S-3ASR", "F-3")
+SLOW_NEWS = {"guidance up", "guidance down", "contract"}
+
+
+class Book:
+    def __init__(self):
+        self.fund = {}                                 # sym -> (filed days, features)
+        self.splits = defaultdict(list)                # sym -> [(day, ratio)]
+        self.lines = defaultdict(lambda: defaultdict(list))   # kind -> sym -> [(public_at, ...)] kept in order
+        self.since = {}                                # kind -> first day this source covers. Without it the data is missing
+        self.stage_line = defaultdict(list)            # theme -> [(public_at, stage)]
+        self._ready = False
+
+    def add_company(self, sym, rows, splits=()):
+        self.splits[sym] = sorted(splits)
+        self.fund[sym] = Company(rows, splits).table()
+
+    def add(self, kind, sym, public_at, *rest):
+        self.lines[kind][sym].append((str(public_at), *rest))
+        self._ready = False
+
+    def covers(self, kind, since):
+        self.since[kind] = min(str(since), self.since.get(kind, "9999"))
+
+    def as_of(self, day):
+        if not self._ready:
+            for kind in self.lines.values():
+                for line in kind.values():
+                    line.sort(key=lambda r: r[0])
+            for line in self.stage_line.values():
+                line.sort()
+            self._ready = True
+        return BookView(self, str(day)[:10])
+
+
+class BookView:
+    def __init__(self, book, day):
+        self.__book = book
+        self.day = day
+        self.end = day + "T99"                        # anything stamped during the day itself counts as public
+
+    def _line(self, kind, sym, days=None):
+        line = self.__book.lines[kind].get(sym, ())
+        hi = bisect.bisect_right(line, self.end, key=lambda r: r[0])
+        lo = 0 if days is None else bisect.bisect_left(line, self.back(days), key=lambda r: r[0])
+        return line[lo:hi]
+
+    def back(self, days):
+        return (date.fromisoformat(self.day) - timedelta(days)).isoformat()
+
+    def has(self, kind):
+        return self.__book.since.get(kind, "9999") <= self.day
+
+    # ---- filed numbers -----------------------------------------------------------------------------
+    def _row(self, sym):
+        if sym not in self.__book.fund:
+            return None
+        filed, table = self.__book.fund[sym]
+        i = bisect.bisect_right(filed, self.day) - 1
+        if i < 0 or filed[i] < self.back(STALE):
+            return None
+        return table[i]
+
+    def fact(self, syms, key):
+        k = COL[key]
+        rows = self._rows(syms)
+        return rows[:, k].copy()
+
+    def _rows(self, syms):
+        if getattr(self, "_cache", None) is None:
+            out = np.full((len(syms), len(FEATURES)), np.nan)
+            for i, s in enumerate(syms):
+                r = self._row(s)
+                if r is not None:
+                    out[i] = r
+            self._cache = out
+        return self._cache
+
+    def _since_filed(self, sym):
+        """Splits after the last filing, so a share count matches today's price."""
+        filed, _ = self.__book.fund[sym]
+        i = bisect.bisect_right(filed, self.day) - 1
+        x = 1.0
+        for d, r in self.__book.splits.get(sym, ()):
+            if filed[i] < d <= self.day:
+                x *= r
+        return x
+
+    def shares_now(self, syms):
+        x = self.fact(syms, "shares")
+        for i, s in enumerate(syms):
+            if np.isfinite(x[i]) and self.__book.splits.get(s):
+                x[i] *= self._since_filed(s)
+        return x
+
+    def share_growth(self, syms):
+        with np.errstate(all="ignore"):
+            g = self.fact(syms, "shares") / self.fact(syms, "shares_year_ago") - 1
+        return np.where(np.abs(g) < 1, g, np.nan)            # a change over 100% is a merger or a filing mistake
+
+    def old_price_to_sales(self, v):
+        """The stock's own average price-to-sales 1, 2 and 3 years ago."""
+        out = np.full((3, v.n), np.nan)
+        for j, back in enumerate((252, 504, 756)):
+            if v.t < back:
+                continue
+            day = str(v.days[v.t - back])
+            for i, s in enumerate(v.syms):
+                if s in self.__book.fund:
+                    filed, table = self.__book.fund[s]
+                    k = bisect.bisect_right(filed, day) - 1
+                    if k >= 0 and table[k, COL["sales_ttm"]] > 0:
+                        x = 1.0
+                        for d, r in self.__book.splits.get(s, ()):
+                            if filed[k] < d <= day:
+                                x *= r
+                        out[j, i] = v.raw[v.t - back, i] * table[k, COL["shares"]] * x / table[k, COL["sales_ttm"]]
+        with np.errstate(all="ignore"):
+            return np.nanmean(out, 0)
+
+    # ---- events ------------------------------------------------------------------------------------
+    def report_day(self, syms):
+        """Day of each company's last earnings release: the 8-K with item 2.02, or else its 10-Q or 10-K."""
+        out = []
+        for s in syms:
+            line = [r for r in self._line("filings", s, 200) if r[1] == "8-K" and "2.02" in r[2] or r[1] in ("10-Q", "10-K")]
+            first = [r for r in line if r[1] == "8-K"] or line
+            out.append(first[-1][0][:10] if first else None)
+        return out
+
+    def guidance(self, syms):
+        if not self.has("guidance"):
+            return np.full(len(syms), np.nan)
+        return np.array([float(np.clip(sum(r[1] for r in self._line("guidance", s, 91)), -1, 1)) for s in syms])
+
+    def insider_buyers(self, syms, days):
+        """How many different insiders bought on the open market."""
+        if not self.has("insiders"):
+            return np.full(len(syms), np.nan)
+        return np.array([float(len({r[1] for r in self._line("insiders", s, days) if r[2] == "P"})) for s in syms])
+
+    def officer_sellers(self, sym, days):
+        return len({r[1] for r in self._line("insiders", sym, days) if r[2] == "S" and r[3] and not r[4]})
+
+    def short_interest(self, syms):
+        if not self.has("shorts"):
+            return np.full(len(syms), np.nan)
+        sh = self.shares_now(syms)
+        out = np.full(len(syms), np.nan)
+        for i, s in enumerate(syms):
+            line = self._line("shorts", s, 60)
+            if line and sh[i] > 0:
+                out[i] = line[-1][1] / sh[i]
+        return out
+
+    def activist(self, syms):
+        if not self.has("filings"):
+            return np.full(len(syms), np.nan)
+        return np.array([float(any(r[1] in ("SC 13D", "SCHEDULE 13D") for r in self._line("filings", s, 126))) for s in syms])
+
+    def customers(self):
+        out = {}
+        for s in self.__book.lines["links"]:
+            line = self._line("links", s, 450)
+            if line:
+                newest = line[-1][0]
+                out[s] = [(r[1], r[2]) for r in line if r[0] == newest]
+        return out
+
+    def trouble(self, sym, days):
+        """Late filing, auditor quit, or withdrawn financials. Returns the reason, or None."""
+        for r in reversed(self._line("filings", sym, days)):
+            if r[1] in TROUBLE_FORMS:
+                return "Filed its report late"
+            if r[1].startswith("8-K") and "4.02" in r[2]:
+                return "Said its old financials can't be relied on"
+            if r[1].startswith("8-K") and "4.01" in r[2] and (len(r) < 4 or r[3] != "dismissed"):
+                return "Its auditor changed or quit"
+        return None
+
+    def buyout(self, sym):
+        for r in reversed(self._line("filings", sym, 400)):
+            if r[1] in ("DEFM14A", "PREM14A", "SC 14D9", "SC TO-T") or (len(r) > 3 and r[3] == "buyout"):
+                return True
+        return False
+
+    def offering(self, sym, days):
+        return any(r[1] in OFFER_FORMS and (len(r) < 4 or r[3] != "debt") for r in self._line("filings", sym, days))
+
+    def emergency(self, sym, days):
+        for r in reversed(self._line("filings", sym, days)):
+            if r[1].startswith("8-K"):
+                if "4.02" in r[2]:
+                    return "It said that its past financials can't be relied on"
+                if "1.03" in r[2]:
+                    return "It filed for bankruptcy"
+                if "3.01" in r[2]:
+                    return "It got a delisting notice"
+            if len(r) > 3 and r[3] == "fraud":
+                return "It was charged with fraud"
+        return None
+
+    def next_report(self, sym):
+        """The next earnings date, if a source has published one."""
+        days = [r[1] for r in self._line("calendar", sym, 120) if r[1] > self.day]
+        return min(days) if days else None
+
+    def filing_count(self, sym, days):
+        return len(self._line("filings", sym, days))
+
+    # ---- news and posts ----------------------------------------------------------------------------
+    def stories(self, sym, days=30):
+        return self._line("stories", sym, days)
+
+    def news_impulse(self, syms, trading_days):
+        """Impulses added up. Each one halves every 10 trading days, or every 30 for guidance and contracts."""
+        if not self.has("news"):
+            return np.full(len(syms), np.nan)
+        read = self.__book.lines["news_read"]
+        cal = [str(d) for d in trading_days[-130:]]
+        out = np.full(len(syms), np.nan)
+        for i, s in enumerate(syms):
+            if not read.get(s) or not self._line("news_read", s, 14):
+                continue                                             # this stock's news wasn't read, so it is missing and not zero
+            x = 0.0
+            for r in self._line("stories", s, 180):
+                age = len(cal) - bisect.bisect_left(cal, r[0][:10])
+                x += r[1] * .5 ** (max(age - 1, 0) / (30 if r[2] in SLOW_NEWS else 10))
+            out[i] = np.clip(x, -3, 3)
+        return out
+
+    def crowd(self, syms):
+        """Change in mood, and how unusual the number of posts is compared with the stock's own 60 days."""
+        mood, chat = np.full(len(syms), np.nan), np.full(len(syms), np.nan)
+        if not self.has("crowd"):
+            return mood, chat
+        for i, s in enumerate(syms):
+            line = self._line("crowd", s, 90)
+            if len(line) < 10:
+                continue
+            p = np.array([r[1] for r in line], float)
+            m = np.array([r[2] for r in line], float)
+            chat[i] = (np.log1p(p[-1]) - np.log1p(p[:-1]).mean()) / max(np.log1p(p[:-1]).std(), .25)
+            mood[i] = np.nanmean(m[-5:]) - np.nanmean(m[:-5])
+        return mood, chat
+
+    def stages(self):
+        out = {}
+        for name, line in self.__book.stage_line.items():
+            i = bisect.bisect_right(line, self.end, key=lambda r: r[0])
+            if i:
+                out[name] = line[i - 1][1]
+        return out

@@ -1,0 +1,506 @@
+symbol,sector,joined
+mmm,Industrials,1957-03-04
+aos,Industrials,2017-07-26
+abt,Health Care,1957-03-04
+abbv,Health Care,2012-12-31
+acn,Information Technology,2011-07-06
+adbe,Information Technology,1997-05-05
+amd,Information Technology,2017-03-20
+afl,Financials,1999-05-28
+a,Health Care,2000-06-05
+apd,Materials,1985-04-30
+abnb,Consumer Discretionary,2023-09-18
+akam,Information Technology,2007-07-12
+alb,Materials,2016-07-01
+are,Real Estate,2017-03-20
+algn,Health Care,2017-06-19
+alle,Industrials,2013-12-02
+lnt,Utilities,2016-07-01
+all,Financials,1995-07-13
+googl,Communication Services,2006-04-03
+goog,Communication Services,2014-04-03
+mo,Consumer Staples,1957-03-04
+amzn,Consumer Discretionary,2005-11-18
+amcr,Materials,2019-06-07
+aee,Utilities,1991-09-19
+aep,Utilities,1957-03-04
+axp,Financials,1976-06-30
+aig,Financials,1980-03-31
+amt,Real Estate,2007-11-19
+awk,Utilities,2016-03-04
+amp,Financials,2005-10-03
+ame,Industrials,2013-09-23
+amgn,Health Care,1992-01-02
+aph,Information Technology,2008-09-30
+adi,Information Technology,1999-10-12
+aon,Financials,1996-04-23
+apa,Energy,1997-07-28
+apo,Financials,2024-12-23
+aapl,Information Technology,1982-11-30
+amat,Information Technology,1995-03-16
+app,Communication Services,2025-09-22
+aptv,Consumer Discretionary,2012-12-24
+acgl,Financials,2022-11-01
+adm,Consumer Staples,1957-03-04
+ares,Financials,2025-12-11
+anet,Information Technology,2018-08-28
+ajg,Financials,2016-05-31
+aiz,Financials,2007-04-10
+t,Communication Services,1983-11-30
+ato,Utilities,2019-02-15
+adsk,Information Technology,1989-12-01
+adp,Industrials,1981-03-31
+azo,Consumer Discretionary,1997-01-02
+avy,Materials,1987-12-31
+axon,Industrials,2023-05-04
+bidu,Communication Services,2026-12-13
+bkr,Energy,2017-07-07
+ball,Materials,1984-10-31
+bac,Financials,1976-06-30
+bax,Health Care,1972-09-30
+bdx,Health Care,1972-09-30
+brk-b,Financials,2010-02-16
+bby,Consumer Discretionary,1999-06-29
+biib,Health Care,2003-11-13
+blk,Financials,2011-04-04
+bx,Financials,2023-09-18
+xyz,Financials,2025-07-23
+be,Industrials,2026-09-21
+bny,Financials,1995-03-31
+ba,Industrials,1957-03-04
+bkng,Consumer Discretionary,2009-11-06
+bsx,Health Care,1995-02-24
+bmy,Health Care,1957-03-04
+avgo,Information Technology,2014-05-08
+br,Industrials,2018-06-18
+bro,Financials,2021-09-20
+bf-b,Consumer Staples,1982-10-31
+bg,Consumer Staples,2023-03-15
+bxp,Real Estate,2006-04-03
+chrw,Industrials,2007-03-02
+cdns,Information Technology,2017-09-18
+cpt,Real Estate,2022-04-04
+cof,Financials,1998-07-01
+cah,Health Care,1997-05-27
+ccl,Consumer Discretionary,1998-12-22
+carr,Industrials,2020-04-03
+cvna,Consumer Discretionary,2025-12-22
+casy,Consumer Staples,2026-04-09
+cat,Industrials,1957-03-04
+cboe,Financials,2017-03-01
+cbre,Real Estate,2006-11-10
+cdw,Information Technology,2019-09-23
+cor,Health Care,2001-08-30
+cnc,Health Care,2016-03-30
+cnp,Utilities,1985-07-31
+cf,Materials,2008-08-27
+crl,Health Care,2021-05-14
+schw,Financials,1997-06-02
+chtr,Communication Services,2016-09-08
+cvx,Energy,1957-03-04
+cmg,Consumer Discretionary,2011-04-28
+cb,Financials,2010-07-15
+chd,Consumer Staples,2015-12-29
+cien,Information Technology,2026-02-09
+ci,Health Care,1976-06-30
+cinf,Financials,1997-12-18
+ctas,Industrials,2001-03-01
+csco,Information Technology,1993-12-01
+c,Financials,1988-05-31
+cfg,Financials,2016-01-29
+clx,Consumer Staples,1969-03-31
+cme,Financials,2006-08-11
+cms,Utilities,1957-03-04
+ko,Consumer Staples,1957-03-04
+ctsh,Information Technology,2006-11-17
+cohr,Information Technology,2026-03-23
+coin,Financials,2025-05-19
+cl,Consumer Staples,1957-03-04
+cmcsa,Communication Services,2002-11-19
+fix,Industrials,2025-12-22
+cop,Energy,1957-03-04
+ed,Utilities,1957-03-04
+stz,Consumer Staples,2005-07-01
+ceg,Utilities,2022-02-02
+coo,Health Care,2016-09-23
+cprt,Industrials,2018-07-02
+glw,Information Technology,1995-02-27
+cpay,Financials,2018-06-20
+csgp,Real Estate,2022-09-19
+cost,Consumer Staples,1993-10-01
+crh,Materials,2025-12-22
+crwd,Information Technology,2024-06-24
+cci,Real Estate,2012-03-14
+csx,Industrials,1957-03-04
+cmi,Industrials,1965-03-31
+cvs,Health Care,1957-03-04
+dhr,Health Care,1998-11-18
+dri,Consumer Discretionary,1995-05-31
+ddog,Information Technology,2025-07-09
+dva,Health Care,2008-07-31
+deck,Consumer Discretionary,2024-03-18
+de,Industrials,1957-03-04
+dell,Information Technology,2024-09-23
+dal,Industrials,2013-09-11
+dvn,Energy,2000-08-30
+dxcm,Health Care,2020-05-12
+fang,Energy,2018-12-03
+dlr,Real Estate,2016-05-18
+dg,Consumer Staples,2012-12-03
+dltr,Consumer Staples,2011-12-19
+d,Utilities,2016-11-30
+dpz,Consumer Discretionary,2020-05-12
+dash,Consumer Discretionary,2025-03-24
+dov,Industrials,1985-10-31
+dow,Materials,2019-04-01
+dhi,Consumer Discretionary,2005-06-22
+dte,Utilities,1957-03-04
+duk,Utilities,1976-06-30
+dd,Industrials,2019-06-03
+etn,Industrials,1957-03-04
+ebay,Consumer Discretionary,2002-07-22
+echo,Communication Services,2026-03-23
+ecl,Materials,1989-01-31
+eix,Utilities,1957-03-04
+ew,Health Care,2011-04-01
+elv,Health Care,2002-07-25
+eme,Industrials,2025-09-22
+emr,Industrials,1965-03-31
+etr,Utilities,1957-03-04
+eog,Energy,2000-11-02
+eqt,Energy,2022-10-03
+efx,Industrials,1997-06-19
+eqix,Real Estate,2015-03-20
+erie,Financials,2024-09-23
+ess,Real Estate,2014-04-02
+el,Consumer Staples,2006-01-05
+eg,Financials,2017-06-19
+evrg,Utilities,2018-06-05
+p,Information Technology,2026-09-21
+es,Utilities,2009-07-24
+exc,Utilities,1957-03-04
+exe,Energy,2025-03-24
+expe,Consumer Discretionary,2007-10-02
+expd,Industrials,2007-10-10
+exr,Real Estate,2016-01-19
+xom,Energy,1957-03-04
+ffiv,Information Technology,2010-12-20
+fds,Financials,2021-12-20
+fico,Information Technology,2023-03-20
+fast,Industrials,2008-09-15
+frt,Real Estate,2016-02-01
+fdx,Industrials,1980-12-31
+fdxf,Industrials,2026-06-01
+ferg,Industrials,2026-08-05
+fis,Financials,2006-11-10
+fitb,Financials,1996-03-29
+fslr,Information Technology,2022-12-19
+fe,Utilities,1997-11-28
+fisv,Financials,2001-04-02
+flex,Information Technology,2026-06-22
+f,Consumer Discretionary,1957-03-04
+ftnt,Information Technology,2018-10-11
+ftv,Industrials,2016-07-01
+foxa,Communication Services,2019-03-19
+fox,Communication Services,2019-03-19
+ben,Financials,1998-04-30
+fcx,Materials,2011-07-01
+grmn,Consumer Discretionary,2012-12-12
+it,Information Technology,2017-04-05
+ge,Industrials,1957-03-04
+gehc,Health Care,2023-01-04
+gev,Industrials,2024-04-02
+gen,Information Technology,2003-03-25
+gnrc,Industrials,2021-03-22
+gd,Industrials,1957-03-04
+gis,Consumer Staples,1957-03-04
+gm,Consumer Discretionary,2013-06-06
+gpc,Consumer Discretionary,1973-12-31
+gild,Health Care,2004-07-01
+gpn,Financials,2016-04-25
+gl,Financials,1989-04-30
+gddy,Information Technology,2024-06-24
+gs,Financials,2002-07-22
+hal,Energy,1957-03-04
+hig,Financials,1957-03-04
+has,Consumer Discretionary,1984-09-30
+hca,Health Care,2015-01-27
+doc,Real Estate,2008-03-31
+hsic,Health Care,2015-03-17
+hsy,Consumer Staples,1957-03-04
+hpe,Information Technology,2015-11-02
+hlt,Consumer Discretionary,2017-06-19
+hd,Consumer Discretionary,1988-03-31
+hona,Industrials,2026-06-29
+hon,Industrials,1957-03-04
+hrl,Consumer Staples,2009-03-04
+hst,Real Estate,2007-03-20
+hwm,Industrials,2016-10-21
+hpq,Information Technology,1974-12-31
+hubb,Industrials,2023-10-18
+hum,Health Care,2012-12-10
+hban,Financials,1997-08-28
+hii,Industrials,2018-01-03
+ibm,Information Technology,1957-03-04
+iex,Industrials,2019-08-09
+idxx,Health Care,2017-01-05
+itw,Industrials,1986-02-28
+ilmn,Health Care,2026-09-21
+incy,Health Care,2017-02-28
+ir,Industrials,2020-03-03
+podd,Health Care,2023-03-15
+intc,Information Technology,1976-12-31
+ibkr,Financials,2025-08-28
+ice,Financials,2007-09-26
+iff,Materials,1976-03-31
+ip,Materials,1957-03-04
+intu,Information Technology,2000-12-05
+isrg,Health Care,2008-06-02
+ivz,Financials,2008-08-21
+invh,Real Estate,2022-09-19
+iqv,Health Care,2017-08-29
+irm,Real Estate,2009-01-06
+jbht,Industrials,2015-07-01
+jbl,Information Technology,2023-12-18
+jkhy,Financials,2018-11-13
+j,Industrials,2007-10-26
+jnj,Health Care,1973-06-30
+jci,Industrials,2010-08-27
+jpm,Financials,1975-06-30
+kdp,Consumer Staples,2022-06-21
+key,Financials,1994-03-01
+keys,Information Technology,2018-11-06
+kmb,Consumer Staples,1957-03-04
+kim,Real Estate,2006-04-04
+kmi,Energy,2012-05-25
+kkr,Financials,2024-06-24
+klac,Information Technology,1997-09-30
+khc,Consumer Staples,2015-07-06
+kr,Consumer Staples,1957-03-04
+lhx,Industrials,2008-09-22
+lh,Health Care,2004-11-01
+lrcx,Information Technology,2012-06-29
+lvs,Consumer Discretionary,2019-10-03
+ldos,Industrials,2019-08-09
+len,Consumer Discretionary,2005-10-04
+lii,Industrials,2024-12-23
+lly,Health Care,1970-12-31
+lin,Materials,1992-07-01
+lyv,Communication Services,2019-12-23
+lmt,Industrials,1957-03-04
+l,Financials,1995-05-31
+low,Consumer Discretionary,1984-02-29
+lulu,Consumer Discretionary,2023-10-18
+lite,Information Technology,2026-03-23
+lyb,Materials,2012-09-05
+mtb,Financials,2004-02-23
+mpc,Energy,2011-07-01
+mar,Consumer Discretionary,1998-05-29
+mrsh,Financials,1987-08-31
+mlm,Materials,2014-07-02
+mrvl,Information Technology,2026-06-22
+mas,Industrials,1981-06-30
+ma,Financials,2008-07-18
+mkc,Consumer Staples,2003-03-20
+mcd,Consumer Discretionary,1970-06-30
+mck,Health Care,1999-01-13
+mdt,Health Care,1986-10-31
+mrk,Health Care,1957-03-04
+meta,Communication Services,2013-12-23
+met,Financials,2000-12-11
+mtd,Health Care,2016-09-06
+mgm,Consumer Discretionary,2017-07-26
+mchp,Information Technology,2007-09-07
+mu,Information Technology,1994-09-27
+msft,Information Technology,1994-06-01
+maa,Real Estate,2016-12-02
+mrna,Health Care,2021-07-21
+mdlz,Consumer Staples,2012-10-02
+mpwr,Information Technology,2021-02-12
+mnst,Consumer Staples,2012-06-28
+mco,Financials,1998-07-01
+ms,Financials,1993-07-29
+mos,Materials,2011-09-26
+msi,Information Technology,1957-03-04
+msci,Financials,2018-04-04
+ndaq,Financials,2008-10-22
+ntap,Information Technology,1999-06-25
+nflx,Communication Services,2010-12-20
+nem,Materials,1969-06-30
+nwsa,Communication Services,2013-08-01
+nws,Communication Services,2015-09-18
+nee,Utilities,1976-06-30
+nke,Consumer Discretionary,1988-11-30
+ni,Utilities,2000-11-02
+ndsn,Industrials,2022-02-15
+nsc,Industrials,1957-03-04
+ntrs,Financials,1998-01-30
+noc,Industrials,1957-03-04
+nclh,Consumer Discretionary,2017-10-13
+nrg,Utilities,2010-01-29
+nue,Materials,1985-04-30
+nvda,Information Technology,2001-11-30
+nvr,Consumer Discretionary,2019-09-26
+nxpi,Information Technology,2021-03-22
+orly,Consumer Discretionary,2009-03-27
+oxy,Energy,1957-03-04
+okta,Information Technology,2026-11-04
+odfl,Industrials,2019-12-09
+omc,Communication Services,1997-12-31
+on,Information Technology,2022-06-21
+oke,Energy,2010-03-15
+orcl,Information Technology,1989-08-31
+otis,Industrials,2020-04-03
+pcar,Industrials,1980-12-31
+pkg,Materials,2017-07-26
+pltr,Information Technology,2024-09-23
+panw,Information Technology,2023-06-20
+ph,Industrials,1985-11-30
+payx,Industrials,1998-10-01
+pypl,Financials,2015-07-20
+pnr,Industrials,2012-10-01
+pep,Consumer Staples,1957-03-04
+pfe,Health Care,1957-03-04
+pcg,Utilities,2022-10-03
+pm,Consumer Staples,2008-03-31
+psx,Energy,2012-05-01
+pnw,Utilities,1999-10-04
+pnc,Financials,1988-04-30
+ppg,Materials,1957-03-04
+ppl,Utilities,2001-10-01
+pfg,Financials,2002-07-22
+pg,Consumer Staples,1957-03-04
+pgr,Financials,1997-08-04
+pld,Real Estate,2003-07-17
+pru,Financials,2002-07-22
+ptc,Information Technology,2021-04-20
+peg,Utilities,1957-03-04
+psa,Real Estate,2005-08-19
+phm,Consumer Discretionary,1984-04-30
+q,Information Technology,2025-11-03
+qcom,Information Technology,1999-07-22
+pwr,Industrials,2009-07-01
+dgx,Health Care,2002-12-12
+rl,Consumer Discretionary,2007-02-02
+rjf,Financials,2017-03-20
+rddt,Communication Services,2026-08-18
+o,Real Estate,2015-04-07
+reg,Real Estate,2017-03-02
+regn,Health Care,2013-05-01
+rf,Financials,1998-08-28
+rsg,Industrials,2008-12-05
+rmd,Health Care,2017-07-26
+rvty,Health Care,1985-05-31
+hood,Financials,2025-09-22
+rkt,Financials,2026-12-04
+rok,Industrials,2000-03-12
+rol,Industrials,2018-10-01
+rop,Information Technology,2009-12-23
+rost,Consumer Discretionary,2009-12-21
+rcl,Consumer Discretionary,2014-12-05
+rtx,Industrials,1957-03-04
+spgi,Financials,1957-03-04
+crm,Information Technology,2008-09-15
+sndk,Information Technology,2025-11-28
+sbac,Real Estate,2017-09-01
+slb,Energy,1957-03-04
+stx,Information Technology,2012-07-02
+sre,Utilities,2017-03-17
+now,Information Technology,2019-11-21
+sn,Consumer Discretionary,2026-12-02
+shw,Materials,1964-06-30
+shop,Information Technology,2026-12-13
+spg,Real Estate,2002-06-26
+swks,Information Technology,2015-03-12
+sjm,Consumer Staples,2008-11-06
+sw,Materials,2024-07-08
+sna,Industrials,1982-09-30
+solv,Health Care,2024-04-01
+so,Utilities,1957-03-04
+luv,Industrials,1994-07-01
+swk,Industrials,1982-09-30
+sbux,Consumer Discretionary,2000-06-07
+stt,Financials,2003-03-14
+stld,Materials,2022-12-22
+stla,Consumer Discretionary,2026-12-13
+ste,Health Care,2019-12-23
+syk,Health Care,2000-12-12
+smci,Information Technology,2024-03-18
+syf,Financials,2015-11-18
+snps,Information Technology,2017-03-16
+syy,Consumer Staples,1986-12-31
+tmus,Communication Services,2019-07-15
+trow,Financials,2019-07-29
+ttwo,Communication Services,2018-03-19
+tpr,Consumer Discretionary,2004-09-01
+trgp,Energy,2022-10-12
+tgt,Consumer Staples,1976-12-31
+tel,Information Technology,2011-10-17
+tdy,Information Technology,2020-06-22
+ter,Information Technology,2020-09-21
+tsla,Consumer Discretionary,2020-12-21
+txn,Information Technology,2001-03-12
+tpl,Energy,2024-11-26
+txt,Industrials,1978-12-31
+tmo,Health Care,2004-08-03
+tjx,Consumer Discretionary,1985-09-30
+tko,Communication Services,2025-03-24
+tsco,Consumer Discretionary,2014-01-24
+tt,Industrials,2010-11-17
+tdg,Industrials,2016-06-03
+trv,Financials,2002-08-21
+trmb,Information Technology,2021-01-21
+tfc,Financials,1997-12-04
+twlo,Information Technology,2026-10-06
+tyl,Information Technology,2020-06-22
+tsn,Consumer Staples,2005-08-10
+usb,Financials,1999-11-01
+uber,Industrials,2023-12-18
+udr,Real Estate,2016-03-07
+ulta,Consumer Discretionary,2016-04-18
+unp,Industrials,1957-03-04
+ual,Industrials,2015-09-03
+ups,Industrials,2002-07-22
+uri,Industrials,2014-09-20
+unh,Health Care,1994-07-01
+uhs,Health Care,2014-09-20
+vlo,Energy,2002-12-20
+veev,Health Care,2026-05-07
+vtr,Real Estate,2009-03-04
+vlto,Industrials,2023-10-02
+vrsn,Information Technology,2006-02-01
+vrsk,Industrials,2015-10-08
+vz,Communication Services,1983-11-30
+vrtx,Health Care,2013-09-23
+vrt,Industrials,2026-03-23
+vtrs,Health Care,2004-04-23
+vici,Real Estate,2022-06-08
+v,Financials,2009-12-21
+vst,Utilities,2024-05-08
+vmrk,Real Estate,2001-12-03
+vmc,Materials,1999-06-30
+vylr,Consumer Staples,2026-10-01
+wrb,Financials,2019-12-05
+gww,Industrials,1981-06-30
+wab,Industrials,2019-02-27
+wmt,Consumer Staples,1982-08-31
+dis,Communication Services,1976-06-30
+wm,Industrials,1998-08-31
+wat,Health Care,2002-01-02
+wec,Utilities,2008-10-31
+wfc,Financials,1976-06-30
+well,Real Estate,2009-01-30
+wst,Health Care,2020-05-22
+wdc,Information Technology,2009-07-01
+wy,Real Estate,1979-10-01
+wsm,Consumer Discretionary,2025-03-24
+wmb,Energy,1975-03-31
+wtw,Financials,2016-01-05
+wday,Information Technology,2024-12-23
+wynn,Consumer Discretionary,2008-11-14
+xel,Utilities,1957-03-04
+xyl,Industrials,2011-11-01
+yum,Consumer Discretionary,1997-10-06
+zbra,Information Technology,2019-12-23
+zbh,Health Care,2001-08-07
+zts,Health Care,2013-06-21

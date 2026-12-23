@@ -1,0 +1,107 @@
+# Every number the machine uses, with what it means. The learning part can never change this file.
+
+[account]                     # long term, unless it says short
+practice_start    = 20000     # pretend dollars, for each mode
+max_position      = 0.10      # most in one stock: $2,000 at the start, more as the account grows
+max_theme         = 0.20      # most in one theme, like quantum
+max_sector        = 0.30      # most in one sector, like health care
+max_active        = 0.50      # most in the analysts' picks; what they don't use sits in an S&P 500 fund
+max_holdings      = 8         # for the analysts
+min_position      = 0.015     # smaller targets become zero
+min_change        = 0.03      # ignore smaller changes to a stock already held
+kelly_fraction    = 0.25      # how boldly to size: a quarter of what the textbook formula says
+cost_per_side     = 0.0010    # 0.10% for spread and slippage
+fund_cost         = 0.0001    # 0.01% for the S&P 500 fund
+skip_move_cap     = 0.04      # a buy is skipped if the price ran up more than its usual daily move, never more than 4%
+
+[decisions]
+main_horizon      = 63        # trading days, about 3 months
+other_horizons    = [21, 252] # about 1 month and 1 year, shown but never traded on
+enter_score       = 1.75      # a new stock needs at least this score
+exit_score        = 0.25      # a held stock is sold below this score
+min_edge          = 0.004     # expected edge must beat 4 x cost_per_side
+min_trust         = 0.002     # at or below this trust the analysts hold nothing
+held_head_start   = 0.5       # ranking bonus for stocks already held, cuts pointless swaps
+practice_days     = 63        # tickets say "practice period" until then
+stale_days        = 3         # no new tickets when prices are older than this many trading days
+buy_alarm         = 0.60      # a buy chance this high is treated as a bug
+
+[rider]
+share             = 0.50      # its part of the account
+industries        = 5         # hottest industries, one company from each
+winners           = 5         # companies from the strongest 10% of stocks
+wait_months       = 24        # waits in the fund if the S&P 500 fund is lower than this long ago
+min_change        = 0.015     # don't resize a holding this close to its slot
+behind_sp500      = 0.40      # its only brake
+min_industry      = 3         # skip industries with fewer stocks than this
+strongest         = 0.10      # "winners" come from this top slice
+
+[short]                       # short-term mode
+industries        = 3         # hottest industries, one company from each
+winners           = 2         # companies from the strongest 10% of stocks
+wait_months       = 24        # same crash check as the Rider
+min_change        = 0.03      # don't resize a holding this close to its slot
+behind_sp500      = 0.50      # its only brake
+rounds            = [1, 3, 6, 12]   # how many months a round can last
+
+[universe]                    # which stocks count at all
+min_price         = 5.50      # dollars
+min_dollar_volume = 20000000  # typical trading a day, 63-day median of close x volume
+min_history       = 252       # trading days
+funnel_text       = 150       # how many top stocks get news and filing text
+funnel_crowd      = 30        # how many get posts and tweets
+
+[trust]
+prior_mean        = 0.02      # the starting guess about skill at 63 days
+prior_sd          = 0.03      # how unsure that guess is
+ic_sd_floor       = 0.10      # skill readings always count as at least this noisy
+start_21          = 0.012     # starting guess at 21 days
+start_252         = 0.03      # starting guess at 252 days
+
+[wiggle]
+low               = 0.18      # no stock counts as calmer than this, a year
+high              = 0.80      # or wilder than this
+
+[brakes]
+drop_from_peak    = 0.20      # analysts' half falls this far from its peak: no new buys, then half sizes
+pause_days        = 20        # trading days without new buys after that
+behind_sp500      = 0.20      # analysts' half falls this far behind the fund: sell all and wait
+out_days          = 126       # at least 6 months of waiting
+back_in_trust     = 0.015     # and trust must be at least this to start again
+
+[emergency]
+behind_market     = 0.25      # sell if a holding is this far behind the market since purchase
+
+[economy]
+step              = 0.10      # cash for each warning, as a part of the account
+stop_buys_at      = 3         # with this many warnings the analysts make no new buys
+breadth           = 0.40      # warning if fewer stocks than this are above their 200-day average
+spread_rise       = 1.0       # warning if the high-yield spread rose more than this many points in 3 months
+vix               = 30        # warning above this
+
+[skeptic]
+data_score        = 0.6       # block below this
+offering_days     = 30        # block after a share offering
+trouble_days      = 365       # block after a late filing, auditor quitting or withdrawn financials
+chatter_block     = 5         # block above this chatter spike
+chatter_half      = 3         # half size above this one
+jump              = 0.25      # block if up more than this in 10 trading days with no earnings report
+earnings_days     = 5         # half size if earnings are this close
+officers_selling  = 3         # half size if this many officers sold in 30 days outside preset plans
+short_interest    = 0.20      # half size if more of the shares than this are sold short
+
+[learning]
+vote_prior        = 0.07      # prior skill for an analyst holding all the votes
+max_vote_move     = 2         # points a month
+max_vote          = 30        # points
+past_weight       = 0.5       # past-data tests count as half
+share_after       = 126       # trading days before the two halves are compared
+share_step        = 0.05      # moved to the better half every 3 months
+share_floor       = 0.30      # neither half goes under this
+challenger_days   = 126       # new days a challenger must win on
+min_examples      = 30        # never change a rule on fewer mistakes than this
+research_t        = 4.0       # lowest t an idea needs on data with dead companies
+
+[paid]
+x_monthly_usd     = 0         # 0 = tweets from X are off
+x_post_usd        = 0.005     # price of one post read

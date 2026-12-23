@@ -1,0 +1,86 @@
+# The boom radar's themes. To approve a suggested theme, add a block like these.
+# companies: ticker = rough part of its business in the theme (0 to 1). These parts are a starting estimate until its 10-K is read.
+
+[[theme]]
+name = "Quantum computing"
+phrases = ["quantum computing", "quantum computer", "quantum processor"]
+exclude = ["post-quantum", "quantum-safe", "quantum dot"]
+wikipedia = "Quantum computing"
+companies = { IONQ = 1.0, RGTI = 1.0, QBTS = 1.0, QUBT = 1.0, IBM = 0.05, HON = 0.05, GOOGL = 0.02 }
+
+[[theme]]
+name = "AI chips and data centers"
+phrases = ["ai accelerator", "ai data center", "graphics processing unit", "high bandwidth memory"]
+exclude = []
+wikipedia = "AI accelerator"
+companies = { NVDA = 0.9, AVGO = 0.6, AMD = 0.5, MU = 0.6, VRT = 0.7, ANET = 0.6, SMCI = 0.9, DELL = 0.4, MRVL = 0.7, ETN = 0.25, GEV = 0.2, LRCX = 0.5, AMAT = 0.4, KLAC = 0.4, CRWV = 1.0, ORCL = 0.3 }
+
+[[theme]]
+name = "Humanoid robots"
+phrases = ["humanoid robot", "general purpose robot"]
+exclude = []
+wikipedia = "Humanoid robot"
+companies = { TSLA = 0.15, NVDA = 0.03, TER = 0.2, ROK = 0.15, SYM = 0.3, SERV = 0.5, ZBRA = 0.05 }
+
+[[theme]]
+name = "Nuclear and fusion power"
+phrases = ["small modular reactor", "nuclear power", "nuclear fusion", "uranium enrichment"]
+exclude = []
+wikipedia = "Small modular reactor"
+companies = { CEG = 0.7, VST = 0.3, CCJ = 1.0, LEU = 1.0, OKLO = 1.0, SMR = 1.0, BWXT = 0.9, NNE = 1.0, GEV = 0.15, UEC = 1.0, TLN = 0.6 }
+
+[[theme]]
+name = "Space launch and satellites"
+phrases = ["satellite constellation", "launch vehicle", "low earth orbit", "reusable rocket"]
+exclude = []
+wikipedia = "Satellite constellation"
+companies = { RKLB = 1.0, ASTS = 1.0, LUNR = 1.0, PL = 1.0, IRDM = 1.0, LMT = 0.2, NOC = 0.3, VSAT = 0.7, RDW = 1.0 }
+
+[[theme]]
+name = "Gene editing"
+phrases = ["gene editing", "crispr", "base editing"]
+exclude = []
+wikipedia = "CRISPR gene editing"
+companies = { CRSP = 1.0, NTLA = 1.0, BEAM = 1.0, EDIT = 1.0, VRTX = 0.1, ILMN = 0.2 }
+
+[[theme]]
+name = "Weight-loss drugs"
+phrases = ["glp-1", "obesity drug", "weight loss drug", "semaglutide", "tirzepatide"]
+exclude = []
+wikipedia = "GLP-1 receptor agonist"
+companies = { LLY = 0.6, VKTX = 1.0, AMGN = 0.05, PFE = 0.03, HIMS = 0.4, GPCR = 1.0, WST = 0.2 }
+
+[[theme]]
+name = "New batteries"
+phrases = ["solid-state battery", "sodium-ion", "battery energy storage"]
+exclude = []
+wikipedia = "Solid-state battery"
+companies = { QS = 1.0, FLNC = 1.0, TSLA = 0.12, EOSE = 1.0, ALB = 0.7, ENPH = 0.3, ENVX = 1.0, SLDP = 1.0 }
+
+[[theme]]
+name = "Drones and defense tech"
+phrases = ["unmanned aircraft", "autonomous weapon", "counter-drone", "drone warfare"]
+exclude = ["drone photography"]
+wikipedia = "Unmanned combat aerial vehicle"
+companies = { AVAV = 1.0, KTOS = 0.8, PLTR = 0.4, LMT = 0.15, NOC = 0.2, RTX = 0.15, ONDS = 1.0, RCAT = 1.0, AXON = 0.1 }
+
+[[theme]]
+name = "Cybersecurity"
+phrases = ["cybersecurity", "zero trust", "ransomware"]
+exclude = []
+wikipedia = "Computer security"
+companies = { CRWD = 1.0, PANW = 1.0, FTNT = 1.0, ZS = 1.0, OKTA = 1.0, S = 1.0, NET = 0.5, CSCO = 0.1, CYBR = 1.0, QLYS = 1.0, TENB = 1.0, RBRK = 0.7 }
+
+[[theme]]
+name = "Self-driving vehicles"
+phrases = ["autonomous driving", "robotaxi", "self-driving", "lidar"]
+exclude = []
+wikipedia = "Self-driving car"
+companies = { TSLA = 0.2, GOOGL = 0.03, MBLY = 1.0, AUR = 1.0, UBER = 0.05, LYFT = 0.05, QCOM = 0.05, OUST = 0.8 }
+
+[[theme]]
+name = "Brain-computer interfaces"
+phrases = ["brain-computer interface", "neural implant", "neural interface"]
+exclude = []
+wikipedia = "Brain-computer interface"
+companies = { MDT = 0.05, NVRO = 0.3, BSX = 0.05, ABT = 0.02, CLPT = 0.7 }
