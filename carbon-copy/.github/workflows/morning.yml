@@ -25,10 +25,19 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PYTHONUNBUFFERED: "1"
+      GO: ${{ github.event_name == 'workflow_dispatch' && inputs.do != 'run' || secrets.MASSIVE_API_KEY != '' }}
     steps:
+      - name: Are the keys there?
+        if: env.GO != 'true'
+        run: |
+          echo "MASSIVE_API_KEY isn't set yet, so there is nothing to do. Add it under Settings, Secrets and variables, Actions." | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$GITHUB_EVENT_NAME" = schedule ]
       - uses: actions/checkout@v5
-      - run: pipx install uv && uv sync --no-dev
+        if: env.GO == 'true'
+      - if: env.GO == 'true'
+        run: pipx install uv && uv sync --no-dev
       - uses: actions/cache@v4
+        if: env.GO == 'true'
         with:
           key: history-1
           path: |
@@ -40,9 +49,11 @@ jobs:
             starter/timemachine/data/clean
       - name: Get its memory back
         id: memory
+        if: env.GO == 'true'
         run: uv run --no-dev carbon cloud start
       - name: Work
         id: work
+        if: env.GO == 'true'
         timeout-minutes: 300
         env:
           DO: ${{ inputs.do || 'run' }}
