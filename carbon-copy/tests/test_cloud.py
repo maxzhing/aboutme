@@ -178,6 +178,16 @@ def test_a_no_from_vercel_never_shows_the_token(cfg, home, monkeypatch):
     assert "Not authorized" in str(e.value) and "secret-token" not in str(e.value)
 
 
+def test_a_sloppy_paste_is_forgiven(cfg, home, monkeypatch):
+    monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE + "\n")
+    monkeypatch.setenv("VERCEL_TOKEN", " secret-token\r\n")
+    assert config.secret("CARBON_PASSPHRASE") == PHRASE and config.secret("VERCEL_TOKEN") == "secret-token"
+    page.build(appdata.build(Store(), cfg, datetime(2026, 12, 5, 8, tzinfo=cal.ET)), PHRASE)
+    monkeypatch.setenv("VERCEL_TOKEN", "my token")
+    with pytest.raises(cloud.CloudError, match="spaces"):
+        cloud.page()
+
+
 def test_the_workflow_uses_real_commands():
     from engine import cli
     y = (config.ROOT / ".github/workflows/morning.yml").read_text()

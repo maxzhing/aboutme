@@ -30,8 +30,8 @@ def load(path=None) -> dict:
 
 def secret(name: str) -> str | None:
     """One key from the environment or .env. The value is returned to the caller only and never logged."""
-    if os.environ.get(name):
-        return os.environ[name]
+    if os.environ.get(name, "").strip():
+        return os.environ[name].strip().strip("'\"") or None              # a pasted key often brings a line break along
     f = Path(os.environ.get("CARBON_ENV_FILE") or ROOT / ".env")
     if f.exists():
         for line in f.read_text().splitlines():

@@ -213,6 +213,8 @@ def page(say=print, client=None, wait=time.sleep):
         return None
     if not publish.is_locked((out / "index.html").read_text()):
         raise CloudError("The page isn't locked, so it wasn't sent")
+    if not token.isascii() or not token.isprintable() or " " in token:
+        raise CloudError("VERCEL_TOKEN has spaces or odd characters in it. Copy only the token itself, and save it again.")
     c = client or httpx.Client(timeout=120)
 
     def ask(method, path, **kw):
