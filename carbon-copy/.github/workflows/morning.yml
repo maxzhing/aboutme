@@ -2,10 +2,11 @@
 name: StockPrediction
 run-name: ${{ github.event_name == 'schedule' && 'Morning run' || inputs.do }}
 on:
-  schedule:                              # these clocks are UTC. Extra tries cover a late or skipped start, and find nothing to do if the first one worked
-    - cron: "17 10 * * 2-6"
-    - cron: "17 11 * * 2-6"
-    - cron: "43 12 * * 2-6"
+  schedule:                              # these clocks are UTC. GitHub can start late or skip one, so there are extra tries. They find nothing to do if an earlier one worked
+    - cron: "7 10 * * 2-6"
+    - cron: "37 11 * * 2-6"
+    - cron: "13 13 * * 2-6"
+    - cron: "23 15 * * 2-6"
   workflow_dispatch:
     inputs:
       do:
