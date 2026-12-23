@@ -140,10 +140,13 @@ def test_a_public_repository_is_refused(github, tmp_path, monkeypatch):
 
 
 def test_only_the_locked_page_goes_to_vercel(cfg, home, monkeypatch):
-    sent = []
+    sent, opens = [], True
 
     def answer(r):
         sent.append(r)
+        if r.url.host != "api.vercel.com":
+            assert "authorization" not in r.headers
+            return httpx.Response(200, text=(home / "out/index.html").read_text()) if opens else httpx.Response(401)
         if r.method == "POST":
             return httpx.Response(200, json=dict(id="d1", readyState="QUEUED", url="carbon-copy-abc123.vercel.app"))
         return httpx.Response(200, json=dict(id="d1", readyState="READY", url="carbon-copy-abc123.vercel.app", alias=["carbon-copy-me-projects.vercel.app", "carbon-copy.vercel.app"]))
@@ -156,7 +159,10 @@ def test_only_the_locked_page_goes_to_vercel(cfg, home, monkeypatch):
         go()
     monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE)
     page.build(appdata.build(Store(), cfg, datetime(2026, 12, 5, 8, tzinfo=cal.ET)), PHRASE)
-    assert go() == "https://carbon-copy.vercel.app"
+    said = []
+    assert cloud.page(said.append, web, lambda s: None) == "https://carbon-copy.vercel.app" and len(said) == 1
+    opens = False
+    assert cloud.page(said.append, web, lambda s: None) and "Deployment Protection" in said[-1]
     body = json.loads(sent[0].content)
     assert {f["file"] for f in body["files"]} == set(cloud.publish.FILES) and body["target"] == "production"
     assert cloud.publish.is_locked(next(base64.b64decode(f["data"]).decode() for f in body["files"] if f["file"] == "index.html"))

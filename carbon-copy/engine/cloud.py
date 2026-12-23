@@ -241,6 +241,13 @@ def page(say=print, client=None, wait=time.sleep):
         raise CloudError("Vercel couldn't put the page online")
     url = "https://" + min(x.get("alias") or [x["url"]], key=len)
     say(f"The locked page is at {url}")
+    try:                                                              # the way a phone would open it, without the token
+        r = c.get(url, follow_redirects=True)
+        opens = r.status_code == 200 and '{"lock"' in r.text.replace(" ", "")
+    except httpx.HTTPError:
+        opens = False
+    if not opens:
+        say("It doesn't open for a visitor yet. If that stays so, open the project on vercel.com, then Settings, Deployment Protection, and switch off Vercel Authentication.")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(f"The locked page is at {url}\n")
