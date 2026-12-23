@@ -185,7 +185,13 @@ def report(s, cfg, t, marks):
                 predictions=s.rows("SELECT COUNT(*) FROM predictions")[0][0], late=s.rows("SELECT COUNT(*) FROM predictions WHERE late=1")[0][0],
                 calibration=[[lo, n, round(want / n, 4), round(got / n, 4)] for lo, (n, want, got) in sorted(bins.items()) if n], votes=s.get("votes") or config.brain()["votes"],
                 votes_line=s.get("votes_line") or [], mistakes=mistakes, tags={learn.TAGS.get(k, k): n for k, n in rep.get("tags", {}).items()}, losing=rep.get("losing", 0), look=rep.get("look", []), skeptic=rep.get("skeptic", []),
-                econ=marks["long"][-1]["econ"] if marks["long"] else 0.0, challenger=s.get("challenger"), research=dict(ideas), at=rep.get("at"))
+                econ=marks["long"][-1]["econ"] if marks["long"] else 0.0, challenger=s.get("challenger"), in_charge=s.get("in_charge") or "votes", research=dict(ideas), found=found(s), at=rep.get("at"))
+
+
+def found(s):
+    """Ideas that the machine found by itself and is still watching."""
+    v = s.get("idea_votes") or {}
+    return [dict(words=json.loads(r["detail"])["words"], why=r["reason"], votes=v.get(r["idea"], 0)) for r in s.dicts("SELECT * FROM research WHERE status IN ('shadow','votes') ORDER BY id")]
 
 
 def health(s, cfg, demo):

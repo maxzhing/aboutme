@@ -219,7 +219,7 @@ def read(stories, sym, name, reader, sales=None, earlier=(), already=lambda s: 0
         a = about(g["title"], g.get("body"), sym, name, kind, g.get("keyword_only", False))
         z = size_of(f"{g['title']} {(g.get('body') or '')[:400]}", kind, sales)
         new = freshness(g["title"], seen)
-        t = source_trust(g["source"])
+        t = g.get("trust") or source_trust(g["source"])
         did = already(g) if a > 0 else 0.0
         did = max(0.0, did * (1 if tone >= 0 else -1))
         out.append(dict(id=g["id"], sym=sym, public_at=g["public_at"], source=g["source"], kind=g.get("kind", "news"), title=g["title"],

@@ -1,11 +1,12 @@
 """Fetches everything a run needs, from the cheapest question to the most expensive one. One broken source never stops a run."""
 import re
+import tomllib
 from collections import defaultdict
 from datetime import timedelta
 
 import numpy as np
 
-from . import cal, history, text
+from . import cal, config, history, text
 from .sources import EVERY, Down, NotYet, SourceError, X, save
 
 
@@ -223,11 +224,25 @@ class Gather:
             return n
         self.safe("gdelt", gdelt)
         self.safe("sec", lambda s: self.filing_text(s, v, syms, found))
+        self.safe("x", lambda s: self.voices(s, v, syms[:10], found))
         self.read(v, found)
         self.store.set("news_read", done)
         if done:
             self.covers("news", min(d[0] for d in done.values() if d))
         self.store.commit()
+
+    def voices(self, s, v, syms, found):
+        """What official and company accounts said about the best ideas. One search for all of them, because every post costs money."""
+        with open(config.ROOT / "voices.toml", "rb") as f:
+            people = tomllib.load(f)["voice"]
+        names = {x: text.short_name(v.names[v.at[x]]) for x in syms}
+        who, what = " OR ".join(f"from:{p['x']}" for p in people), " OR ".join(f'"{n}"' for n in names.values())
+        got = s.posts(f"({who}) ({what}) lang:en -is:retweet", 10)
+        for p in got:
+            for x, n in names.items():
+                if n.lower() in p["text"].lower():
+                    found[x].append(dict(id=f"{p['id']}-{x}", sym=x, public_at=p["at"], source="X", title=p["text"][:280], body="", trust=min(q["trust"] for q in people)))
+        return len(got)
 
     def filing_text(self, s, v, syms, found):
         """Read new 8-Ks and offerings once: what happened, and did it change its forecast? Read new 10-Ks for customers and themes."""

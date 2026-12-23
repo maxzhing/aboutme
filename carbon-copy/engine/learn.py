@@ -34,6 +34,9 @@ def grade(m, p, h, normal):
     ok = x["ok"] & (at >= 0)
     r = np.where(at >= 0, y[at], np.nan) / (x["vol"] * np.sqrt(h / 252))
     by = {str(a): answers.ic(x["by"][i], r, ok) for i, a in enumerate(x["analysts"])}
+    for q, z in zip(x.get("ideas", ()), x.get("found", ())):       # did mixing in a found idea make the score better?
+        a = np.where(np.isfinite(z), z, 0)
+        by["lift:" + str(q)] = answers.ic(x["score"] + .1 * a, r, ok) - answers.ic(x["score"], r, ok)
     k = list(x["horizons"]).index(h)
     buy = x["buy"][k]
     cal = []

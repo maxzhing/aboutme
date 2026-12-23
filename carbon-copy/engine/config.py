@@ -41,10 +41,16 @@ def secret(name: str) -> str | None:
     return None
 
 
-def brain() -> dict:
-    """The trained starting point. A newer one made by `carbon train` wins over the starter kit's."""
+def kit() -> dict:
+    """The starter kit's own brain, from before the final training. Exams use this one."""
     import json
-    for f in (home() / "data" / "models" / "starter_brain.json", ROOT / "starter" / "starter_brain.json"):
+    return json.loads((ROOT / "starter" / "starter_brain.json").read_text())
+
+
+def brain() -> dict:
+    """The trained starting point: one made here by `carbon train`, or the one that came with this program, or the starter kit's."""
+    import json
+    for f in (home() / "data" / "models" / "starter_brain.json", ROOT / "engine" / "starter_brain.json", ROOT / "starter" / "starter_brain.json"):
         if f.exists():
             return json.loads(f.read_text())
     raise FileNotFoundError("starter/starter_brain.json is missing. Put the starter folder back.")

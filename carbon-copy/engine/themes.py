@@ -79,5 +79,5 @@ def evidence(raw, z):
             text = f"{LABELS[k][0].upper() + LABELS[k][1:]}: {v:+.0%}, {how} the other themes"
         else:
             text = f"{LABELS[k][0].upper() + LABELS[k][1:]}: {math.expm1(v):+.0%} in a year, {how} the other themes"
-        out.append(dict(signal=k, z=round(s, 2), text=text))
+        out.append(dict(signal=k, z=round(s, 2), text=text.replace(": -", ": −")))
     return out

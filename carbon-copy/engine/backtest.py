@@ -230,7 +230,7 @@ def show(name, r):
 def _one(args):
     name, which, a, b = args
     cfg = config.load()
-    return name, exam(name, history.load(which), cfg, config.brain()["votes"], PRICE_ONLY, a, b, sealed="already looked at by the starter kit")
+    return name, exam(name, history.load(which), cfg, config.kit()["votes"], PRICE_ONLY, a, b, sealed="already looked at by the starter kit")
 
 
 def main():

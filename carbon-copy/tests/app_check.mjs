@@ -73,7 +73,11 @@ async function open(name, url, {w = 390, h = 844, dark = false, now = NOW, seed,
   p.on("console", m => m.type() === "error" && !m.text().includes("ERR_INTERNET_DISCONNECTED") && fail(name, "console " + m.text()));
   p.on("request", q => /^(file|data|blob):/.test(q.url()) || q.url().startsWith(WEB) || fail(name, "outside request " + q.url()));
   await p.clock.setFixedTime(new Date(now));
-  if (seed) await p.addInitScript(s => { for (const k of ["carbon-copy", "carbon-copy-demo"]) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s)); }, seed);
+  if (seed) await p.addInitScript(s => {                /* once per tab. On a reload this can run before the saved data is there, and would wipe it */
+    if (window.name === "seeded") return;
+    window.name = "seeded";
+    for (const k of ["carbon-copy", "carbon-copy-demo"]) localStorage.setItem(k, JSON.stringify(s));
+  }, seed);
   await p.goto(url);
   await p.waitForSelector("body[data-ready]");
   return p;

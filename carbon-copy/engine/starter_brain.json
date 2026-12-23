@@ -1,0 +1,492 @@
+{
+ "made_from": "carbon train on 2026-12-22: 545,786 weekly snapshots of S&P 500 companies, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
+ "votes": {
+  "quality": 13.442,
+  "value": 18.612,
+  "trend": 14.269,
+  "owners": 25.849,
+  "stability": 0.944,
+  "growth": 12.408,
+  "ripple": 5.17,
+  "news": 5.17,
+  "boom": 3.102,
+  "crowd": 1.034,
+  "candles": 0.0
+ },
+ "learned_from": {
+  "source": "Ken French data library, 1963 to 2026, dead companies included",
+  "edge_over_random_picker": {
+   "quality": 0.132,
+   "value": 0.175,
+   "trend": 0.175,
+   "owners": 0.342,
+   "stability": -0.126
+  },
+  "candles": "20 years of S&P 500 prices gave it a slightly negative score"
+ },
+ "votes_note": "Trend, stability and candles moved by their own past scores, with past days at half weight. The others can't be tested on old prices, so only their share changed.",
+ "normal_odds": {
+  "21": {
+   "buy": 0.276,
+   "hold": 0.44,
+   "sell": 0.284
+  },
+  "63": {
+   "buy": 0.285,
+   "hold": 0.403,
+   "sell": 0.312
+  },
+  "252": {
+   "buy": 0.287,
+   "hold": 0.351,
+   "sell": 0.362
+  }
+ },
+ "trust": {
+  "prior_mean": 0.02,
+  "prior_sd": 0.03
+ },
+ "challenger": {
+  "role": "shadow only: it scored below the simple votes on 2021-2023 data neither had seen",
+  "kind": "ridge on z-scored clues from signals.py and clues.py, order as listed",
+  "weights": {
+   "r12_1": -0.02457,
+   "r6_1": -0.00761,
+   "resid": 0.02927,
+   "near_high": 0.00035,
+   "smooth": -0.00658,
+   "rev5": 0.0041,
+   "idio": 0.00592,
+   "maxday": -0.0107,
+   "beta1": 0.00118,
+   "candle": -0.00076,
+   "r1m": 0.02026,
+   "r3m": -0.016,
+   "rev3y": -0.02649,
+   "season": -0.00574,
+   "volchg": 0.00297,
+   "trade_up": 0.0037,
+   "skew": 0.00184,
+   "overnight": -0.00461,
+   "intraday": -0.01507,
+   "low52": -0.04515,
+   "sector_mom": 0.00445,
+   "bigday": -0.00696,
+   "leaders": 0.00388
+  },
+  "trained_on": 545786
+ },
+ "rider": {
+  "share": 0.5,
+  "industries": 5,
+  "industry_months": 12,
+  "companies_per_industry": 1,
+  "winners": 5,
+  "winner_window": "12 months ago to 1 month ago, strongest 10%",
+  "biggest_means": "most dollars traded a day over 63 days",
+  "wait_if_fund_lower_than_months_ago": 24,
+  "tested": {
+   "self_taught_1945_to_2026_09": "4.6 points a year ahead of the market",
+   "self_taught_2013_to_2026_09": "$160,942 against $133,839",
+   "from_2008_07": "$154,081 against $168,634",
+   "ten_real_stocks_2013_to_2020": "$78,887 against $52,808"
+  }
+ },
+ "odds_by_time": {
+  "source": "past-data test with real S&P 500 stocks, February 2001 to November 2026, four start days a month, in percent. Companies that left the index are missing",
+  "short": {
+   "1 month": {
+    "beats_fund": 48,
+    "loses_money": 39,
+    "fund_loses_money": 34,
+    "average": 1.4,
+    "fund_average": 0.8,
+    "bad_case": -11,
+    "fund_bad_case": -7,
+    "good_case": 13,
+    "fund_good_case": 7
+   },
+   "3 months": {
+    "beats_fund": 51,
+    "loses_money": 34,
+    "fund_loses_money": 30,
+    "average": 4.5,
+    "fund_average": 2.5,
+    "bad_case": -15,
+    "fund_bad_case": -12,
+    "good_case": 24,
+    "fund_good_case": 12
+   },
+   "6 months": {
+    "beats_fund": 55,
+    "loses_money": 27,
+    "fund_loses_money": 25,
+    "average": 9.1,
+    "fund_average": 5.2,
+    "bad_case": -19,
+    "fund_bad_case": -14,
+    "good_case": 39,
+    "fund_good_case": 20
+   },
+   "1 year": {
+    "beats_fund": 59,
+    "loses_money": 24,
+    "fund_loses_money": 19,
+    "average": 18.5,
+    "fund_average": 10.8,
+    "bad_case": -24,
+    "fund_bad_case": -20,
+    "good_case": 66,
+    "fund_good_case": 34
+   },
+   "3 years": {
+    "beats_fund": 73,
+    "loses_money": 13,
+    "fund_loses_money": 13,
+    "average": 60.5,
+    "fund_average": 36.3,
+    "bad_case": -12,
+    "fund_bad_case": -19,
+    "good_case": 155,
+    "fund_good_case": 77
+   },
+   "5 years": {
+    "beats_fund": 86,
+    "loses_money": 2,
+    "fund_loses_money": 7,
+    "average": 108.6,
+    "fund_average": 65.6,
+    "bad_case": 12,
+    "fund_bad_case": -2,
+    "good_case": 223,
+    "fund_good_case": 122
+   },
+   "10 years": {
+    "beats_fund": 100,
+    "loses_money": 0,
+    "fund_loses_money": 0,
+    "average": 338.5,
+    "fund_average": 179.4,
+    "bad_case": 91,
+    "fund_bad_case": 36,
+    "good_case": 653,
+    "fund_good_case": 314
+   }
+  },
+  "long": {
+   "1 month": {
+    "beats_fund": 53,
+    "loses_money": 37,
+    "fund_loses_money": 34,
+    "average": 1.0,
+    "fund_average": 0.8,
+    "bad_case": -8,
+    "fund_bad_case": -7,
+    "good_case": 8,
+    "fund_good_case": 7
+   },
+   "3 months": {
+    "beats_fund": 56,
+    "loses_money": 30,
+    "fund_loses_money": 30,
+    "average": 3.2,
+    "fund_average": 2.5,
+    "bad_case": -12,
+    "fund_bad_case": -12,
+    "good_case": 16,
+    "fund_good_case": 12
+   },
+   "6 months": {
+    "beats_fund": 56,
+    "loses_money": 24,
+    "fund_loses_money": 25,
+    "average": 6.6,
+    "fund_average": 5.2,
+    "bad_case": -13,
+    "fund_bad_case": -14,
+    "good_case": 25,
+    "fund_good_case": 20
+   },
+   "1 year": {
+    "beats_fund": 60,
+    "loses_money": 19,
+    "fund_loses_money": 19,
+    "average": 13.4,
+    "fund_average": 10.8,
+    "bad_case": -19,
+    "fund_bad_case": -20,
+    "good_case": 40,
+    "fund_good_case": 34
+   },
+   "3 years": {
+    "beats_fund": 71,
+    "loses_money": 12,
+    "fund_loses_money": 13,
+    "average": 44.2,
+    "fund_average": 36.3,
+    "bad_case": -11,
+    "fund_bad_case": -19,
+    "good_case": 98,
+    "fund_good_case": 77
+   },
+   "5 years": {
+    "beats_fund": 76,
+    "loses_money": 1,
+    "fund_loses_money": 7,
+    "average": 78.2,
+    "fund_average": 65.6,
+    "bad_case": 9,
+    "fund_bad_case": -2,
+    "good_case": 138,
+    "fund_good_case": 122
+   },
+   "10 years": {
+    "beats_fund": 95,
+    "loses_money": 0,
+    "fund_loses_money": 0,
+    "average": 215.8,
+    "fund_average": 179.4,
+    "bad_case": 78,
+    "fund_bad_case": 36,
+    "good_case": 380,
+    "fund_good_case": 314
+   }
+  }
+ },
+ "short_term": {
+  "industries": 3,
+  "winners": 2,
+  "slots": "5 equal slots, 20% each",
+  "checked": "once a month",
+  "industry_months": 12,
+  "winner_window": "12 months ago to 1 month ago, strongest 10%",
+  "biggest_means": "most dollars traded a day over 63 days",
+  "wait_if_fund_lower_than_months_ago": 24,
+  "stop_loss": null,
+  "tested": {
+   "money_compared_with_the_fund": {
+    "2001-2012": 1.4,
+    "2013-2020": 1.87,
+    "2021-Nov 2026": 1.47
+   },
+   "note": "The monthly check was chosen after the weekly version failed on 2021-2026, so its first clean exam is live"
+  }
+ },
+ "sealed_exam": {
+  "period": "January 2021 to November 2026, 4 start days, recipes written down first",
+  "rider": "$46,397 to $55,499 against about $43,000 for the fund. Passed",
+  "whole_long_term_machine": "$46,294 to $49,388. Passed",
+  "five_stocks_checked_weekly": "$38,113 to $45,260. Failed: ahead on 1 of 4 start days"
+ },
+ "votes_start": {
+  "quality": 13,
+  "value": 18,
+  "trend": 18,
+  "owners": 25,
+  "stability": 0,
+  "growth": 12,
+  "ripple": 5,
+  "news": 5,
+  "boom": 3,
+  "crowd": 1,
+  "candles": 0
+ },
+ "price_analysts": {
+  "trend": {
+   "ic": 0.0073,
+   "swing": 0.15,
+   "weeks": 1321,
+   "t": 0.4
+  },
+  "stability": {
+   "ic": 0.001,
+   "swing": 0.129,
+   "weeks": 1321,
+   "t": 0.1
+  },
+  "candles": {
+   "ic": -0.0005,
+   "swing": 0.085,
+   "weeks": 1321,
+   "t": -0.1
+  }
+ },
+ "normal_odds_measured": {
+  "21": {
+   "buy": 0.2888,
+   "hold": 0.4179,
+   "sell": 0.2933
+  },
+  "63": {
+   "buy": 0.2991,
+   "hold": 0.3906,
+   "sell": 0.3103
+  },
+  "252": {
+   "buy": 0.3007,
+   "hold": 0.3618,
+   "sell": 0.3375
+  }
+ },
+ "exams": {
+  "recipes_tried": 22006,
+  "results": [
+   {
+    "name": "2021 to Nov 2026",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 42152,
+     "fund": 40245,
+     "random": 36479,
+     "beats": 0.918,
+     "drop": 0.25,
+     "fund_drop": 0.245,
+     "behind": 0.185,
+     "ic": -0.0148,
+     "dead_shown": 0.92
+    },
+    "short": {
+     "ai": 53251,
+     "fund": 40245,
+     "random": 34700,
+     "beats": 0.933,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": -0.0148,
+     "dead_shown": 0.92
+    }
+   },
+   {
+    "name": "2013 to Nov 2020",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 57975,
+     "fund": 56522,
+     "random": 45453,
+     "beats": 0.951,
+     "drop": 0.313,
+     "fund_drop": 0.337,
+     "behind": 0.164,
+     "ic": 0.0251,
+     "dead_shown": 0.93
+    },
+    "short": {
+     "ai": 115587,
+     "fund": 56522,
+     "random": 44361,
+     "beats": 0.998,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0251,
+     "dead_shown": 0.93
+    }
+   },
+   {
+    "name": "2001 to 2012",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 38470,
+     "fund": 27112,
+     "random": 37255,
+     "beats": 0.582,
+     "drop": 0.45,
+     "fund_drop": 0.552,
+     "behind": 0.155,
+     "ic": 0.004,
+     "dead_shown": 0.74
+    },
+    "short": {
+     "ai": 26708,
+     "fund": 27112,
+     "random": 32433,
+     "beats": 0.23,
+     "drop": 0.6,
+     "fund_drop": 0.552,
+     "behind": 0.426,
+     "ic": 0.004,
+     "dead_shown": 0.74
+    }
+   },
+   {
+    "name": "2021 to Nov 2026",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 42152,
+     "fund": 40245,
+     "random": 36479,
+     "beats": 0.918,
+     "drop": 0.25,
+     "fund_drop": 0.245,
+     "behind": 0.185,
+     "ic": -0.0148,
+     "dead_shown": 0.92
+    },
+    "short": {
+     "ai": 53251,
+     "fund": 40245,
+     "random": 34700,
+     "beats": 0.933,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": -0.0148,
+     "dead_shown": 0.92
+    }
+   },
+   {
+    "name": "2013 to Nov 2020",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 58319,
+     "fund": 56522,
+     "random": 44761,
+     "beats": 0.959,
+     "drop": 0.313,
+     "fund_drop": 0.337,
+     "behind": 0.165,
+     "ic": 0.0252,
+     "dead_shown": 0.93
+    },
+    "short": {
+     "ai": 115587,
+     "fund": 56522,
+     "random": 43999,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0252,
+     "dead_shown": 0.93
+    }
+   },
+   {
+    "name": "2001 to 2012",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 41474,
+     "fund": 27112,
+     "random": 38517,
+     "beats": 0.708,
+     "drop": 0.444,
+     "fund_drop": 0.552,
+     "behind": 0.155,
+     "ic": 0.0005,
+     "dead_shown": 0.74
+    },
+    "short": {
+     "ai": 33572,
+     "fund": 27112,
+     "random": 33521,
+     "beats": 0.502,
+     "drop": 0.599,
+     "fund_drop": 0.552,
+     "behind": 0.425,
+     "ic": 0.0005,
+     "dead_shown": 0.74
+    }
+   }
+  ]
+ }
+}

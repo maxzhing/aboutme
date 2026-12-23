@@ -49,7 +49,7 @@ def app(s, cfg, now, demo=False):
 
 
 def cmd_run(a):
-    from . import publish, schedule
+    from . import history, publish, schedule
     from .gather import Gather
     from .odds import TooGoodToBeTrue
     from .run import Engine
@@ -70,6 +70,9 @@ def cmd_run(a):
             print(e)
             schedule.notify("Carbon Copy stopped itself", "Something looked too good to be true. Open the app to see why.")
             return 3
+        if state == "ok" and now.weekday() == 5 and history.ready():
+            from . import research
+            research.search(s, cfg, now, 6)                          # a few new ideas each quiet Saturday. Every try is written down
         files = app(s, cfg, now)
         new = [r for r in s.rows("SELECT id, side, fill_day FROM orders") if r[0] not in before]
         if new and state == "ok":

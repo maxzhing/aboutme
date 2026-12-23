@@ -1,0 +1,215 @@
+"""Every source against a small answer written by hand in the shape of the real one. No real data and no network."""
+import gzip
+import io
+import json
+import zipfile
+from datetime import date, datetime
+
+import httpx
+import pytest
+
+from engine import cal
+from engine.gather import Gather, summarize
+from engine.sources import FINRA, FRED, GDELT, SEC, ArXiv, Bluesky, Down, Finnhub, HackerNews, Massive, NotYet, SourceError, USAspending, Wikipedia, X, save
+from engine.store import Store
+
+NOW = datetime(2026, 12, 5, 8, 0, tzinfo=cal.ET)
+
+
+class Web:
+    """Pretends to be the internet and writes down every call."""
+
+    def __init__(self, answers):
+        self.answers, self.calls = answers, []
+
+    def __call__(self, q):
+        self.calls.append(q)
+        for part, a in self.answers.items():
+            if part in str(q.url):
+                a = a(q) if callable(a) else a
+                if isinstance(a, int):
+                    return httpx.Response(a)
+                return httpx.Response(200, content=a) if isinstance(a, bytes) else httpx.Response(200, json=a)
+        return httpx.Response(404)
+
+
+def make(cls, cfg, answers, **kw):
+    web = Web(answers)
+    s = cls(cfg, client=httpx.Client(transport=httpx.MockTransport(web)), sleep=lambda x: None, **kw)
+    return s, web
+
+
+def test_massive_reads_a_day_once_and_keeps_it(cfg, home, monkeypatch):
+    monkeypatch.setenv("MASSIVE_API_KEY", "k-123")
+    day = {"results": [{"T": "EXMP", "o": 10, "h": 11, "l": 9, "c": 10.5, "v": 1000, "vw": 10.2}, {"T": "HALF", "o": 1, "h": 1, "l": 1, "c": None, "v": 5}]}
+    s, web = make(Massive, cfg, {"2026-12-03": day, "2026-12-04": 403, "2026-12-02": {"results": []}})
+    rows = s.day("2026-12-03")
+    assert [(r.key, r.value["c"], r.value["vw"]) for r in rows] == [("EXMP", 10.5, 10.2)]
+    s.day("2026-12-03")
+    assert len(web.calls) == 1 and web.calls[0].headers["authorization"] == "Bearer k-123" and "k-123" not in str(web.calls[0].url)
+    for d in ("2026-12-04", "2026-12-02"):                    # not unlocked yet, and an empty early answer
+        with pytest.raises(NotYet):
+            s.day(d)
+    assert not list((home / "data/cache/massive").glob("*2026-12-02*"))
+
+
+def test_a_source_that_fails_never_shows_its_key(cfg, home, monkeypatch):
+    monkeypatch.setenv("FRED_API_KEY", "fred-secret")
+    s, _ = make(FRED, cfg, {"observations": 400})
+    with pytest.raises(SourceError) as e:
+        list(s.fetch(date(2026, 11, 1)))
+    assert "fred-secret" not in str(e.value)
+
+
+def test_a_dead_source_is_given_up_quickly(cfg, home):
+    s, web = make(FINRA, cfg, {"shrt": 503})
+    with pytest.raises(Down):
+        list(s.fetch(date(2026, 9, 1), date(2026, 12, 5)))
+    with pytest.raises(Down):
+        s.get("https://cdn.finra.org/shrt")
+    n = len(web.calls)
+    with pytest.raises(Down):
+        s.get("https://cdn.finra.org/shrt")
+    assert len(web.calls) == n
+
+
+def test_short_counts_become_public_after_they_are_published(cfg, home):
+    s, _ = make(FINRA, cfg, {"shrt20261113": b"symbolCode|currentShortPositionQuantity\nEXMP|1500\n"})
+    rows = list(s.fetch(date(2026, 11, 1), date(2026, 12, 5)))
+    assert [(r.key, r.value["shares"], r.about_date) for r in rows] == [("EXMP", 1500.0, "2026-11-13")] and rows[0].public_at >= "2026-11-24"
+
+
+def test_news_times_are_new_york_times(cfg, home, monkeypatch):
+    monkeypatch.setenv("FINNHUB_API_KEY", "k")
+    s, _ = make(Finnhub, cfg, {"company-news": [{"id": 1, "headline": "Example wins", "datetime": 1764943200, "source": "Reuters", "summary": "x"}]})
+    assert list(s.news("EXMP", "2025-12-01", "2025-12-06"))[0]["public_at"] == "2025-12-05T09:00:00"
+    s, _ = make(GDELT, cfg, {"gdelt": {"articles": [{"url": "https://a.com/1", "title": "T", "seendate": "20260704T120000Z", "domain": "a.com"}]}})
+    assert list(s.news("EXMP", "Example", "2026-07-01"))[0]["public_at"] == "2026-07-04T08:00:00"
+
+
+def test_economy_numbers_count_from_the_next_morning(cfg, home, monkeypatch):
+    monkeypatch.setenv("FRED_API_KEY", "k")
+    s, _ = make(FRED, cfg, {"observations": {"observations": [{"date": "2026-12-04", "value": "3.1"}, {"date": "2026-12-03", "value": "."}]}})
+    rows = list(s.fetch(date(2026, 12, 1)))
+    assert len(rows) == 3 and all(r.public_at == "2026-12-07" for r in rows)
+
+
+def test_radar_sources(cfg, home):
+    a, b = date(2025, 12, 5), date(2026, 12, 5)
+    assert make(HackerNews, cfg, {"algolia": {"nbHits": 12}})[0].count("quantum", a, b) == 12
+    feed = b'<feed xmlns="http://www.w3.org/2005/Atom" xmlns:o="http://a9.com/-/spec/opensearch/1.1/"><o:totalResults>7</o:totalResults></feed>'
+    assert make(ArXiv, cfg, {"arxiv": feed})[0].count("quantum", a, b) == 7
+    assert make(USAspending, cfg, {"usaspending": {"results": [{"aggregated_amount": 5.0}, {"aggregated_amount": None}]}})[0].dollars(["x"], a, b) == 5
+    assert make(Wikipedia, cfg, {"wikimedia": {"items": [{"timestamp": "2026110100", "views": 9}]}})[0].views("Quantum computing", a, b) == [("202611", 9)]
+    assert make(GDELT, cfg, {"gdelt": {"timeline": [{"data": [{"value": 1}, {"value": 3}]}]}})[0].volume("x", a, b) == 2
+
+
+SUBS = {"sic": "3571", "name": "Example Inc", "exchanges": ["NYSE"], "filings": {"recent": {
+    "form": ["8-K", "4", "10-Q", "SC 13G"], "accessionNumber": ["0001-26-1", "0001-26-2", "0001-26-3", "0001-26-4"], "primaryDocument": ["a.htm", "xsl/f4.xml", "q.htm", "g.htm"], "items": ["2.02", "", "", ""],
+    "filingDate": ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"], "acceptanceDateTime": ["2026-11-02T16:31:07.000Z", "2026-11-03T18:00:00.000Z", "2026-11-04T06:05:00.000Z", "2026-11-05T09:00:00.000Z"]}}}
+FACTS = {"facts": {"us-gaap": {"NetIncomeLoss": {"units": {"USD": [{"start": "2026-07-01", "end": "2026-09-30", "val": 5, "filed": "2026-11-04", "form": "10-Q"}, {"start": "2026-07-01", "end": "2026-09-30", "val": 4, "filed": "2026-12-01", "form": "10-Q/A"}]}},
+                             "SomethingElse": {"units": {"USD": [{"end": "2026-09-30", "val": 1, "filed": "2026-11-04"}]}}}}}
+FORM4 = b"""<ownershipDocument><aff10b5One>0</aff10b5One><reportingOwner><reportingOwnerId><rptOwnerCik>77</rptOwnerCik></reportingOwnerId><reportingOwnerRelationship><isOfficer>1</isOfficer></reportingOwnerRelationship></reportingOwner>
+<nonDerivativeTable><nonDerivativeTransaction><transactionCoding><transactionCode>P</transactionCode></transactionCoding><transactionAmounts><transactionShares><value>100</value></transactionShares><transactionPricePerShare><value>20</value></transactionPricePerShare></transactionAmounts></nonDerivativeTransaction>
+<nonDerivativeTransaction><transactionCoding><transactionCode>A</transactionCode></transactionCoding><transactionAmounts><transactionShares><value>999</value></transactionShares><transactionPricePerShare><value>0</value></transactionPricePerShare></transactionAmounts></nonDerivativeTransaction></nonDerivativeTable></ownershipDocument>"""
+
+
+def test_sec(cfg, home, monkeypatch):
+    monkeypatch.delenv("CONTACT_EMAIL", raising=False)
+    assert "email" in SEC(cfg).ready()
+    monkeypatch.setenv("CONTACT_EMAIL", "someone@example.com")
+    s, web = make(SEC, cfg, {"submissions": SUBS, "companyfacts": FACTS, "f4.xml": FORM4})
+    info, rows, forms4 = s.company(5)
+    assert info["sector"] and [(r.value["form"], r.public_at) for r in rows][:2] == [("8-K", "2026-11-02T16:31:07"), ("10-Q", "2026-11-04T06:05:00")]
+    assert "someone@example.com" in web.calls[0].headers["user-agent"]
+    f = list(s.facts(5))
+    assert [(r.value["value"], r.public_at) for r in f] == [(5.0, "2026-11-04"), (4.0, "2026-12-01")]          # the correction counts from its own day
+    r = list(s.form4(5, *forms4[0]))
+    assert len(r) == 1 and r[0].value["usd"] == 2000 and r[0].value["officer"] == 1 and "/xsl/" not in str(web.calls[-1].url)
+
+
+def test_the_quarterly_insider_file(cfg, home, monkeypatch):
+    monkeypatch.setenv("CONTACT_EMAIL", "someone@example.com")
+    f = io.BytesIO()
+    with zipfile.ZipFile(f, "w") as z:
+        z.writestr("SUBMISSION.tsv", "ACCESSION_NUMBER\tFILING_DATE\tISSUERCIK\tAFF10B5ONE\nA1\t31-MAR-2026\t5\t0\n")
+        z.writestr("REPORTINGOWNER.tsv", "ACCESSION_NUMBER\tRPTOWNERCIK\tRPTOWNER_RELATIONSHIP\nA1\t77\tOfficer\n")
+        z.writestr("NONDERIV_TRANS.tsv", "ACCESSION_NUMBER\tTRANS_CODE\tTRANS_SHARES\tTRANS_PRICEPERSHARE\nA1\tS\t10\t5\nA1\tM\t10\t5\n")
+    r = list(make(SEC, cfg, {"form345": f.getvalue()})[0].insider_quarter(2026, 1))
+    assert len(r) == 1 and r[0].value["usd"] == 50 and r[0].public_at == "2026-03-31"
+
+
+# ---- spending ------------------------------------------------------------------------------------------------
+def tweets(n=100):
+    def answer(q):
+        want = min(n, int(dict(q.url.params)["max_results"]))
+        return {"data": [{"id": str(k), "author_id": "1", "text": "hello", "created_at": "2026-12-05T12:00:00Z"} for k in range(want)]}
+    return answer
+
+
+def test_x_spends_nothing_at_zero(cfg, home, monkeypatch):
+    monkeypatch.setenv("X_BEARER_TOKEN", "t")
+    assert cfg["paid"]["x_monthly_usd"] == 0
+    s, web = make(X, cfg, {"x.com": tweets()}, store=Store())
+    assert s.posts("$EXMP", 100) == [] and s.ready() and not web.calls
+
+
+def test_x_stops_exactly_at_the_cap(cfg, home, monkeypatch):
+    monkeypatch.setenv("X_BEARER_TOKEN", "t")
+    cfg["paid"]["x_monthly_usd"] = 2
+    st = Store()
+    s, web = make(X, cfg, {"x.com": tweets()}, store=st)
+    got = sum(len(s.posts("$EXMP", 70, "2026-12")) for _ in range(50))
+    assert got == 400 and s.left("2026-12") == 0 and abs(st.rows("SELECT SUM(usd) FROM spending")[0][0] - 2) < 1e-9
+    n = len(web.calls)
+    assert s.posts("$EXMP", 70, "2026-12") == [] and len(web.calls) == n
+    assert len(s.posts("$EXMP", 70, "2027-01")) == 70                     # a new month starts again
+
+
+def test_a_failed_paid_call_still_counts(cfg, home, monkeypatch):
+    monkeypatch.setenv("X_BEARER_TOKEN", "t")
+    cfg["paid"]["x_monthly_usd"] = 1
+    s, web = make(X, cfg, {"x.com": 500}, store=Store())
+    with pytest.raises(SourceError):
+        s.posts("$EXMP", 100, "2026-12")
+    assert len(web.calls) == 1 and s.left("2026-12") == 100               # one try only, and the money is taken as spent
+
+
+# ---- one broken source never stops a run ------------------------------------------------------------------------
+def test_every_source_down_is_written_down_and_nothing_stops(cfg, home, monkeypatch):
+    for k in ("MASSIVE_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "CONTACT_EMAIL"):
+        monkeypatch.setenv(k, "a@b.c")
+    st, g = Store(), None
+    g = Gather(st, cfg, NOW, say=lambda *a: None)
+    for n in g.src:
+        g.src[n] = make(type(g.src[n]), cfg, {"/": 503}, **(dict(store=st) if n == "x" else {}))[0]
+    monkeypatch.setattr(g, "labels", lambda: None)
+    g.prices(date(2026, 12, 4))
+    g.company_math(["EXMP"])
+    state = {r["source"]: r["status"] for r in st.dicts("SELECT * FROM health")}
+    assert state["massive"] == state["finra"] == state["fred"] == state["finnhub"] == "down"
+
+
+def test_saved_facts_are_never_overwritten(cfg, home):
+    from engine.sources import Row
+    st = Store()
+    p = lambda c: [Row("price", "EXMP", dict(o=1, h=1, l=1, c=c, v=1, vw=1, src="massive"), "2026-12-04", "2026-12-04")]
+    assert save(st, p(1.0)) == 1 and save(st, p(9.0)) == 0 and st.rows("SELECT c FROM prices") == [(1.0,)]
+
+
+def test_the_crowd_drops_copies_and_loud_accounts():
+    class Calm:
+        def tone(self, x):
+            return [0.0] * len(x)
+    posts = [dict(author="a", text="buy $EXMP now https://x.y", at="2026-12-05T08:00:00")] * 5 + [dict(author="b", text=f"thought {k}", at="2026-12-05T08:00:00") for k in range(9)]
+    r = summarize(posts, "2026-12-05", Calm())
+    assert r["posts"] == 4 and r["authors"] == 2 and r["copies"] > .6
+
+
+def test_cache_is_only_a_cache(cfg, home, monkeypatch):
+    monkeypatch.setenv("MASSIVE_API_KEY", "k")
+    f = home / "data/cache/massive"
+    f.mkdir(parents=True)
+    (f / "day-2026-12-03.gz").write_bytes(gzip.compress(json.dumps({"results": [{"T": "A", "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}]}).encode()))
+    s, web = make(Massive, cfg, {})
+    assert len(s.day("2026-12-03")) == 1 and not web.calls

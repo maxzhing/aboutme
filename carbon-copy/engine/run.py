@@ -5,9 +5,9 @@ from datetime import datetime, time, timedelta
 
 import numpy as np
 
-from . import VERSION, account, cal, challenger, config, ideas, learn, ledger, load, picks, reasons, review, rider, short, skeptic
+from . import VERSION, account, cal, challenger, config, ideas, learn, ledger, load, picks, reasons, research, review, rider, short, skeptic
 from .odds import TooGoodToBeTrue
-from .score import score_all
+from .score import combine, score_all
 from .sizing import how_sure
 
 
@@ -209,25 +209,44 @@ class Engine:
             self.g.company_math(sorted({v.syms[i] for i in np.where(ok)[0]} | {h for h in held if h in v.at}))
             m.book, m.themes = load.book(self.s, m), load.theme_parts(self.s)
             v = self.view(m, day)
-            sc = score_all(v, self.cfg, self.votes(), ok)
+            sc = self.rate(v, ok)
             for stage, n in ((self.g.news, u["funnel_text"]), (self.g.crowd, u["funnel_crowd"])):
                 top = [v.syms[i] for i in np.argsort(-np.nan_to_num(sc.score, nan=-99))[:n] if np.isfinite(sc.score[i])]
                 syms = list(dict.fromkeys(top + [h for h in held if h in v.at]))
                 stage(v, syms) if stage == self.g.news else stage(v, syms, held)
                 m.book = load.book(self.s, m)
                 v = self.view(m, day)
-                sc = score_all(v, self.cfg, self.votes(), ok)
+                sc = self.rate(v, ok)
         else:
-            sc = score_all(v, self.cfg, self.votes(), ok)
+            sc = self.rate(v, ok)
         self.s.set("pool", [v.syms[i] for i in np.where(ok)[0]])
         entry["predictions"] = {}
         for d in new:
             w, x = (v, sc) if d == day else (None, None)
             if w is None:
                 w = self.view(m, d)
-                x = score_all(w, self.cfg, self.votes())
+                x = self.rate(w)
             entry["predictions"][d] = self.predict(w, x, d)
         return v, sc
+
+    def rate(self, v, ok=None):
+        """Score every stock. Two brains always run: the one in charge trades, and the other one only predicts."""
+        sc = score_all(v, self.cfg, self.votes(), ok)
+        sc.clues = challenger.clues(v, sc.ok, sc.z)
+        b = self.challenger()
+        trained = challenger.predict(sc.clues, b, sc.ok)
+        sc.ideas = {}
+        for q, (i, _) in research.watched(self.s).items():
+            x = research.live(i, v, sc)
+            if x is not None and np.isfinite(x).any():
+                sc.ideas[q] = x
+        found = {q: x for q, x in (self.s.get("idea_votes") or {}).items() if q in sc.ideas}
+        if found:
+            sc.score = combine({**sc.by, **{q: sc.ideas[q] for q in found}}, {**self.votes(), **found}, sc.ok)[0]
+        sc.other = trained
+        if b["in_charge"]:
+            sc.score, sc.other = trained, sc.score
+        return sc
 
     def predict(self, v, sc, d):
         """Write down a prediction for every eligible stock, bought or not."""
@@ -235,16 +254,15 @@ class Engine:
         late = int(self.now >= datetime.combine(nxt, time(9, 30), cal.ET))        # written after the market had moved on, so it never counts as live
         tr = {h: x["trust"] for h, x in self.trust().items()}
         ratio = picks.ratios(sc.score, tr, self.brain["normal_odds"], self.cfg)
-        z = challenger.clues(v, sc.ok, sc.z)
-        ch = self.challenger()
-        shadow = challenger.predict(z, ch, sc.ok)
-        names = list(ch["weights"])
+        z, shadow = sc.clues, sc.other
+        names = list(self.brain["challenger"]["weights"])
         i = np.where(sc.ok)[0]
         hs = sorted(ratio)
         blob = learn.pack(syms=np.array([v.syms[k] for k in i]), ok=sc.ok[i], score=sc.score[i].astype("f4"), vol=sc.vol[i].astype("f4"), data=sc.data_score[i].astype("f4"),
                           analysts=np.array(list(sc.by)), by=np.stack([x[i] for x in sc.by.values()]).astype("f4"), challenger=shadow[i].astype("f4"), horizons=np.array(hs),
                           buy=np.stack([ratio[h][0][i] for h in hs]).astype("f4"), sell=np.stack([ratio[h][2][i] for h in hs]).astype("f4"),
-                          clues=np.array(names), z=np.stack([z[k][i] for k in names]).astype("f2"))
+                          clues=np.array(names), z=np.stack([z[k][i] for k in names]).astype("f2"),
+                          **(dict(ideas=np.array(list(sc.ideas)), found=np.stack([x[i] for x in sc.ideas.values()]).astype("f4")) if sc.ideas else {}))
         self.s.put("predictions", [dict(day=d, made_at=self.stamp(), cutoff=v.book.end if v.book is not None else d, late=late, model=VERSION, trust=json.dumps(tr), blob=blob)])
         seen = set(self.s.get("seen") or []) | {v.syms[k] for k in i}
         self.s.set("seen", sorted(seen))
@@ -261,7 +279,8 @@ class Engine:
         return {int(i): [round(float(b[i]), 4), round(float(k[i]), 4), round(float(x[i]), 4)] for i in np.where(np.isfinite(b))[0]}
 
     def challenger(self):
-        b = dict(self.brain["challenger"])
+        """The trained brain. in_charge says whether it won the job."""
+        b = dict(self.brain["challenger"], in_charge=self.s.get("in_charge") == "trained")
         path = config.home() / "data" / "models" / "challenger.pkl"
         if path.exists():
             import pickle                                  # only ever a file that this program wrote itself
@@ -410,6 +429,10 @@ class Engine:
             if share != self.share():
                 self.tell("share", f"{'The Rider' if share > self.share() else 'The analysts'} did better, so 5 points of the account move there. The Rider now has {share:.0%}.")
                 s.set("share", share)
+        found, news = research.votes(s, grades, s.get("idea_votes") or {}, cfg)
+        s.set("idea_votes", found)
+        for x in news:
+            self.tell("idea", x)
         self.shadow(m, grades, month)
         s.set("report", review.monthly(s, cfg, m, grades, t, self.now))
         if not self.g.demo:
@@ -424,9 +447,14 @@ class Engine:
         r = learn.challenger_wins(grades, since, cfg)
         s.set("challenger", dict(r, since=since))
         if r["wins"] and s.get("switched_quarter") != quarter(month):
+            now = "votes" if s.get("in_charge") == "trained" else "trained"
             s.set("switched_quarter", quarter(month))
-            self.tell("challenger", "The shadow brain did better on new days. It is ready to take over: see the report card.")
-        if int(month[5:7]) % 3 == 1:
+            s.set("in_charge", now)
+            since = str(m.days[-1])                         # the next comparison starts from here
+            s.set("challenger_since", since)
+            s.set("challenger", dict(ready=False, days=0, wins=False, average=None, since=since))
+            self.tell("challenger", f"The shadow brain did better on {r['days']} new days, so it takes over. {'The trained price brain' if now == 'trained' else 'The voting analysts'} now decide{'s' if now == 'trained' else ''}, and the other one keeps predicting without trading.")
+        if int(month[5:7]) % 3 == 1 and s.get("in_charge") != "trained":      # a brain that is in charge is never swapped for an untested one
             from . import answers
             h = cfg["decisions"]["main_horizon"]
             rows, results = [], []
