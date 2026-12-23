@@ -228,5 +228,53 @@ def main():
     f.write_text(json.dumps(out, indent=1))
 
 
+# ---- second question: how should long term split its money? ------------------------------------------------------
+"""THE PLAN, written down and committed before the first result was seen (December 23, 2026). `python -m engine.lab mix`
+
+The first search hinted that the analysts' half holds long term back. Old prices of single stocks can't settle that, because the dead companies
+are missing, so this uses Kenneth French's groups of US stocks, which include them.
+1. 56 recipes: the Rider's part of the money (0, 25, 40, 50, 60, 75 or 100%), waiting after a 24-month fall or never, and whether the Rider holds less
+   when its own last 6 months were wilder than its usual (the rest goes to the fund). Also whether the other part goes to the analysts' tested
+   clues (profit, cash profit, buybacks, cheap and calm, in equal parts) or simply to the fund.
+2. Pick the best on July 1963 to December 2012 by t of the monthly lead over the market. One look at January 2013 on.
+3. The split changes only if the pick beats today's split (50%, waits, never less, analysts) in lead a year in BOTH 2013 to 2019 and 2020 on,
+   AND the real engine with the new split ends ahead of today's on real stocks in both later periods."""
+CLUES = ("Quality: most profitable", "Quality: cash-backed profit", "Owners: buying back shares", "Value: cheapest", "Stability: calm stocks")
+
+
+def mix():
+    history.starter()
+    import cleandata as cd
+    import rider as groups
+    d, mk, _, _ = groups.groups(quiet=True)
+    _, ind = cd.table("49_Industry_Portfolios", cd.A)
+    dw, win = cd.table("10_Portfolios_Prior_12_2", cd.A)
+    top = dict(zip(dw, win[:, 9] / 100 - SIDE))
+    ride = (groups.hottest(ind / 100, 5, 12, SIDE) + np.array([top.get(q, np.nan) for q in d])) / 2
+    clue = [dict(zip(*cd.clue(n)[:2])) for n in CLUES]
+    rest = np.mean([[c.get(q, np.nan) / 100 for q in d] for c in clue], 0)
+    c = np.r_[0, np.cumsum(np.log1p(np.nan_to_num(mk)))]
+    T = len(d)
+    wait = np.array([t >= 24 and c[t] < c[t - 24] for t in range(T)])
+    wild = np.array([np.nanstd(ride[t - 6:t]) if t >= 6 else np.nan for t in range(T)])
+    usual = np.array([np.nanmedian(wild[:t + 1]) if t >= 60 else np.nan for t in range(T)])
+    part = np.where(np.isfinite(usual), np.minimum(1, usual / wild), 1)
+    R = []
+    for share, waits, less, other in itertools.product((0, .25, .4, .5, .6, .75, 1.0), (True, False), (False, True), ("analysts", "fund")):
+        r = ride * part + mk * (1 - part) - np.r_[0, np.abs(np.diff(part))] * 2 * SIDE if less else ride
+        r = np.where(wait, mk, r) - np.r_[0, wait[1:] != wait[:-1]] * 2 * SIDE if waits else r
+        R.append(((share, waits, less, other), share * r + (1 - share) * (rest if other == "analysts" else mk)))
+    good = np.isfinite(rest) & np.isfinite(mk) & np.isfinite(ride)
+    span = {"1963 to 2012": (d >= 196307) & (d <= 201212) & good, "2013 to 2019": (d >= 201301) & (d <= 201912) & good, "2020 on": (d >= 202001) & good, "2013 on": (d >= 201301) & good}
+
+    def lead(x, o):
+        a, b = np.log1p(x[o]), np.log1p(mk[o])
+        y = o.sum() / 12
+        return 100 * (np.exp(a.sum() / y) - np.exp(b.sum() / y)), float(t_of(a - b)) if np.abs(a - b).max() > 0 else 0.0
+    print(f"PAST-DATA TEST. {len(R)} ways to split the money, failed companies included, to {d[good][-1]}. Points a year ahead of the market (t)")
+    for k, x in sorted(R, key=lambda q: -lead(q[1], span["1963 to 2012"])[1]):
+        print(f"  {str(k):<36}" + "".join(f"  {n} {lead(x, o)[0]:+5.1f} ({lead(x, o)[1]:+.1f})" for n, o in span.items()))
+
+
 if __name__ == "__main__":
-    main()
+    mix() if "mix" in sys.argv else main()
