@@ -225,6 +225,6 @@ def test_a_sloppy_paste_is_forgiven(cfg, home, monkeypatch):
 def test_the_workflow_uses_real_commands():
     from engine import cli
     y = (config.ROOT / ".github/workflows/morning.yml").read_text()
-    for x in re.findall(r"carbon (cloud \w+)", y) + re.search(r"options: \[(.*?)\]", y)[1].split(", "):
+    for x in re.findall(r"carbon (cloud \w+)", y) + re.search(r"options: \[(.*?)\]", y)[1].replace("midday, ", "").split(", "):
         cli.parser().parse_args(x.split())
-    assert "cancel-in-progress: false" in y and "private" in y
+    assert "inputs.do == 'midday') && 'day'" in y and "cancel-in-progress: false" in y and "private" in y

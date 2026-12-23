@@ -14,7 +14,7 @@ on:
         description: What should it do?
         type: choice
         default: run
-        options: [run, day, times, status, pause, resume, resume rider, resume short]
+        options: [run, day, midday, times, status, pause, resume, resume rider, resume short]      # midday is an older name for day
 permissions:
   contents: write
 concurrency:                             # never two at once, and never stop one halfway
@@ -27,7 +27,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PYTHONUNBUFFERED: "1"
-      DO: ${{ github.event.schedule == '46 14-20 * * 1-5' && 'day' || inputs.do || 'run' }}
+      DO: ${{ (github.event.schedule == '46 14-20 * * 1-5' || inputs.do == 'midday') && 'day' || inputs.do || 'run' }}
       GO: ${{ github.event_name == 'workflow_dispatch' && inputs.do != 'run' || secrets.MASSIVE_API_KEY != '' }}
     steps:
       - name: Are the keys there?
