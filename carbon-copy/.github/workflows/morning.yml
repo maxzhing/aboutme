@@ -14,7 +14,7 @@ on:
         description: What should it do?
         type: choice
         default: run
-        options: [run, midday, status, pause, resume, resume rider, resume short]
+        options: [run, midday, times, status, pause, resume, resume rider, resume short]
 permissions:
   contents: write
 concurrency:                             # never two at once, and never stop one halfway
@@ -65,8 +65,8 @@ jobs:
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           CARBON_PASSPHRASE: ${{ secrets.CARBON_PASSPHRASE }}
         run: uv run --no-dev carbon $DO
-      - name: Save its memory                  # not after a midday look, which is never part of the record
-        if: always() && env.DO != 'midday' && steps.memory.outcome == 'success'
+      - name: Save its memory                  # not after a look or a test, which are never part of the record
+        if: always() && env.DO != 'midday' && env.DO != 'times' && steps.memory.outcome == 'success'
         run: uv run --no-dev carbon cloud save
       - name: Put the locked page online
         if: always() && steps.memory.outcome == 'success' && steps.work.outcome != 'skipped'
