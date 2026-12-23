@@ -130,7 +130,8 @@ def judge(E, recipes=RECIPES, tries=500):
     return out
 
 
-def main(store, cfg, now, say=print):
+def data(store, cfg, now, say=print):
+    """The prices, loaded once and kept next to the memory."""
     from . import cloud, learn
     from .sources import Massive
     path = config.data_dir("cache") / "times.npz"
@@ -150,6 +151,11 @@ def main(store, cfg, now, say=print):
     z = np.load(path)
     x = z["x"].astype(float)
     say(f"{len(z['names']) - 1} stocks, {len(z['days'])} whole trading days, {z['days'][0]} to {z['days'][-1]}, {int(np.isfinite(x[1:, :, :, 3]).sum()):,} real prices")
+    return x
+
+
+def main(store, cfg, now, say=print):
+    x = data(store, cfg, now, say)
     E = scores(facts(x))
     J = judge(E)
     good = E[:, np.isfinite(E).all(0)]

@@ -10,7 +10,7 @@ from . import VERSION, cal, config, ledger
 
 HELP = {"setup": "Get the free keys, check every source, and switch on the morning run", "run": "Do this morning's work now", "day": "Visit the open market: buy what is due today, and see how today is going", "open": "Open the app", "status": "Is it healthy? What is missing?",
         "pause": "Stop working until you resume", "resume": "Start again. Add 'rider' or 'short' to take off that brake", "demo": "Make a year of made-up trades and open it", "backtest": "Replay 20 years of real prices",
-        "skilltest": "Prove that it can't fool itself", "research": "Try a few new ideas on 60 years of data", "times": "Test on 2 years of prices whether the time of day matters", "train": "Refit the starting brain on all past prices", "publish": "Put the locked page online",
+        "skilltest": "Prove that it can't fool itself", "research": "Try a few new ideas on 60 years of data", "times": "Test on 2 years of prices whether the time of day matters", "sells": "The same for selling", "train": "Refit the starting brain on all past prices", "publish": "Put the locked page online",
         "cloud": "Used by GitHub's computers: get the memory back, save it, or put the page on Vercel"}
 
 
@@ -274,6 +274,11 @@ def cmd_research(a):
 def cmd_times(a):
     from . import lab_times
     lab_times.main(store(), config.load(), cal.now())
+
+
+def cmd_sells(a):
+    from . import lab_sells
+    lab_sells.main(store(), config.load(), cal.now())
 
 
 def cmd_train(a):
