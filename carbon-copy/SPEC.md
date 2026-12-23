@@ -765,3 +765,16 @@ Give me a short summary in plain words:
 Remind me that it's a learning project and not financial advice, that the practice account proves nothing in its first months, and that I should only copy trades with money I can afford to lose.
 
 Start with phase 0.
+
+---
+
+## 20. Corrections found while building
+
+These replace what the sections above say.
+
+- **Old prices and the $5.50 floor (sections 4 and 13).** The "raw" old prices in the starter data were already changed for later stock splits. A price floor on them would peek at the future: a company that split later looks cheap before. So the floor is off in past-data tests and stays on for live prices.
+- **Short-term mode's worst fall (section 13).** The starter kit's own log shows 61%, against 53% for long term and 55% for the fund. The odds card shows it.
+- **Share counts (section 10).** The count on a filing's cover can be typed 1,000 times too big, or cover only one kind of share. It now has to agree with the average share count, or with profit divided by profit per share. If nothing agrees, it's missing.
+- **SEC numbers.** A company that reorganizes can get a new one (BlackRock in 2024, Exxon Mobil in 2026). Its older filings are carried over.
+- **The SEC and a contact address.** Company data at data.sec.gov answers a plain program name. The ticker list, full-text search and insider files on www.sec.gov refuse one without an email address, so `CONTACT_EMAIL` is needed for those.
+- **`tokenizers` 1.0 (December 2026)** dropped functions that FinBERT's reader uses, so the version is held below 1.

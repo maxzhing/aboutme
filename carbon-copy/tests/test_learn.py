@@ -28,7 +28,7 @@ def grades(days, skill, seed=0):
 
 
 def test_a_simulated_year_matches_the_trust_formula(cfg):
-    start = {k: float(x) for k, x in config.brain()["votes"].items()}
+    start = {k: float(x) for k, x in config.kit()["votes"].items()}
     g = grades(252, {a: .15 if a == "crowd" else -.15 if a == "value" else .03 for a in start})
     votes = dict(start)
     for month in range(1, 13):
