@@ -1,0 +1,186 @@
+"""The memory between two mornings on GitHub's computers, with a stand-in for GitHub and Vercel."""
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+import httpx
+import pytest
+
+from engine import cal, cloud, config, ledger, page, appdata
+from engine.store import Store
+
+PHRASE = "seven quiet foxes read the ledger"
+GH = f'''#!{sys.executable}
+import json, os, shutil, sys
+from pathlib import Path
+a, d = sys.argv[1:], Path(os.environ["FAKE_GH"])
+if (d / "down").exists(): sys.exit("error connecting to api.github.com")
+rel = d / "release"
+if a[0] == "api":
+    if a[1].endswith("/tags/state"):
+        if not rel.exists(): sys.exit("gh: Not Found (HTTP 404)")
+        print(json.dumps(dict(assets=[dict(name=f.name, state="uploaded") for f in rel.iterdir()])))
+    else: print(json.dumps(dict(private=not (d / "public").exists())))
+elif a[1] == "create": rel.mkdir()
+elif a[1] == "upload":
+    if (d / "full").exists(): sys.exit("upload failed")
+    shutil.copy(a[3], rel)
+elif a[1] == "download": shutil.copy(rel / a[a.index("--pattern") + 1], a[a.index("--dir") + 1])
+elif a[1] == "delete-asset": (rel / a[3]).unlink()
+'''
+
+
+@pytest.fixture
+def github(tmp_path, home, monkeypatch):
+    d = tmp_path / "gh"
+    d.mkdir()
+    (d / "gh").write_text(GH)
+    (d / "gh").chmod(0o755)
+    subprocess.run(["git", "init", "-q", "--bare", str(d / "repo.git")], check=True)
+    for k, v in dict(PATH=f"{d}:{os.environ['PATH']}", FAKE_GH=str(d), GITHUB_REPOSITORY="me/home", CARBON_RECORD_URL=str(d / "repo.git")).items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(cloud.model, "download", lambda say: None)
+    monkeypatch.setattr(cloud.history, "ready", lambda: True)
+    monkeypatch.setattr(cloud.history, "prepare", lambda: None)
+    return d
+
+
+def morning(monkeypatch, tmp_path, n, work=True):
+    """A new empty computer: get the memory, work, save it."""
+    monkeypatch.setenv("CARBON_HOME", str(tmp_path / f"day{n}"))
+    cloud.start(lambda *a: None)
+    s = Store()
+    if work:
+        s.set("days", s.get("days", []) + [n])
+        ledger.append(s, f"2026-12-{n:02}", dict(n=n))
+    s.db.close()
+    cloud.save(lambda *a: None, datetime(2026, 12, n, 11, tzinfo=timezone.utc))
+
+
+def record(d):
+    return subprocess.run(["git", "ls-tree", "--name-only", "record"], cwd=d / "repo.git", capture_output=True, text=True).stdout.split()
+
+
+def test_the_memory_survives_from_morning_to_morning(github, tmp_path, monkeypatch):
+    for n in range(1, 11):
+        morning(monkeypatch, tmp_path, n)
+    s = Store()
+    assert s.get("days") == list(range(1, 11)) and not ledger.verify(s) and len(ledger.files()) == 10
+    assert record(github) == [f.name for f in ledger.files()]
+    assert len(list((github / "release").iterdir())) == cloud.KEEP
+    morning(monkeypatch, tmp_path, 11, work=False)
+    assert len(record(github)) == 10
+
+
+def test_what_is_saved(github, tmp_path, monkeypatch):
+    monkeypatch.setenv("CARBON_HOME", str(tmp_path / "x"))
+    Store().set("a", 1)
+    (config.data_dir("cache", "massive") / "big").write_text("x")
+    config.data_dir("page_salt.bin").write_bytes(b"salt")
+    config.data_dir("models", "brain.json").write_text("{}")
+    config.data_dir("models", "finbert", "m.onnx").write_text("x")
+    cloud.save(lambda *a: None)
+    import tarfile
+    f = next((github / "release").iterdir())
+    files = {t.name for t in tarfile.open(f) if t.isfile()}
+    assert files == {"data/carbon.db", "data/page_salt.bin", "data/models/brain.json"}
+
+
+def test_it_never_starts_over_by_accident(github, tmp_path, monkeypatch):
+    morning(monkeypatch, tmp_path, 1), morning(monkeypatch, tmp_path, 2)
+    monkeypatch.setenv("CARBON_HOME", str(tmp_path / "new"))
+    (github / "down").touch()
+    with pytest.raises(cloud.CloudError):
+        cloud.start()
+    (github / "down").unlink()
+    newest = max((github / "release").iterdir())
+    shutil.move(newest, github / "kept")
+    with pytest.raises(cloud.CloudError, match="older than the permanent record"):
+        cloud.start()
+    shutil.rmtree(github / "release")
+    monkeypatch.setenv("CARBON_HOME", str(tmp_path / "new2"))
+    with pytest.raises(cloud.CloudError, match="starting over would break the record"):
+        cloud.start()
+    monkeypatch.setenv("CARBON_RECORD_URL", str(github / "nowhere.git"))
+    with pytest.raises(cloud.CloudError, match="couldn't be read"):
+        cloud.start()
+
+
+def test_a_failed_save_loses_only_that_day(github, tmp_path, monkeypatch):
+    morning(monkeypatch, tmp_path, 1)
+    (github / "full").touch()
+    with pytest.raises(cloud.CloudError):
+        morning(monkeypatch, tmp_path, 2)
+    assert len(record(github)) == 1
+    (github / "full").unlink()
+    morning(monkeypatch, tmp_path, 3)
+    assert Store().get("days") == [1, 3] and len(record(github)) == 2
+
+
+def test_a_changed_ledger_is_never_saved(github, tmp_path, monkeypatch):
+    morning(monkeypatch, tmp_path, 1)
+    f = ledger.files()[0]
+    f.write_bytes(f.read_bytes() + b"x")
+    with pytest.raises(cloud.CloudError, match="doesn't add up"):
+        cloud.save()
+
+
+def test_a_public_repository_is_refused(github, tmp_path, monkeypatch):
+    (github / "public").touch()
+    with pytest.raises(cloud.CloudError, match="public"):
+        cloud.start()
+    monkeypatch.delenv("GITHUB_REPOSITORY")
+    with pytest.raises(cloud.CloudError, match="your own computer"):
+        cloud.start()
+
+
+def test_only_the_locked_page_goes_to_vercel(cfg, home, monkeypatch):
+    sent = []
+
+    def answer(r):
+        sent.append(r)
+        if r.method == "POST":
+            return httpx.Response(200, json=dict(id="d1", readyState="QUEUED", url="carbon-copy-abc123.vercel.app"))
+        return httpx.Response(200, json=dict(id="d1", readyState="READY", url="carbon-copy-abc123.vercel.app", alias=["carbon-copy-me-projects.vercel.app", "carbon-copy.vercel.app"]))
+    web = httpx.Client(transport=httpx.MockTransport(answer))
+    go = lambda: cloud.page(lambda *a: None, web, lambda s: None)
+    assert go() is None
+    monkeypatch.setenv("VERCEL_TOKEN", "secret-token")
+    monkeypatch.setenv("CARBON_PASSPHRASE", "short")
+    with pytest.raises(cloud.CloudError, match="at least 16"):
+        go()
+    monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE)
+    page.build(appdata.build(Store(), cfg, datetime(2026, 12, 5, 8, tzinfo=cal.ET)), PHRASE)
+    assert go() == "https://carbon-copy.vercel.app"
+    body = json.loads(sent[0].content)
+    assert {f["file"] for f in body["files"]} == set(cloud.publish.FILES) and body["target"] == "production"
+    assert cloud.publish.is_locked(next(base64.b64decode(f["data"]).decode() for f in body["files"] if f["file"] == "index.html"))
+    assert PHRASE.encode() not in sent[0].content and b"secret-token" not in sent[0].content
+    (home / "out/index.html").write_text((home / "out/carbon-copy.html").read_text())
+    n = len(sent)
+    with pytest.raises(cloud.CloudError, match="isn't locked"):
+        go()
+    assert len(sent) == n
+
+
+def test_a_no_from_vercel_never_shows_the_token(cfg, home, monkeypatch):
+    monkeypatch.setenv("VERCEL_TOKEN", "secret-token")
+    monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE)
+    page.build(appdata.build(Store(), cfg, datetime(2026, 12, 5, 8, tzinfo=cal.ET)), PHRASE)
+    web = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(403, json=dict(error=dict(message="Not authorized")))))
+    with pytest.raises(cloud.CloudError) as e:
+        cloud.page(client=web)
+    assert "Not authorized" in str(e.value) and "secret-token" not in str(e.value)
+
+
+def test_the_workflow_uses_real_commands():
+    from engine import cli
+    y = (config.ROOT / ".github/workflows/morning.yml").read_text()
+    for x in re.findall(r"carbon (cloud \w+)", y) + re.search(r"options: \[(.*?)\]", y)[1].split(", "):
+        cli.parser().parse_args(x.split())
+    assert "cancel-in-progress: false" in y and "private" in y

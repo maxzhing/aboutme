@@ -10,7 +10,8 @@ from . import VERSION, cal, config, ledger
 
 HELP = {"setup": "Get the free keys, check every source, and switch on the morning run", "run": "Do this morning's work now", "open": "Open the app", "status": "Is it healthy? What is missing?",
         "pause": "Stop working until you resume", "resume": "Start again. Add 'rider' or 'short' to take off that brake", "demo": "Make a year of made-up trades and open it", "backtest": "Replay 20 years of real prices",
-        "skilltest": "Prove that it can't fool itself", "research": "Try a few new ideas on 60 years of data", "train": "Refit the starting brain on all past prices", "publish": "Put the locked page online"}
+        "skilltest": "Prove that it can't fool itself", "research": "Try a few new ideas on 60 years of data", "train": "Refit the starting brain on all past prices", "publish": "Put the locked page online",
+        "cloud": "Used by GitHub's computers: get the memory back, save it, or put the page on Vercel"}
 
 
 class Busy(RuntimeError):
@@ -165,7 +166,7 @@ def cmd_status(a):
     print(f"Carbon Copy {VERSION}" + (", PAUSED" if s.get("paused") else ""))
     print(f"  Last run        {st.get('at', 'never')} ({st.get('state', 'no data yet')}){'. ' + st['text'] if st.get('text') else ''}")
     print(f"  Prices through  {st.get('data_day') or 'none yet'}")
-    print(f"  Morning run     {'on' if schedule.installed() else 'off'}")
+    print(f"  Morning run     {'on GitHub' if os.environ.get('GITHUB_ACTIONS') else 'on' if schedule.installed() else 'off'}")
     print(f"  Tone reader     {'FinBERT' if model.ready() else 'word list (run carbon setup to get FinBERT)'}")
     bad = ledger.verify(s)
     print(f"  Ledger          {len(ledger.files())} files, {'every link checks out' if not bad else 'PROBLEM: ' + '; '.join(bad)}")
@@ -268,6 +269,15 @@ def cmd_publish(a):
     print(f"Done. It updates after every morning run. If the address shows nothing, open https://github.com/{repo}/settings/pages and pick the gh-pages branch.")
 
 
+def cmd_cloud(a):
+    from . import cloud
+    try:
+        getattr(cloud, a.what)()
+    except cloud.CloudError as e:
+        print(e)
+        return 1
+
+
 def parser():
     p = argparse.ArgumentParser(prog="carbon", description="Carbon Copy: a stock AI that trades practice money. It never touches a real account.")
     p.add_argument("--version", action="version", version=VERSION)
@@ -283,6 +293,7 @@ def parser():
     c["skilltest"].add_argument("--runs", type=int, default=200)
     c["research"].add_argument("--ideas", type=int, default=12)
     c["resume"].add_argument("what", nargs="?", choices=["rider", "short"])
+    c["cloud"].add_argument("what", choices=["start", "save", "page"])
     c["publish"].add_argument("--repo", help="like your-name/carbon-page")
     c["publish"].add_argument("--yes", action="store_true")
     c["publish"].add_argument("--stop", action="store_true", help="stop updating it after each run")

@@ -1,0 +1,63 @@
+# Runs Carbon Copy on GitHub's computers, so yours can stay off. It only works in a private repository with this folder at its top.
+name: Carbon Copy
+run-name: ${{ github.event_name == 'schedule' && 'Morning run' || inputs.do }}
+on:
+  schedule:                              # these clocks are UTC. Extra tries cover a late or skipped start, and find nothing to do if the first one worked
+    - cron: "17 10 * * 2-6"
+    - cron: "17 11 * * 2-6"
+    - cron: "43 12 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      do:
+        description: What should it do?
+        type: choice
+        default: run
+        options: [run, status, pause, resume, resume rider, resume short]
+permissions:
+  contents: write
+concurrency:                             # never two at once, and never stop one halfway
+  group: carbon-copy
+  cancel-in-progress: false
+jobs:
+  morning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - run: pipx install uv && uv sync --no-dev
+      - uses: actions/cache@v4
+        with:
+          key: history-1
+          path: |
+            data/models/finbert
+            starter/timemachine/data/inputs.npz
+            starter/timemachine/data/new.npz
+            starter/timemachine/data/eq.bz2
+            starter/timemachine/data/vix.csv
+            starter/timemachine/data/clean
+      - name: Get its memory back
+        id: memory
+        run: uv run --no-dev carbon cloud start
+      - name: Work
+        id: work
+        timeout-minutes: 300
+        env:
+          DO: ${{ inputs.do || 'run' }}
+          MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+          CARBON_PASSPHRASE: ${{ secrets.CARBON_PASSPHRASE }}
+        run: uv run --no-dev carbon $DO
+      - name: Save its memory
+        if: always() && steps.memory.outcome == 'success'
+        run: uv run --no-dev carbon cloud save
+      - name: Put the locked page online
+        if: always() && steps.memory.outcome == 'success' && steps.work.outcome != 'skipped'
+        env:
+          CARBON_PASSPHRASE: ${{ secrets.CARBON_PASSPHRASE }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: uv run --no-dev carbon cloud page

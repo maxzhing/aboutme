@@ -14,6 +14,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | 7 Boom radar | Built, and run for real once | All 12 themes got a stage with evidence in 10 minutes. arXiv, Hacker News, Bluesky and USAspending answered |
 | 8 Learning | Built | A made-up year matches the trust formula. `engine/starter_brain.json` lists every exam |
 | 9 Schedule, locked page | Built. No real morning run yet | It needs your computer and your keys |
+| Extra: runs without your computer | Built. Not tried on the real GitHub and Vercel yet | `.github/workflows/morning.yml` and `engine/cloud.py`. Ten made-up mornings on empty machines keep one unbroken record (`tests/test_cloud.py`) |
 | 10 Review | Done | A second reviewer found 14 gaps. All are fixed or listed below, with a test for each fix in `tests/test_review.py` |
 
 ## Skill test (200 runs at each level)

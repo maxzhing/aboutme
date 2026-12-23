@@ -1,0 +1,245 @@
+"""Lets Carbon Copy live on GitHub's free computers. Each morning starts on an empty machine, so its memory is kept in the private repository:
+the database as a file on a release called "state", and every ledger file on a branch called "record", where files are only ever added."""
+import base64
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import tarfile
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import httpx
+
+from . import config, history, ledger, model, publish
+
+TAG, RECORD, KEEP = "state", "record", 7
+SKIP = ("cache", "demo", "app_check", "logs", "models/finbert", "ledger", "run.lock", "carbon.db", "carbon.db-wal", "carbon.db-shm")      # can be loaded again, or packed another way
+VERCEL = "https://api.vercel.com"
+
+
+class CloudError(RuntimeError):
+    pass
+
+
+def repo():
+    r = os.environ.get("GITHUB_REPOSITORY")
+    if not r:
+        raise CloudError("This command is for GitHub's computers. On your own computer, use carbon run.")
+    return r
+
+
+def gh(*args):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    return r.returncode, r.stdout, (r.stderr or r.stdout).strip()
+
+
+def must(*args):
+    code, out, err = gh(*args)
+    if code:
+        raise CloudError(f"GitHub said no: {err.splitlines()[-1] if err else 'no answer'}")
+    return out
+
+
+def git(*args, cwd):
+    r = subprocess.run(["git", "-c", "user.name=carbon-copy", "-c", "user.email=carbon-copy@localhost", "-c", "commit.gpgsign=false", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", *args],
+                       cwd=cwd, capture_output=True, text=True)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def address():
+    return os.environ.get("CARBON_RECORD_URL") or f"https://github.com/{repo()}.git"
+
+
+# ---- the record: ledger files that are never changed ----------------------------------------------------------
+def get_record(d):
+    """The record branch in folder d. Returns its ledger files, or None if there is no record yet. Any other failure stops the run."""
+    git("init", "-q", "-b", RECORD, cwd=d)
+    git("remote", "add", "origin", address(), cwd=d)
+    code, text = git("fetch", "-q", "--depth", "1", "origin", RECORD, cwd=d)
+    if code:
+        if "couldn't find remote ref" in text.lower():
+            return None
+        raise CloudError(f"The permanent record couldn't be read: {text.splitlines()[-1] if text else 'no answer'}")
+    code, text = git("checkout", "-q", "-B", RECORD, "FETCH_HEAD", cwd=d)
+    if code:
+        raise CloudError("The permanent record couldn't be read")
+    return {f.name: f for f in sorted(Path(d).glob("*.json.gz"))}
+
+
+def compare(kept):
+    """Every file in the record must be here too, byte for byte."""
+    mine = {f.name: f for f in ledger.files()}
+    for name, f in (kept or {}).items():
+        if name not in mine:
+            raise CloudError(f"The saved memory is older than the permanent record ({name} is missing), so nothing was run")
+        if mine[name].read_bytes() != f.read_bytes():
+            raise CloudError(f"{name} doesn't match the permanent record, so nothing was run")
+    return [f for n, f in mine.items() if n not in (kept or {})]
+
+
+# ---- the memory -----------------------------------------------------------------------------------------------
+def pack(path):
+    data = config.data_dir()
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / "carbon.db"
+        a, b = sqlite3.connect(data / "carbon.db"), sqlite3.connect(copy)
+        with b:
+            a.backup(b)                                              # a clean copy, even if the last run was cut off
+        a.close(), b.close()
+
+        def keep(t):
+            n = t.name.removeprefix("data/")
+            return None if any(n == s or n.startswith(s + "/") for s in SKIP) or t.issym() or t.islnk() else t
+        with tarfile.open(path, "w:gz", compresslevel=4) as z:
+            z.add(copy, "data/carbon.db")
+            z.add(ledger.folder(), "data/ledger")
+            for f in sorted(data.iterdir()):
+                z.add(f, f"data/{f.name}", filter=keep)
+
+
+def unpack(path):
+    """Into an empty folder first, and moved only when it's whole and healthy."""
+    data = config.data_dir()
+    with tempfile.TemporaryDirectory(dir=config.home()) as tmp:
+        with tarfile.open(path) as z:
+            z.extractall(tmp, filter="data")
+        new = Path(tmp) / "data"
+        db = sqlite3.connect(new / "carbon.db")
+        good = db.execute("PRAGMA quick_check").fetchone()[0]
+        db.close()
+        if good != "ok":
+            raise CloudError("The saved database is damaged")
+        shutil.copytree(new, data, dirs_exist_ok=True)
+
+
+def saved():
+    """Saved memories, newest first. None means that nothing was ever saved."""
+    code, out, err = gh("api", f"repos/{repo()}/releases/tags/{TAG}")
+    if code:
+        if "HTTP 404" in err:
+            return None
+        raise CloudError(f"The saved memory couldn't be looked up: {err.splitlines()[-1] if err else 'no answer'}")
+    out = json.loads(out)
+    return sorted((x["name"] for x in out["assets"] if x["state"] == "uploaded" and x["name"].startswith("state-")), reverse=True)
+
+
+def start(say=print):
+    """Bring back yesterday's memory. It only starts from nothing if there has never been anything."""
+    if json.loads(must("api", f"repos/{repo()}")).get("private") is not True:
+        raise CloudError("This repository is public. The prices may only be seen by you, so make the repository private first.")
+    if (config.data_dir() / "carbon.db").exists():
+        raise CloudError("There is already a memory on this computer, so nothing was replaced")
+    names = saved()
+    with tempfile.TemporaryDirectory() as tmp:
+        kept = get_record(tmp)
+        if not names:
+            if kept:
+                raise CloudError("There is a permanent record but no saved memory. Nothing was run, because starting over would break the record.")
+            say("Nothing saved yet, so this is the first run. It can take a few hours.")
+        else:
+            with tempfile.TemporaryDirectory() as t:
+                must("release", "download", TAG, "--repo", repo(), "--pattern", names[0], "--dir", t)
+                unpack(Path(t) / names[0])
+            compare(kept)
+            bad = ledger.verify(_store())
+            if bad:
+                raise CloudError("The permanent record doesn't add up, so nothing was run: " + "; ".join(bad[:3]))
+            say(f"Memory from {names[0][6:16]} is back, with {len(ledger.files())} ledger files.")
+    why = model.download(say)
+    if why:
+        say(f"{why}. A simple word list judges the tone today.")
+    if not (history.ready() and all(os.path.exists(os.path.join(history.folder(), f)) for f in ("eq.bz2", "vix.csv"))):
+        say("Loading old prices and the list of industries, once")
+        history.prepare()
+
+
+def _store():
+    from .store import Store
+    return Store()
+
+
+def save(say=print, now=None):
+    """The new memory goes up first, and the ledger files after it. If something breaks in between, nothing is lost."""
+    s = _store()
+    ledger.recover(s)
+    bad = ledger.verify(s)
+    s.db.close()
+    if bad:
+        raise CloudError("The permanent record doesn't add up, so nothing was saved: " + "; ".join(bad[:3]))
+    now = now or datetime.now(timezone.utc)
+    names = saved()
+    if names is None:
+        must("release", "create", TAG, "--repo", repo(), "--title", "The AI's memory", "--notes", "Saved after every run. Don't delete it: the AI can't go on without it.", "--latest=false")
+    with tempfile.TemporaryDirectory() as tmp:
+        kept = get_record(tmp)
+        new = compare(kept)
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / f"state-{now:%Y-%m-%d-%H%M%S}.tar.gz"
+            pack(f)
+            if f.stat().st_size > 1.9e9:
+                raise CloudError("The memory has grown past GitHub's limit of 2 GB for one file")
+            must("release", "upload", TAG, str(f), "--repo", repo())
+            size = f.stat().st_size
+        if new:
+            for x in new:
+                shutil.copy(x, Path(tmp) / x.name)
+            git("add", "-A", cwd=tmp)
+            code, text = git("commit", "-q", "-m", f"Ledger up to {new[-1].name[:17]}", cwd=tmp)
+            if code == 0:
+                code, text = git("push", "-q", "origin", RECORD, cwd=tmp)
+            if code:
+                raise CloudError(f"The memory is saved, but the permanent record wasn't updated: {text.splitlines()[-1] if text else 'no answer'}")
+    for old in sorted(names or [], reverse=True)[KEEP - 1:]:
+        gh("release", "delete-asset", TAG, old, "--repo", repo(), "--yes")
+    say(f"Saved: {size / 1e6:.0f} MB, and {len(new)} new ledger file(s).")
+
+
+# ---- the page ----------------------------------------------------------------------------------------------------
+def page(say=print, client=None, wait=time.sleep):
+    """Put the locked page on Vercel. Only the locked files are ever sent."""
+    token = config.secret("VERCEL_TOKEN")
+    if not token:
+        say("The page isn't online, because VERCEL_TOKEN isn't set.")
+        return None
+    if not publish.phrase():
+        raise CloudError(f"The page needs a CARBON_PASSPHRASE of at least {publish.LEAST} characters")
+    out = config.out_dir()
+    if not (out / "index.html").exists():
+        say("There is no page yet.")
+        return None
+    if not publish.is_locked((out / "index.html").read_text()):
+        raise CloudError("The page isn't locked, so it wasn't sent")
+    c = client or httpx.Client(timeout=120)
+
+    def ask(method, path, **kw):
+        try:
+            r = c.request(method, VERCEL + path, headers={"Authorization": f"Bearer {token}"}, **kw)
+        except httpx.HTTPError as e:
+            raise CloudError(f"Vercel didn't answer ({type(e).__name__})") from None
+        if r.status_code >= 400:
+            try:
+                why = r.json()["error"]["message"]
+            except (ValueError, KeyError, TypeError):
+                why = f"HTTP {r.status_code}"
+            raise CloudError(f"Vercel said no: {why}")
+        return r.json()
+    files = [dict(file=f, data=base64.b64encode((out / f).read_bytes()).decode(), encoding="base64") for f in publish.FILES]
+    x = ask("POST", "/v13/deployments", params=dict(skipAutoDetectionConfirmation="1"),
+            json=dict(name=os.environ.get("VERCEL_PROJECT") or "carbon-copy", target="production", files=files, projectSettings=dict(framework=None, buildCommand=None, installCommand=None, outputDirectory=None)))
+    for _ in range(60):
+        if x.get("readyState") in ("READY", "ERROR", "CANCELED"):
+            break
+        wait(3)
+        x = ask("GET", f"/v13/deployments/{x['id']}")
+    if x.get("readyState") != "READY":
+        raise CloudError("Vercel couldn't put the page online")
+    url = "https://" + min(x.get("alias") or [x["url"]], key=len)
+    say(f"The locked page is at {url}")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+            f.write(f"The locked page is at {url}\n")
+    return url
