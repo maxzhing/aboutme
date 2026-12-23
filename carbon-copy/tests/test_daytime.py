@@ -160,7 +160,7 @@ def test_a_price_that_was_never_real_is_refused(held, cfg, price, spy, good):
     e.check_price(o, DAY, {"CCC": 20.0, "SPY": 402.0})
     assert ("timed" in o) == good == ("refused" not in o)
     if good:
-        assert o["edge"] == pytest.approx((20 / 19) / (402 / 404) - 1, abs=1e-6)
+        assert o["edge"] == pytest.approx(1 - (19 / 20) / (404 / 402), abs=1e-6)
     else:
         assert "doesn't fit" in e.events[0]["text"]
 

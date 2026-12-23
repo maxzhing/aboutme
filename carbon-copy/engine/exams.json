@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 25500,
+ "tried_before": 25600,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -183,6 +183,20 @@
    "result": "$154,081 against $168,634",
    "verdict": "bad",
    "say": "Still behind after 18 years"
+  },
+  {
+   "group": "Does the time of day matter?",
+   "name": "The best of 121 ways to pick the time to buy",
+   "result": "Always at 10:45 AM: 0.07% cheaper than the day's average in the first year, 0.01% in the second",
+   "verdict": "bad",
+   "say": "It didn't hold up, so the app doesn't claim to know a better time. 38 stocks, December 2024 to December 2026"
+  },
+  {
+   "group": "Does the time of day matter?",
+   "name": "Looking more often",
+   "result": "Every 15 minutes: 0.02% cheaper in the second year. Once an hour: 0.02% too",
+   "verdict": "mixed",
+   "say": "Watching more closely than once an hour gained nothing"
   }
  ],
  "worst_drop": {

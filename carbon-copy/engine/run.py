@@ -187,7 +187,7 @@ class Engine:
         real = {q: (lo, hi) for q, lo, hi in self.s.rows("SELECT sym, l, h FROM prices WHERE day=? AND sym IN (?, 'SPY')", (d, o["sym"]))}
         off = self.cfg["daytime"]["off_range"]
         if x["at"][:10] == d and all(q in real and avg.get(q) and real[q][0] * (1 - off) <= p <= real[q][1] * (1 + off) for q, p in ((o["sym"], x["price"]), ("SPY", x["spy"]))):
-            o["edge"] = round((avg[o["sym"]] / x["price"]) / (avg["SPY"] / x["spy"]) - 1, 6)
+            o["edge"] = round(1 - (x["price"] / avg[o["sym"]]) / (x["spy"] / avg["SPY"]), 6)        # this way round, a random moment scores 0
         else:
             o["refused"] = o.pop("timed")                     # it stays in the ledger and in the order, and the day's average counts
             self.tell("price", f"The price for {o['sym']} at {x['at'][11:]} doesn't fit that day's real prices, so the day's average was used", d)

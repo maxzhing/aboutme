@@ -76,6 +76,21 @@ The plan and the rule for judging it were committed before the first result (`en
 - **The split between the Rider and the analysts stays at half.** 56 ways to split were tried on groups of stocks that include dead companies. The best one up to 2012 (25% Rider) did worse than today's after that. Giving the Rider more money raised the average lead in every era, and the falls too. On real stocks with price clues, 75% gave $39,841, $61,065 and $45,035, against $41,552, $55,550 and $42,151 today.
 - The lab's Rider matches the starter kit's own code to the dollar on all 12 runs.
 
+## Does the time of day matter? (past-data test, December 23, 2026)
+
+The plan and the pass rule were committed before the first result (`engine/lab_times.py`). 38 of 40 stocks drawn at random, 500 trading days, 121 recipes. Cheaper than the day's average price, less the same for the fund:
+
+| Recipe | First year, practice | Second year |
+|---|---|---|
+| Best of 121: always at 10:45 AM | +0.070% (t 3.8) | +0.007% (t 0.5) |
+| Always at 12:45 PM | +0.022% (t 1.7) | +0.032% (t 2.9) |
+| Wait for a dip or a rise, looking every 15 minutes, average of 32 | +0.032% | +0.017% |
+| The same, looking once an hour | +0.028% | +0.018% |
+
+- **Nothing passed.** The best of the first year had to be at least 0.02% cheaper in the second year too.
+- **Looking more often than once an hour gained nothing.** So there's one visit an hour, and an order is bought at the first visit from 10:45 AM on, unless the price is above its limit.
+- This score leans a little to the good side: any random moment gets about +0.01% to +0.02%. The live score on the Report screen is measured the other way round, without that lean.
+
 ## Sources, tried on December 23, 2026
 
 | Source | State | What that means |
