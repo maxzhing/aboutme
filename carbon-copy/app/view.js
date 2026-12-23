@@ -201,11 +201,12 @@ ${old.length ? `<section><h2>Past tickets</h2>${old.some(x => x.status === "none
   /* before the first closing prices: what is ordered, and when the pen starts */
   function waiting(m, side) {
     const all = m.tickets.filter(t => t.side === "buy"), fill = all.map(t => t.fill).sort()[0], buys = all.filter(t => t.fill === fill).sort((a, b) => b.usd - a.usd);
+    const rest = 1 - buys.reduce((a, t) => a + t.usd, 0) / D.limits.start;
     const lines = x => `<ul class="lines">${x.map(t => `<li><button class="idea" data-stock="${esc(t.sym)}"><span><b>${esc(t.sym)}</b> ${esc(t.name)}</span><span class="num">${usd(t.usd, 0)}</span></button></li>`).join("")}</ul>`;
     const strip = `<div class="chart" data-chart="board"></div>`, title = side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[S().mode]}</h2>`;
     if (!fill) return `<section class="panel">${title}<p>The practice account opens with its first trades. The score starts then, at 100 for everyone.</p>${strip}</section>`;
     return `<section class="panel">${title}<p>The AI starts with <b>${usd(D.limits.start, 0)}</b> of practice money. Its first orders buy on ${nice(fill, 1)}, at that day's average price.${D.work ? ` To choose them it scored ${D.work.scored.toLocaleString("en-US")} stocks and read ${D.work.stories.toLocaleString("en-US")} news stories.` : ""}</p><p style="margin-top:8px"><b>The line starts on the morning of ${nice(plus(fill, 1))}.</b> The free prices come out after midnight, so each day is added the next morning.</p>${strip}</section>
-<section class="panel"><h2>What it ordered</h2>${lines(buys.slice(0, 6))}${buys.length > 6 ? `<details><summary>See the other ${buys.length - 6}</summary>${lines(buys.slice(6))}</details>` : ""}<p class="small quiet" style="margin-top:8px">The rest goes into the S&amp;P 500 fund.</p></section>`;
+<section class="panel"><h2>What it ordered</h2>${lines(buys.slice(0, 6))}${buys.length > 6 ? `<details><summary>See the other ${buys.length - 6}</summary>${lines(buys.slice(6))}</details>` : ""}${rest > .01 ? `<p class="small quiet" style="margin-top:8px">The other ${usd(D.limits.start * rest, 0)} goes into the S&amp;P 500 fund.</p>` : ""}</section>`;
   }
   const gap = x => Math.abs(x) < .05 ? "The AI and the fund are level." : `The AI is <b>${Math.abs(x).toFixed(1)} points ${x > 0 ? "ahead of" : "behind"}</b> the fund.`;
   function boardBody(side) {
