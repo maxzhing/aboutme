@@ -230,8 +230,9 @@ def page(say=print, client=None, wait=time.sleep):
             raise CloudError(f"Vercel said no: {why}")
         return r.json()
     files = [dict(file=f, data=base64.b64encode((out / f).read_bytes()).decode(), encoding="base64") for f in publish.FILES]
+    project = os.environ.get("VERCEL_PROJECT") or "stockprediction"
     x = ask("POST", "/v13/deployments", params=dict(skipAutoDetectionConfirmation="1"),
-            json=dict(name=os.environ.get("VERCEL_PROJECT") or "stockprediction", target="production", files=files, projectSettings=dict(framework=None, buildCommand=None, installCommand=None, outputDirectory=None)))
+            json=dict(name=project, target="production", files=files, projectSettings=dict(framework=None, buildCommand=None, installCommand=None, outputDirectory=None)))
     for _ in range(60):
         if x.get("readyState") in ("READY", "ERROR", "CANCELED"):
             break
@@ -239,14 +240,35 @@ def page(say=print, client=None, wait=time.sleep):
         x = ask("GET", f"/v13/deployments/{x['id']}")
     if x.get("readyState") != "READY":
         raise CloudError("Vercel couldn't put the page online")
-    url = "https://" + min(x.get("alias") or [x["url"]], key=len)
+    for _ in range(10):                                               # the public address is attached a moment after the page is ready
+        if x.get("aliasAssigned"):
+            break
+        wait(3)
+        x = ask("GET", f"/v13/deployments/{x['id']}")
+    try:
+        mine = [d["name"] for d in ask("GET", f"/v9/projects/{project}/domains").get("domains") or [] if d.get("verified", True) and not d.get("redirect")]
+    except CloudError:                                                # the list only helps to pick the right address
+        mine = []
+    names = sorted(set(mine or x.get("alias") or [x["url"]]), key=lambda n: (len(n), n))
+    want, state = (out / "index.html").read_bytes(), {}
+
+    def visit(n):                                                     # the way a phone would open it, without the token
+        try:
+            r = c.get("https://" + n, follow_redirects=True)
+        except httpx.HTTPError:
+            return "shut"
+        return "shut" if r.status_code != 200 or '{"lock"' not in r.text.replace(" ", "") else "new" if r.content == want else "old"
+    for k in range(6):
+        state = {n: visit(n) for n in names}
+        if "new" in state.values():
+            break
+        wait(5)
+    best = next((n for how in ("new", "old") for n in names if state[n] == how), names[0])
+    url = "https://" + best
     say(f"The locked page is at {url}")
-    try:                                                              # the way a phone would open it, without the token
-        r = c.get(url, follow_redirects=True)
-        opens = r.status_code == 200 and '{"lock"' in r.text.replace(" ", "")
-    except httpx.HTTPError:
-        opens = False
-    if not opens:
+    if state[best] == "old":
+        say("It opens, but it still shows the page from before. That usually passes within a few minutes.")
+    elif state[best] == "shut":
         say("It doesn't open for a visitor yet. If that stays so, open the project on vercel.com, then Settings, Deployment Protection, and switch off Vercel Authentication.")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:

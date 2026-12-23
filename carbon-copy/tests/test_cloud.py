@@ -174,6 +174,34 @@ def test_only_the_locked_page_goes_to_vercel(cfg, home, monkeypatch):
     assert len(sent) == n
 
 
+def test_the_address_is_the_one_that_opens_with_the_new_page(cfg, home, monkeypatch):
+    """Vercel attaches the public address a moment after the page is ready. Until then it only lists one that asks for a login."""
+    monkeypatch.setenv("VERCEL_TOKEN", "secret-token")
+    monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE)
+    page.build(appdata.build(Store(), cfg, datetime(2026, 12, 5, 8, tzinfo=cal.ET)), PHRASE)
+    new = (home / "out/index.html").read_text()
+    seen, visits, domains, stale = [], [], True, 2
+
+    def answer(r):
+        if r.url.host != "api.vercel.com":
+            visits.append(r.url.host)
+            if r.url.host != "app-gamma.vercel.app":
+                return httpx.Response(401)
+            return httpx.Response(200, text=new if len(visits) > stale else new.replace("<title>", "<title>Old "))
+        if "/domains" in r.url.path:
+            return httpx.Response(200, json=dict(domains=[dict(name="app-gamma.vercel.app", verified=True)])) if domains else httpx.Response(403, json=dict(error=dict(message="no")))
+        seen.append(r)
+        done = len(seen) > 3
+        return httpx.Response(200, json=dict(id="d1", readyState="READY", url="app-x1.vercel.app", aliasAssigned=done, alias=["app-me.vercel.app"] + ["app-gamma.vercel.app"] * done))
+    web, said = httpx.Client(transport=httpx.MockTransport(answer)), []
+    go = lambda: (seen.clear(), visits.clear(), said.clear(), cloud.page(said.append, web, lambda s: None))[-1]
+    assert go() == "https://app-gamma.vercel.app" and len(said) == 1 and len(visits) == 3            # it waits for the new page
+    domains = False
+    assert go() == "https://app-gamma.vercel.app" and len(said) == 1
+    stale = 999
+    assert go() == "https://app-gamma.vercel.app" and "page from before" in said[-1]
+
+
 def test_a_no_from_vercel_never_shows_the_token(cfg, home, monkeypatch):
     monkeypatch.setenv("VERCEL_TOKEN", "secret-token")
     monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE)
