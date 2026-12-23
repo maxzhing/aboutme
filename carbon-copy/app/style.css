@@ -64,7 +64,7 @@ section>h2{margin-bottom:8px}
 .hourly>h3{margin-top:18px}.hourly .seg{margin-top:10px}.hourly .reads dd{font-variant-numeric:tabular-nums}
 .days{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.days h3{margin:0;text-align:center}.days .btn{min-width:44px;font-size:26px;line-height:1;text-decoration:none}.days .btn[disabled]{opacity:.25}
 .hours{list-style:none;padding:0;margin:4px 0 0}.hours>li{border-top:1px solid var(--line);padding:9px 0}.hours>li:first-child{border-top:0}
-.hours>li>div{display:grid;grid-template-columns:5.2em 1fr 1fr;gap:0 10px;font-variant-numeric:tabular-nums}.hours p{margin-top:2px}.hours details{margin-top:2px}
+.hours>li>div{display:grid;grid-template-columns:5.2em minmax(0,9.5em) minmax(0,9.5em);gap:0 10px;font-variant-numeric:tabular-nums}.hours p{margin-top:2px}.hours details{margin-top:2px}
 .tri{fill:var(--text);stroke:var(--sheet);stroke-width:1.5}.key{margin-top:2px;padding:0 18px}.chart .key svg{display:inline-block;vertical-align:-1px;width:14px;touch-action:auto}.key .tri{stroke:none}
 .panel .panel{box-shadow:none;border:1px solid var(--line);padding:14px}
 .note{background:var(--sheet);color:var(--text);padding:12px 15px 13px;margin-bottom:16px;border:1.5px solid var(--text);outline:1.5px solid var(--sheet)}
