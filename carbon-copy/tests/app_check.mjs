@@ -92,15 +92,28 @@ const START = BASE.modes.short.days_line[0], fresh = plus(BASE.status.data_day, 
 const first = D => { for (const m of Object.values(D.modes)) Object.assign(m, {opened: null, days: 0, tickets: [], holdings: [], days_line: [], ai: [], fund: [], random: [], brakes: []}); D.ideas = null; D.work = null; D.booms = {month: null, themes: [], suggested: []}; D.status = {state: "no_data", text: "The free backup's prices for the S&P 500 fund stop on Nov 20."}; D.report.votes_line = []; };
 const before = D => { const fill = plus(BASE.status.data_day, 3).slice(0, 10), keep = k => BASE.modes[k].tickets.filter(t => t.side === "buy").slice(-9).map(t => ({...t, fill})), t = keep("long"), s = keep("short"); first(D); D.modes.long.tickets = t; D.modes.short.tickets = s; D.status = {...BASE.status}; D.ideas = structuredClone(BASE.ideas); D.work = structuredClone(BASE.work); };
 const dayOne = D => { for (const m of Object.values(D.modes)) { for (const k of ["days_line", "ai", "fund", "random"]) m[k] = m[k].slice(-1); m.ai = [99.31]; m.fund = [100.12]; for (const h in m.halves) m.halves[h] = [99.5]; m.opened = m.days_line[0]; m.days = 1; } };
-const noon = opened => D => {
-  const h = BASE.modes.long.holdings, day = plus(BASE.status.data_day, 3).slice(0, 10), stock = (x, i) => ({sym: x.sym, name: x.name, move: i === 3 ? null : (3 - i) / 100});
-  const buy = (x, i) => ({...stock(x, i), got: i < 2 && opened ? {at: day + "T10:46", price: x.last} : null, since: i < 2 && opened ? .004 - i / 100 : null, high: i === 2});
-  if (!opened) before(D);
-  const line = k => [[16, -8, 6], [76, -31, 22], [136, -55.5, 41], [191, -42.4, 61.2]].map(p => [p[0], p[1] * k, p[2]]);
-  D.today = {day, at: day + "T12:41", closed: false, length: 390, spy: .0031, modes: Object.fromEntries(["long", "short"].map(k => [k, {opened, change: -42.4, fund: 61.2, value: opened ? BASE.modes[k].value - 42.4 : 19957.6, bench: opened ? BASE.modes[k].bench + 61.2 : 20061.2, guess: opened ? 0 : 8,
-    line: line(1), missing: [h[3].sym], holdings: opened ? h.map((x, i) => ({...stock(x, i), usd: i === 3 ? null : (3 - i) * 9.4})) : [], buying: h.slice(4, opened ? 8 : 12).map(buy)}]))};
-  if (opened) { D.report.times = {n: 12, edge: -.0004}; for (const t of D.modes.long.tickets) if (t.side === "buy" && t.ai.status === "open") t.ai = {status: "open", price: t.ref, at: day + "T10:46"}; }
+/* made-up hours: three whole days, and today up to 12:46 PM */
+const noon = (opened, big) => D => {
+  const h = BASE.modes.long.holdings, day = plus(BASE.status.data_day, 3).slice(0, 10), deal = (x, side, at, i) => ({at, side, sym: x.sym, price: x.last, usd: 900, gain: side === "sell" ? .124 - i * .16 : null, why: null});
+  const point = (d, m, c, f, v0, b0, did = [], miss = 0) => ({m, end: m === 390, at: `${d}T${m === 390 ? "16:46" : `${String(9 + Math.floor((30 + m) / 60)).padStart(2, "0")}:46`}`, c, f, v: v0 + c, b: b0 + f, miss, did});
+  if (!opened) {
+    before(D);
+    D.hours = Object.fromEntries(["long", "short"].map(k => [k, [{day, length: 390, rough: true, real: null, pts: [point(day, 376, 62.28, 80.67, 20000, 20000), point(day, 390, 56.33, 87.23, 20000, 20000)]}]]));
+    return;
+  }
+  D.hours = Object.fromEntries(["long", "short"].map(k => {
+    let v = BASE.modes[k].value - 120, b = BASE.modes[k].bench - 60;
+    const days = [6, 5, 4].map((back, q) => { const d = plus(day, -back).slice(0, 10), pts = [16, 76, 136, 196, 256, 316, 376, 390].map((m, i) => point(d, m, Math.round(Math.sin(i + q * 2) * 4000 + i * 700) / 100, i * 6.31 - q * 9, v, b, i === 1 && q === 0 ? [deal(h[5], "sell", d + "T10:46", 0)] : [])); v = pts[7].v; b = pts[7].b; return {day: d, length: 390, rough: false, pts, real: [v + (q === 1 ? 2.31 : 0), b]}; });
+    const did = big ? h.slice(0, 12).map((x, i) => deal(x, i < 4 ? "sell" : "buy", day + "T10:46", i)) : [deal(h[6], "sell", day + "T10:46", 0), deal(h[7], "sell", day + "T10:46", 1), deal(h[4], "buy", day + "T10:46", 0)];
+    return [k, [...days, {day, length: 390, rough: false, real: null, pts: [point(day, 16, -8.12, 6.4, v, b), point(day, 76, -31.07, 22.35, v, b, did), point(day, 136, -55.51, 41.02, v, b, [{...deal(h[8], "sell", day + "T11:46", 2), why: "emergency"}], 1), point(day, 196, -42.4, 61.2, v, b)]}]];
+  }));
+  D.today = {day, at: day + "T12:46", closed: false, modes: Object.fromEntries(["long", "short"].map(k => [k, {value: 1, bench: 1, change: -42.4, fund: 61.2, missing: [h[3].sym],
+    stocks: h.map((x, i) => ({sym: x.sym, name: x.name, usd: i === 3 ? 0 : (3 - i) * 9.4, move: i === 3 ? null : (3 - i) / 100, held: i !== 6, missing: i === 3})),
+    waiting: [{sym: h[9].sym, name: h[9].name, side: "buy", usd: 900, over: null, high: true, price: 41.2}, {sym: h[10].sym, name: h[10].name, side: "sell", usd: 900, over: null, high: false, price: null}]}]))};
+  D.report.times = {buy: {n: 12, edge: -.0004}, sell: {n: 0, edge: null}};
+  for (const t of D.modes.long.tickets) if (t.ai.status === "open") t.ai = {status: "open", price: t.ref, at: day + "T10:46"};
 };
+const tap = sel => async p => { await tab("board")(p); await p.click(sel); };
 const states = {
   "choose-a-mode": [real()], "first-run": [real(first)], "first-load": [real(D => { first(D); D.loading = {done: 140, total: 500}; })],
   "tickets-long": [real(), L], "tickets-short": [real(), S], "loading": [real(D => { D.loading = {done: 312, total: 500}; }), L],
@@ -114,7 +127,9 @@ const states = {
   "brake": [real(D => { D.modes.long.brakes = [{half: "rider", text: "The Rider fell more than 25% behind the fund, so it sold everything. It's in the fund until you type: carbon resume rider"}]; }), L],
   "alarm": [real(D => { Object.assign(D.status, {state: "alarm", text: "A 63-day signal came out above 0.12, which is too good to be true. Something is probably peeking at the future."}); }), L],
   "paused": [real(D => { D.paused = true; }), L], "demo": [structuredClone(BASE), L],
-  "scoreboard": [real(), L, tab("board")], "daytime": [real(noon(true)), L, tab("board")], "daytime-first-day": [real(noon(false)), L, tab("board")], "daytime-close": [real(D => { noon(true)(D); dayOne(D); D.today.closed = true; D.today.at = D.today.day + "T16:46"; for (const m of Object.values(D.today.modes)) { m.value = 19880; m.bench = 20075; m.line.push([390, 18, 75]); m.change = 18; m.fund = 75; } }), L, tab("board")], "daytime-tickets": [real(noon(true)), L], "daytime-report": [real(noon(true)), L, tab("report")], "scoreboard-waiting": [real(before), L, tab("board")], "scoreboard-first-day": [real(dayOne), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
+  "scoreboard": [real(), L, tab("board")], "daytime": [real(noon(true)), L, tab("board")], "daytime-first-day": [real(noon(false)), L, tab("board")], "daytime-day-before": [real(noon(true)), L, tap('[aria-label="The day before"]')], "daytime-every-hour": [real(noon(true)), L, tap('[data-hall="1"]')],
+  "daytime-many-trades": [real(noon(true, true)), L, tap(".hours summary")], "daytime-close": [real(D => { noon(true)(D); dayOne(D); for (const k of ["long", "short"]) { const d = D.hours[k].pop(), z = d.pts[3]; d.pts.push({...z, m: 390, end: true, at: d.day + "T16:46", c: 18.05, f: 75.5, v: z.v + 60.45, b: z.b + 14.3}); D.hours[k] = [d]; } }), L, tab("board")],
+  "daytime-tickets": [real(noon(true)), L], "daytime-report": [real(noon(true)), L, tab("report")], "scoreboard-waiting": [real(before), L, tab("board")], "scoreboard-first-day": [real(dayOne), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
   "stock": [real(), L, async p => { await tab("ideas")(p); await p.click("[data-stock]"); }], "facts": [real(), L, async p => { await p.click("[data-facts]"); }],
   "booms": [real(), L, async p => { await tab("booms")(p); await p.locator("details").first().locator("summary").click(); }],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],

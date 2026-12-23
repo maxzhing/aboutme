@@ -17,7 +17,7 @@ import httpx
 from . import config, history, ledger, model, publish
 
 TAG, RECORD, KEEP = "state", "record", 7
-SKIP = ("cache", "demo", "app_check", "logs", "models/finbert", "ledger", "run.lock", "today.json", "carbon.db", "carbon.db-wal", "carbon.db-shm")      # can be loaded again, or packed another way
+SKIP = ("cache", "demo", "app_check", "logs", "models/finbert", "ledger", "run.lock", "carbon.db", "carbon.db-wal", "carbon.db-shm")      # can be loaded again, or packed another way
 VERCEL = "https://api.vercel.com"
 
 
@@ -148,7 +148,7 @@ def start(say=print):
             bad = ledger.verify(_store())
             if bad:
                 raise CloudError("The permanent record doesn't add up, so nothing was run: " + "; ".join(bad[:3]))
-            today()
+            hours()
             say(f"Memory from {names[0][6:16]} is back, with {len(ledger.files())} ledger files.")
     why = model.download(say)
     if why:
@@ -158,14 +158,18 @@ def start(say=print):
         history.prepare()
 
 
-def today(up=False):
-    """The points of today's pencil line, kept next to the memory because a look alone doesn't save it. Losing them only costs a few points."""
-    from .daytime import line_file
-    f = line_file()
-    if not up:
-        gh("release", "download", TAG, "--repo", repo(), "--pattern", f.name, "--dir", str(f.parent))
-    elif f.exists():
-        gh("release", "upload", TAG, str(f), "--repo", repo(), "--clobber")
+def hours(up=False):
+    """The points of the hourly graph. They're part of the memory, but a visit that trades nothing doesn't save that, so the newest points travel on their own."""
+    from . import daytime
+    f = daytime.hours_file()
+    if up:
+        must("release", "upload", TAG, str(f), "--repo", repo(), "--clobber")
+        return
+    with tempfile.TemporaryDirectory() as t:
+        gh("release", "download", TAG, "--repo", repo(), "--pattern", f.name, "--dir", t)            # nothing there yet is fine: the memory has its own copy
+        days = daytime.merge(daytime.hours(), daytime.hours(Path(t) / f.name))
+    if days:
+        f.write_text(json.dumps(dict(days=days)))
 
 
 def _store():

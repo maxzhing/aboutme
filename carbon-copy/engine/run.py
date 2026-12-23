@@ -100,12 +100,12 @@ class Engine:
             s.set("status", dict(state="alarm", at=self.stamp(), text=str(e)))
             s.commit()
             raise
+        s.set("accounts", accs)                                # first, because the closes that are kept are those of what it holds now
         self.write(orders, m, v)
         if self.show:
             s.set("ideas", ideas.build(self, m, v, sc))
         entry["orders"] = orders
         entry["events"] = self.events
-        s.set("accounts", accs)
         s.set("last_day", str(m.days[-1]))
         s.set("events", ((s.get("events") or []) + self.events)[-80:])
         s.set("status", dict(state="ok" if fresh else "waiting", at=self.stamp(), data_day=str(m.days[-1]), wanted=str(until)))
@@ -138,8 +138,11 @@ class Engine:
         for mode, acc in accs.items():
             prev = dict(prev0)
             mine = [json.loads(r[0]) for r in s.rows("SELECT body FROM orders WHERE mode=? AND status='open' AND fill_day<=? ORDER BY id", (mode, d))]
+            plan = s.get(f"plan:{mode}")
             for o in mine:
                 self.check_price(o, d, avg)
+            if plan and plan.get("timed") and not self.real("SPY", plan["timed"]["spy"], plan["timed"]["at"], d):
+                plan["refused"] = plan.pop("timed")
             extra = []
             for h in acc["halves"].values():
                 for q in h["pos"]:
@@ -149,7 +152,6 @@ class Engine:
                         self.tell("gone", f"{q} stopped trading, so the practice account was paid its last price, ${prev[q]:,.2f}", d)
             for q, kind, x in account.corporate(acc, mine, acts + sorted(set(extra)), prev):
                 done.append(dict(day=d, mode=mode, sym=q, what=kind, value=x))
-            plan = s.get(f"plan:{mode}")
             due = plan is not None and plan["fill_day"] <= d
             if acc["opened"] is None and not due:
                 continue                                   # the account opens on the first day that it can trade
@@ -179,15 +181,20 @@ class Engine:
             values[mode] = dict(ai=row["value"], fund=row["bench"])
         return done, values
 
+    def real(self, q, price, at, d):
+        """Did this stock really trade at about this price on that day?"""
+        r = self.s.rows("SELECT l, h FROM prices WHERE day=? AND sym=? ORDER BY src='backup' LIMIT 1", (d, q))
+        off = self.cfg["daytime"]["off_range"]
+        return bool(at[:10] == d and r and r[0][0] and r[0][0] * (1 - off) <= price <= r[0][1] * (1 + off))
+
     def check_price(self, o, d, avg):
-        """A price paid during the day must have been a real one. `edge` is how much cheaper it was than the day's average, less the same for the fund."""
+        """A price from the middle of the day must have been a real one. `edge` is how much better it was than the day's average, less the same for the fund."""
         x = o.get("timed")
         if not x:
             return
-        real = {q: (lo, hi) for q, lo, hi in self.s.rows("SELECT sym, l, h FROM prices WHERE day=? AND sym IN (?, 'SPY')", (d, o["sym"]))}
-        off = self.cfg["daytime"]["off_range"]
-        if x["at"][:10] == d and all(q in real and avg.get(q) and real[q][0] * (1 - off) <= p <= real[q][1] * (1 + off) for q, p in ((o["sym"], x["price"]), ("SPY", x["spy"]))):
-            o["edge"] = round(1 - (x["price"] / avg[o["sym"]]) / (x["spy"] / avg["SPY"]), 6)        # this way round, a random moment scores 0
+        if avg.get(o["sym"]) and self.real(o["sym"], x["price"], x["at"], d) and self.real("SPY", x["spy"], x["at"], d):
+            edge = 1 - (x["price"] / avg[o["sym"]]) / (x["spy"] / avg["SPY"])                    # this way round, a random moment scores 0
+            o["edge"] = round(edge if o["side"] == "buy" else -edge, 6)
         else:
             o["refused"] = o.pop("timed")                     # it stays in the ledger and in the order, and the day's average counts
             self.tell("price", f"The price for {o['sym']} at {x['at'][11:]} doesn't fit that day's real prices, so the day's average was used", d)
@@ -352,7 +359,7 @@ class Engine:
         for q, w in now.items():
             p = acc["halves"]["analysts"]["pos"][q]
             why = v.book.emergency(q, 10) if v.book is not None else None
-            if (px[q] / p["paid"]) / (px["SPY"] / p["spy"]) < 1 - self.cfg["emergency"]["behind_market"]:
+            if account.far_behind(p, px[q], px["SPY"], self.cfg):
                 why = "It fell more than 25% behind the market since it was bought"
             if why:
                 self.tell("emergency", f"Emergency: sell all {q}. {why}.")

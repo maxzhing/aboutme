@@ -5,7 +5,7 @@ function App(D, storeKey, clock, online, fresh) {
   let desk = Desk(D, box.get(), clock);
   const S = () => desk.S, save = () => box.set(desk.S);
   const app = document.getElementById("app");
-  const ui = {tab: "tickets", ask: null, slide: null, go: "go go-deal", was: null, fresh: new Set(), odds: "1 year", query: "", since: "auto", more: 12, busy: null, say: ""};
+  const ui = {tab: "tickets", ask: null, slide: null, go: "go go-deal", was: null, fresh: new Set(), odds: "1 year", query: "", since: "auto", hour: {day: null, all: false}, more: 12, busy: null, say: ""};
   const NAME = {long: "Long term", short: "Short term"}, WHO = {rider: "the Rider", analysts: "the analysts", short: "short term", round: "StockPrediction"};
   const TABS = [["tickets", "Tickets", `<path d="M7 3.5h13v12H7z" fill="none"/><path d="M4 7v13h13" fill="none"/><path d="M10 7.5h7M10 11h4"/>`], ["board", "Scoreboard", `<path d="M2.5 4.5h19v15h-19z" fill="none"/><path d="M5 15l4-5 3.5 3 5-6" fill="none"/><circle cx="17.5" cy="7" r="1.6" fill="currentColor"/>`],
     ["ideas", "Ideas", `<path d="M4 3.5h16v17H4zM8.5 3.5v17M11 8h6M11 12h6M11 16h4" fill="none"/>`], ["booms", "Booms", `<path d="M2 19.5C8 19.5 8 5 13 5s4 9 9 10" fill="none"/><circle cx="13" cy="5" r="2" fill="currentColor"/>`],
@@ -127,7 +127,7 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
 <dl class="fields">${buy && t.sure != null ? `<div><dt>How sure</dt><dd>${sure(t.sure)}</dd></div>` : ""}
 <div><dt>Why</dt><dd>${esc(t.why.join(". "))}.${buy && t.who[0] === "rider" && t.who.length === 1 ? " Every one of the Rider's 10 stocks gets an equal slot." : ""}</dd></div>${t.worry.length ? `<div><dt>Worry</dt><dd>${esc(t.worry.join(". "))}.</dd></div>` : ""}
 ${r ? `<div><dt>3 months</dt><dd>Buy ${r[0]}&ensp;Hold ${r[1]}&ensp;Sell ${r[2]} <span class="quiet">(normal is ${nn[0]}, ${nn[1]}, ${nn[2]})</span></dd></div>` : ""}</dl>
-${t.ai?.at ? `<p class="said">The AI bought it at ${oclock(t.ai.at)} on ${nice(t.ai.at)}, for ${usd(t.ai.price)} a share.</p>` : ""}${say ? `<p class="said">${say}</p>` : ""}${practice(t.mode)}
+${t.ai?.at ? `<p class="said">The AI ${buy ? "bought" : "sold"} it at ${oclock(t.ai.at)} on ${nice(t.ai.at)}, for ${usd(t.ai.price)} a share.</p>` : ""}${say ? `<p class="said">${say}</p>` : ""}${practice(t.mode)}
 <div class="perf">${asking ? `<form class="ask" data-form="price" data-id="${esc(t.id)}"><label for="price">What price did you get?</label><div class="row"><input class="price" id="price" name="price" type="number" inputmode="decimal" min="0.01" step="any" required value="${t.ref ? t.ref.toFixed(2) : ""}"><button class="btn main yes">${buy ? "Save my copy" : "Save my sale"}</button><button type="button" class="btn link" data-act="cancel">Cancel</button></div></form>`
       : `${broke ? "" : `<button class="btn yes" data-copy="${esc(t.id)}">${buy ? "I copied it" : "I sold it"}</button>`}<button class="btn no" data-skip="${esc(t.id)}">Skip</button><button class="btn link" data-facts="${esc(t.id)}">See the facts</button>`}</div></article></li>`;
   }
@@ -139,7 +139,7 @@ ${t.ai?.at ? `<p class="said">The AI bought it at ${oclock(t.ai.at)} on ${nice(t
   function slip(x) {
     const {t, k, status} = x, ai = t.ai, side = t.side === "buy" ? "Buy" : "Sell";
     const word = {copied: t.side === "sell" ? "Sold" : "Copied", skipped: "Skipped", expired: "Expired", none: "Nothing to do", idle: "On hold"}[status];
-    const did = !ai ? "" : ai.status === "filled" ? `The AI ${t.side === "buy" ? "bought" : "sold"} at ${usd(ai.price)}${ai.at ? `, ${oclock(ai.at)}` : ""}` : ai.at ? `The AI bought at ${usd(ai.price)}, ${oclock(ai.at)}` : ai.status === "open" ? "The AI's order is still open" : ai.status === "above the skip price" ? `The AI skipped it too: ${usd(ai.price)} was above the skip price` : `The AI's order: ${esc(ai.status)}`;
+    const did = !ai ? "" : ai.status === "filled" ? `The AI ${t.side === "buy" ? "bought" : "sold"} at ${usd(ai.price)}${ai.at ? `, ${oclock(ai.at)}` : ""}` : ai.at ? `The AI ${t.side === "buy" ? "bought" : "sold"} at ${usd(ai.price)}, ${oclock(ai.at)}` : ai.status === "open" ? "The AI's order is still open" : ai.status === "above the skip price" ? `The AI skipped it too: ${usd(ai.price)} was above the skip price` : `The AI's order: ${esc(ai.status)}`;
     const mine = k?.status === "copied" ? `You: ${usd(k.usd)} at ${usd(k.price)}. ` : "";
     return `<li class="${status}"><div><b>${side} ${esc(t.sym)}</b><small>${mine}${did}</small></div><div class="how">${k ? `<button class="link" data-undo="${esc(k.id)}" aria-label="Undo ${side} ${esc(t.sym)}">Undo</button> ` : ""}${word}</div></li>`;
   }
@@ -183,7 +183,8 @@ ${old.length ? `<section><h2>Past tickets</h2>${old.some(x => x.status === "none
   function boardData() {
     const m = D.modes[S().mode], me = desk.myLine(S().mode), mine = me && ui.since !== "ai" && me.days.length > 1;
     let days = m.days_line, ai = m.ai, fund = m.fund, line = null;
-    const now = m.opened && D.today?.modes[S().mode], rough = now?.value != null ? {day: D.today.day, ai: now.value / D.limits.start * 100, fund: now.bench / D.limits.start * 100} : null;
+    const h = D.hours[S().mode], d = h[h.length - 1], p = d?.pts[d.pts.length - 1];             /* the newest hour, until the official close of that day is in */
+    const rough = m.opened && d && d.day > days[days.length - 1] ? {day: d.day, ai: p.v / D.limits.start * 100, fund: p.b / D.limits.start * 100, open: !p.end || p.miss > 0 || d.rough} : null;
     if (mine) {
       const k = days.findIndex(d => d >= me.days[0]), a = ai[Math.max(0, k - 1)], f = fund[Math.max(0, k - 1)];
       days = days.slice(k); ai = ai.slice(k).map(x => x / a * 100); fund = fund.slice(k).map(x => x / f * 100);
@@ -202,40 +203,55 @@ ${old.length ? `<section><h2>Past tickets</h2>${old.some(x => x.status === "none
   }
   const oclock = at => { const [h, m] = at.slice(11).split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
   const KEY = c => `<svg width="26" height="8" aria-hidden="true"><path class="ln ${c}" d="M1 4H25"/></svg>`;
-  /* a rough look at a day that isn't over, drawn in pencil because the next morning replaces it */
-  function pencil() {
-    const x = D.today, m = x && x.modes[S().mode];
-    if (!m || (!m.opened && !m.buying.length)) return "";
+  const cents = v => `${v > .004 ? "+" : v < -.004 ? "−" : ""}${usd(Math.abs(v))}`;
+  /* the day of the hourly graph that is open now, and its neighbours */
+  function hourDay() {
+    const h = D.hours[S().mode], i = h.findIndex(d => d.day === ui.hour.day), k = i < 0 ? h.length - 1 : i;
+    return {h, d: h[k], back: h[k - 1], on: h[k + 1]};
+  }
+  /* how it managed the money, hour by hour: a graph with every sale and buy on it, and the same in words */
+  function hourly() {
+    const {h, d, back, on} = hourDay(), x = D.today?.modes[S().mode], live = D.today?.day === d?.day;
+    if (!d) return "";
+    const all = ui.hour.all && h.length > 1, z1 = d.pts[d.pts.length - 1], now = d.day === desk.eastern().day, base = D.limits.start;
+    const last = h[h.length - 1].pts[h[h.length - 1].pts.length - 1], read = all ? [last.v - base, last.b - base] : [z1.c, z1.f];
     const lines = (list, right) => `<ul class="lines">${list.map(r => `<li><button class="idea" data-stock="${esc(r.sym)}"><span><b>${esc(r.sym)}</b> ${esc(r.name)}</span><span class="num">${right(r)}</span></button></li>`).join("")}</ul>`;
     const fold = (list, right) => `${lines(list.slice(0, 5), right)}${list.length > 5 ? `<details><summary>See the other ${list.length - 5}</summary>${lines(list.slice(5), right)}</details>` : ""}`;
-    const none = `<span class="small quiet">No price</span>`, money = v => `${Math.round(v) > 0 ? "+" : Math.round(v) < 0 ? "−" : ""}${usd(Math.abs(Math.round(v)), 0)}`;
-    const got = m.buying.filter(r => r.got).length, all = m.buying.length, wait = all - got;
-    const order = r => r.got ? `${usd(r.got.price)}<br><span class="small quiet">${oclock(r.got.at)}${r.since == null ? "" : `, ${dir(r.since)} since`}</span>` : r.move == null ? none : `${dir(r.move)}${m.guess ? "" : ` <span class="small quiet">${r.high ? "above its limit" : "not yet"}</span>`}`;
-    const how = m.guess ? `${wait === 1 ? "One stock gets" : `${wait} stocks get`} today's average price. That comes out tonight, so until then the line uses a rough guess of it.` : wait ? "What it hasn't bought by the close gets the day's average price." : "";
-    const buying = all ? `<h3>Buying today</h3><p class="small">${got === all ? `It bought ${all === 1 ? "it" : `all ${all}`}, at the price of that minute.` : got ? `It bought ${got} of ${all} so far, at the price of that minute.` : m.guess ? "" : "It hasn't bought anything yet."} ${how}</p>${fold([...m.buying].sort((a, b) => !!b.got - !!a.got || (b.move ?? -9) - (a.move ?? -9)), order)}` : "";
-    const now = x.day === desk.eastern().day, title = x.closed ? `${now ? "Today" : WEEK[weekday(x.day)]}, all day` : now ? "Today so far" : `${WEEK[weekday(x.day)]} at ${oclock(x.at)}`;
-    return `<section class="panel pencil"><h2>${title}</h2><p class="small quiet">In pencil: ${x.closed ? `a rough look at the whole day, ${nice(x.day)}` : `a rough look at ${oclock(x.at)} Eastern on ${nice(x.day)}`}. It isn't part of the score. The real result comes the next morning.</p>
-${m.change != null ? `<dl class="reads"><div><dt>${KEY("ai")}The AI</dt><dd>${money(m.change)}</dd></div><div><dt>${KEY("fund")}Same money in the fund</dt><dd>${money(m.fund)}</dd></div></dl>${m.line?.length ? `<div class="chart" data-chart="today"></div>${x.closed ? "" : `<p class="small quiet">A new point is added about once an hour until the market closes.</p>`}` : ""}${m.missing.length ? `<p class="small">No price for ${esc(m.missing.join(", "))}, so ${m.missing.length === 1 ? "it isn't" : "they aren't"} counted.</p>` : ""}` : ""}${m.opened ? m.holdings.length ? `<h3>What it holds</h3>${fold(m.holdings, r => r.move == null ? none : `${dir(r.move)} <span class="small quiet">${money(r.usd)}</span>`)}` : `<p class="small">It holds no stocks, only the fund.</p>` : ""}${buying}</section>`;
+    const one = t => `${t.why === "emergency" ? "Emergency sale: " : ""}${t.side === "sell" ? "Sold" : "Bought"} <b>${esc(t.sym)}</b> at ${usd(t.price)}${t.gain == null ? "" : `, ${pct(Math.abs(t.gain), 1)} ${t.gain < 0 ? "below" : "above"} what it paid`}`;
+    const did = p => { const s = p.did.filter(t => t.side === "sell").length, b = p.did.length - s;
+      return !p.did.length ? `<p class="small quiet">${p.end ? "The market closed." : "No trades."}</p>` : p.did.length < 4 ? p.did.map(t => `<p class="small">${one(t)}</p>`).join("")
+        : `<details><summary>${s ? `Sold ${s}${b ? " and bought " + b : ""}` : `Bought ${b}`} stocks</summary>${p.did.map(t => `<p class="small">${one(t)}</p>`).join("")}</details>`; };
+    const off = d.real ? Math.abs(z1.v - d.real[0]) : null;
+    const sure = d.rough ? `This day was only a rough guess, because its buys got the day's average price, and that comes out at night.${d.real ? ` The real result: the AI ${cents(d.real[0] - z1.v + z1.c)}, the fund ${cents(d.real[1] - z1.b + z1.f)}.` : " From the next day on, every hour is exact."}`
+      : `${z1.miss ? `${z1.miss === 1 ? "One stock" : `${z1.miss} stocks`} had no price at ${oclock(z1.at)}, so ${z1.miss === 1 ? "its" : "their"} last known price counts.` : `Every sale and buy counts at the price of its own minute, and every stock at its price at that hour.`}${off == null || !z1.end ? "" : off < 1 ? ` The official closing prices gave the same value${off < .02 ? " to the cent" : `, ${usd(off)} apart`}.` : ` The official closing prices came out ${usd(off)} apart from the last point.`}`;
+    const wait = r => r.over ? `<span class="small quiet">${r.over === "waits" ? "no price today, waits" : r.over === "above the skip price" ? "too expensive all day" : r.over === "not filled" ? "no price today" : esc(r.over)}</span>` : `${r.price == null ? "" : usd(r.price)} <span class="small quiet">${r.high ? "above its limit" : r.side === "sell" ? "to sell" : "to buy"}</span>`;
+    const stock = r => r.missing ? `<span class="small quiet">No price</span>` : `<span class="${tone(r.usd)}">${cents(r.usd)}</span>${r.move == null ? "" : ` <span class="small quiet">${dir(r.move)}</span>`}${r.held ? "" : `<br><span class="small quiet">sold</span>`}`;
+    return `<section class="panel hourly"><h2>Hour by hour</h2>${h.length > 1 ? `<div class="seg" role="group" aria-label="What the graph shows"><button data-hall="0" aria-pressed="${!all}">One day</button><button data-hall="1" aria-pressed="${all}">Every hour so far</button></div>` : ""}
+${all ? "" : `<div class="days"><button class="btn link" data-hday="${back?.day || ""}" ${back ? "" : "disabled"} aria-label="The day before">‹</button><h3 aria-live="polite">${now ? "Today, " : ""}${WEEK[weekday(d.day)]}, ${nice(d.day)}</h3><button class="btn link" data-hday="${on?.day || ""}" ${on ? "" : "disabled"} aria-label="The next day">›</button></div>`}
+<dl class="reads"><div><dt>${KEY("ai")}The AI</dt><dd class="${tone(read[0])}">${cents(read[0])}</dd></div><div><dt>${KEY("fund")}Same money in the fund</dt><dd>${cents(read[1])}</dd></div></dl><div class="chart" data-chart="hours"></div>
+${all ? `<p class="small quiet">One point for every hour that the AI looked, since it started with ${usd(base, 0)}.</p>` : `<p class="small quiet">${sure}</p>
+<h3>What it did</h3><ol class="hours">${[...d.pts].reverse().map(p => `<li><div><b>${p.end ? "The close" : oclock(p.at)}</b><span>AI <b class="${tone(p.c)}">${cents(p.c)}</b></span><span>Fund ${cents(p.f)}</span></div>${did(p)}</li>`).join("")}</ol>
+${live && x.waiting.length ? `<h3>Still to trade</h3>${fold(x.waiting, wait)}` : ""}${live && x.stocks?.length ? `<h3>What each stock did today</h3>${fold(x.stocks, stock)}` : ""}`}</section>`;
   }
   /* before the first closing prices: what is ordered, and when the pen starts */
   function waiting(m, side) {
     const all = m.tickets.filter(t => t.side === "buy"), fill = all.map(t => t.fill).sort()[0], buys = all.filter(t => t.fill === fill).sort((a, b) => b.usd - a.usd);
     const rest = 1 - buys.reduce((a, t) => a + t.usd, 0) / D.limits.start;
     const lines = x => `<ul class="lines">${x.map(t => `<li><button class="idea" data-stock="${esc(t.sym)}"><span><b>${esc(t.sym)}</b> ${esc(t.name)}</span><span class="num">${usd(t.usd, 0)}</span></button></li>`).join("")}</ul>`;
-    const rough = D.today?.modes[S().mode]?.line?.length, strip = rough ? "" : `<div class="chart" data-chart="board"></div>`, title = side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[S().mode]}</h2>`;
+    const rough = D.hours[S().mode].length, strip = rough ? "" : `<div class="chart" data-chart="board"></div>`, title = side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[S().mode]}</h2>`;
     if (!fill) return `<section class="panel">${title}<p>The practice account opens with its first trades. The score starts then, at 100 for everyone.</p>${strip}</section>`;
-    return `<section class="panel">${title}<p>The AI starts with <b>${usd(D.limits.start, 0)}</b> of practice money. Its first orders buy on ${nice(fill, 1)}, at that day's average price.${D.work ? ` To choose them it scored ${D.work.scored.toLocaleString("en-US")} stocks and read ${D.work.stories.toLocaleString("en-US")} news stories.` : ""}</p><p style="margin-top:8px"><b>The official line starts on the morning of ${nice(plus(fill, 1))}.</b> The free prices of a whole day come out after midnight.${rough ? " Until then, the pencil line above shows roughly how it's going." : " While the market is open, a rough pencil line shows how it's going."}</p>${strip}</section>
+    return `<section class="panel">${title}<p>The AI starts with <b>${usd(D.limits.start, 0)}</b> of practice money. Its first orders buy on ${nice(fill, 1)}.${D.work ? ` To choose them it scored ${D.work.scored.toLocaleString("en-US")} stocks and read ${D.work.stories.toLocaleString("en-US")} news stories.` : ""}</p><p style="margin-top:8px"><b>The score starts on the morning of ${nice(plus(fill, 1))},</b> with the official closing prices.${rough ? "" : " While the market is open, a graph shows every hour how it's going."}</p>${strip}</section>
 <section class="panel"><h2>What it ordered</h2>${lines(buys.slice(0, 6))}${buys.length > 6 ? `<details><summary>See the other ${buys.length - 6}</summary>${lines(buys.slice(6))}</details>` : ""}${rest > .01 ? `<p class="small quiet" style="margin-top:8px">The other ${usd(D.limits.start * rest, 0)} goes into the S&amp;P 500 fund.</p>` : ""}</section>`;
   }
   const gap = x => Math.abs(x) < .05 ? "The AI and the fund are level." : `The AI is <b>${Math.abs(x).toFixed(1)} points ${x > 0 ? "ahead of" : "behind"}</b> the fund.`;
   function boardBody(side) {
     const m = D.modes[S().mode], k = S().mode;
-    if (!m.opened) return pencil() + waiting(m, side);
+    if (!m.opened) return hourly() + waiting(m, side);
     const b = boardData();
         const halves = Object.entries(m.halves).map(([h, x]) => [h === "rider" ? "The Rider's half" : h === "analysts" ? "The analysts' half" : null, x]).filter(x => x[0]);
     const parts = [...halves, ["A typical random picker", m.random], ["S&amp;P 500 fund", m.fund]], far = Math.max(10, ...parts.map(x => Math.abs(z(x[1]) - 100)));
     const pick = ([n, v], i) => { const g = z(v) - 100; return `<div class="half" style="--i:${i * 3}"><span>${n}</span><b>${z(v).toFixed(1)}</b><span class="small quiet">fell ${(drop(v) * 100).toFixed(0)}% at worst</span><span class="track" aria-hidden="true"><i class="${g < 0 ? "neg" : ""}" style="${g < 0 ? "right" : "left"}:50%;width:${Math.abs(g) / far * 50}%"></i></span></div>`; };
-    return `${pencil()}<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.mine ? b.days[0] : m.days_line[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
+    return `${hourly()}<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.mine ? b.days[0] : m.days_line[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
 ${earned(m)}<dl class="reads">${[["The AI", b.ai, "ai"], ...(b.me ? [["You", b.me, "me"]] : []), ["S&amp;P 500 fund", b.fund, "fund"]].map(([n, v, c]) => `<div><dt>${KEY(c)}${n}</dt><dd>${z(v) == null ? "–" : z(v).toFixed(1)}<small>fell ${(drop(v) * 100).toFixed(0)}% at worst</small></dd></div>`).join("")}</dl><p>${gap(z(b.ai) - z(b.fund))}</p>
 ${b.has ? `<div class="seg" style="margin:10px 0" role="group" aria-label="Start of the chart"><button data-since="auto" aria-pressed="${ui.since !== "ai"}">Since my first copy</button><button data-since="ai" aria-pressed="${ui.since === "ai"}">Since the AI started</button></div>` : ""}
 <div class="chart" data-chart="board"></div>
@@ -332,7 +348,8 @@ ${t ? `<h3>This ticket</h3><p>Decided ${when(t.at)} Eastern, using prices throug
 <section class="panel"><h2>Mistakes</h2>${r.losing ? `<ul class="bullets">${r.look.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${table("Why trades lost", ["Reason", "Trades"], Object.entries(r.tags).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><th scope="row">${esc(k)}</th><td>${n}</td></tr>`).join(""))}` : `<p>No losing trades have been sorted yet.</p>`}
 ${r.mistakes.length ? `<details><summary>Trades that ended behind the fund</summary><div class="scroll" tabindex="0" role="region" aria-label="Trades behind the fund">${table("Trades behind the fund", ["Stock", "It", "Fund", "Reason"], r.mistakes.map(m => `<tr><th scope="row">${esc(m.sym)}<br><span class="small quiet">${nice(m.at)}</span></th><td>${signed(m.gain)}</td><td>${signed(m.fund_gain)}</td><td>${esc(m.tag || (m.gain >= 0 ? "Made money, but less than the fund" : "Not sorted yet"))}</td></tr>`).join(""))}</div></details>` : ""}</section>
 <section class="panel"><h2>Did the skeptic help?</h2>${r.skeptic.some(x => x.graded) ? `<p class="small quiet">What the stocks it warned about did over the next 3 months, compared with the fund. Below zero means that the warning helped.</p>${table("The skeptic's rules", ["Warning", "Times", "After"], r.skeptic.map(x => `<tr><th scope="row">${esc(RULE[x.rule] || x.rule)}</th><td>${x.fired}</td><td>${x.after == null ? "Too early" : signed(x.after)}</td></tr>`).join(""))}` : `<p>It takes ${h} trading days to tell.</p>`}</section>
-<section class="panel"><h2>Its buying times</h2><p>${r.times?.n ? `It bought ${plural(r.times.n, "time")} at a moment of its own. On average that was <b>${pct(Math.abs(r.times.edge), 2)} ${r.times.edge < 0 ? "more expensive" : "cheaper"}</b> than the average price of the day.${r.times.n < 30 ? " That's too few to call it skill or luck." : ""}` : "It hasn't bought at a moment of its own yet, so there's nothing to measure."}</p></section>
+<section class="panel"><h2>The hours it trades at</h2>${["buy", "sell"].map(k => { const t = r.times[k], good = t.edge >= 0, w = k === "buy" ? ["bought", good ? "cheaper" : "more expensive"] : ["sold", good ? "more" : "less"];
+      return `<p>${t.n ? `It ${w[0]} ${plural(t.n, "time")} at a minute of its own. On average that was <b>${pct(Math.abs(t.edge), 2)} ${w[1]}</b> than the average price of the day.${t.n < 30 ? " That's too few to call it skill or luck." : ""}` : `It hasn't ${w[0]} at a minute of its own yet, so there's nothing to measure.`}</p>`; }).join("")}</section>
 <section class="panel"><h2>The economy reader</h2><p>${D.warnings.length ? `${plural(D.warnings.length, "warning")} on: ${esc(D.warnings.join(". "))}.` : "No warnings are on."}</p><p>So far its cash has ${Math.abs(r.econ) < .5 ? "made no difference" : r.econ > 0 ? `saved the practice account ${usd(r.econ, 0)}` : `cost the practice account ${usd(-r.econ, 0)}`}.</p></section>
 <section class="panel"><h2>The shadow brain</h2><p>${r.in_charge === "trained" ? "The trained price brain is in charge, and the voting analysts are the shadow." : "The voting analysts are in charge, and a trained price brain is the shadow."} ${r.challenger?.days && r.challenger.ready === false ? `It has ${r.challenger.days} of the 126 graded days it needs before it can be compared.` : r.challenger?.days ? `It has been compared on ${plural(r.challenger.days, "day")}. ${r.challenger.wins ? "It did clearly better, so it takes over at the next monthly review." : "It hasn't clearly beaten the brain in charge."}` : "It makes predictions but never trades. It needs 126 graded days before it can be compared."}</p>${Object.keys(r.research).length ? `<p class="small quiet">New ideas tried: ${Object.values(r.research).reduce((a, b) => a + b, 0)}. Passed on to shadow tests: ${r.found.length}.</p>${r.found.length ? `<ul class="bullets">${r.found.map(x => `<li>${esc(x.words)}. <span class="quiet">${esc(x.why)}. ${x.votes ? `It has ${x.votes} votes` : "No votes yet"}.</span></li>`).join("")}</ul>` : ""}` : ""}</section>
 <section class="panel"><h2>Past-data tests</h2><p class="small quiet">These use old prices, not live results. More than ${D.exams.tried_before.toLocaleString()} recipes were tried, and the best of many tries is usually luck.</p>${groups.map(g => `<details><summary>${esc(g)}</summary><ul class="lines">${D.exams.rows.filter(x => x.group === g).map(x => `<li><b>${esc(x.name)}</b><p class="small">${esc(x.result)}.</p><p class="small quiet">${esc(x.say)}.</p></li>`).join("")}</ul></details>`).join("")}</section>
@@ -374,36 +391,44 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
   }
 
   /* ---- line chart ---- */
-  function charts() { document.querySelectorAll("[data-chart]").forEach(el => { if (el.dataset.chart === "today") return dayLine(el); const b = boardData(); if (b.days.length) lines(el, b); }); }
-  /* today's pencil line: dollars since yesterday's close, one dot for each time it looked */
-  function dayLine(el) {
-    const X = D.today, pts = [[0, 0, 0], ...X.modes[S().mode].line], W = Math.max(260, el.clientWidth), H = 216, R = 76, L = 52, T = 14, B = 30, n = pts.length;
-    const all = pts.flatMap(p => [p[1], p[2]]), span = Math.max(...all) - Math.min(...all), step = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(s => span / s <= 4) || 10000;
-    let lo = Math.floor(Math.min(...all) / step) * step, hi = Math.ceil(Math.max(...all) / step) * step;
+  function charts() { document.querySelectorAll("[data-chart]").forEach(el => { if (el.dataset.chart === "hours") return hourLine(el); const b = boardData(); if (b.days.length) lines(el, b); }); }
+  /* the hourly graph. One day in dollars since the close before it, or every hour since the start. A triangle marks a sale or a buy */
+  function hourLine(el) {
+    const {h, d} = hourDay(), all = ui.hour.all && h.length > 1, days = all ? h : [d], base = D.limits.start, z0 = days[0].pts[0], pts = [{x: 0, a: all ? z0.v - z0.c - base : 0, f: all ? z0.b - z0.f - base : 0, did: []}], starts = [];
+    let from = 0;
+    for (const q of days) { starts.push([from, q.day]); for (const p of q.pts) pts.push({x: from + p.m, a: all ? p.v - base : p.c, f: all ? p.b - base : p.f, did: p.did, p, day: q.day}); from += q.length; }
+    const W = Math.max(260, el.clientWidth), H = W < 500 ? 236 : 280, R = 76, L = 56, T = 16, B = 30, n = pts.length, last = pts[n - 1];
+    const every = pts.flatMap(p => [p.a, p.f]), span = Math.max(...every) - Math.min(...every), step = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].find(s => span / s <= 4) || 50000;
+    let lo = Math.floor(Math.min(...every) / step) * step, hi = Math.ceil(Math.max(...every) / step) * step;
     if (hi - lo < 2 * step) { hi += step; if (hi - lo < 2 * step) lo -= step; }
-    const x = m => L + m / X.length * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B), bucks = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}$${Math.abs(Math.round(v)).toLocaleString("en-US")}`;
-    const time = m => m ? clockText(`${Math.floor((570 + m) / 60)}:${String((570 + m) % 60).padStart(2, "0")}`) : "The open", path = k => pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[k]).toFixed(1)}`).join("");
-    let grid = "";
+    const x = m => L + m / from * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B), bucks = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-US")}`;
+    const time = m => clockText(`${Math.floor((570 + m) / 60)}:${String((570 + m) % 60).padStart(2, "0")}`), path = k => pts.map((p, i) => `${i ? "L" : "M"}${x(p.x).toFixed(1)} ${y(p[k]).toFixed(1)}`).join("");
+    const name = p => p.p ? `${all ? `${nice(p.day)}, ` : ""}${p.p.end ? "the close" : oclock(p.p.at)}` : all ? "The start" : "The close before";
+    let grid = "", seen = -99;
     for (let v = lo; v <= hi + 1e-9; v += step) grid += `<line class="major" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"${v === 0 ? ' style="stroke:var(--quiet)"' : ""}/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${bucks(v)}</text>`;
-    for (let m = 30; m <= X.length; m += 60) grid += `<line class="minor" x1="${x(m)}" x2="${x(m)}" y1="${T}" y2="${H - B}"/>${(m - 30) % 120 ? "" : `<text x="${x(m)}" y="${H - 9}" text-anchor="middle">${time(m)}</text>`}`;
-    const last = pts[n - 1], ends = [["AI", 1], ["S&P 500", 2]].map(([a, k]) => ({a, v: last[k], y: y(last[k])})).sort((a, b) => a.y - b.y);
+    if (all) for (const [m, q] of starts) { const far = x(m) - seen > 62 && x(m) < W - R - 24; if (far || starts.length < 40) grid += `<line class="minor" x1="${x(m)}" x2="${x(m)}" y1="${T}" y2="${H - B}"/>`; if (far) { grid += `<text x="${x(m)}" y="${H - 9}">${nice(q)}</text>`; seen = x(m); } }
+    else for (let m = 30; m <= from; m += 60) grid += `<line class="minor" x1="${x(m)}" x2="${x(m)}" y1="${T}" y2="${H - B}"/>${(m - 30) % 120 ? "" : `<text x="${x(m)}" y="${H - 9}" text-anchor="middle">${time(m)}</text>`}`;
+    const ends = [["AI", "a"], ["S&P 500", "f"]].map(([t, k]) => ({t, v: last[k], y: y(last[k])})).sort((a, b) => a.y - b.y);
     ends[1].y = Math.max(ends[1].y, ends[0].y + 17);
     const over = ends[1].y - (H - B); if (over > 0) ends.forEach(e => e.y -= over);
-    el.innerHTML = `<p class="read quiet" aria-live="off"></p><svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="Today, roughly, in dollars. ${ends.map(e => `${esc(e.a)} ${bucks(e.v)}`).join(", ")}. The left and right arrow keys read one look at a time.">${grid}
-<g class="sofar"><path class="ln fund" d="${path(2)}"/><path class="halo" d="${path(1)}"/><path class="ln ai" d="${path(1)}"/>${pts.slice(1).map((p, i) => `<circle class="nib" r="${i === n - 2 ? 5 : 3.5}" cx="${x(p[0])}" cy="${y(p[1])}"/>`).join("")}</g>${ends.map(e => `<text class="end" x="${x(last[0]) + 9}" y="${e.y + 5}">${esc(e.a)}</text>`).join("")}<g class="cross" hidden><line y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1"/></g></svg>`;
+    const mark = p => { const X = x(p.x), Y = y(p.a), s = p.did.some(t => t.side === "sell"), b = p.did.some(t => t.side === "buy"); return `${b ? `<path class="tri" d="M${X - 6} ${Y - 9}h12l-6 -10z"/>` : ""}${s ? `<path class="tri" d="M${X - 6} ${Y + 9}h12l-6 10z"/>` : ""}`; };
+    const some = k => pts.some(p => p.did.some(t => t.side === k)), key = [some("buy") && `<svg width="14" height="12" aria-hidden="true"><path class="tri" d="M1 11h12l-6 -10z"/></svg> bought`, some("sell") && `<svg width="14" height="12" aria-hidden="true"><path class="tri" d="M1 1h12l-6 10z"/></svg> sold`].filter(Boolean).join("&ensp;");
+    el.innerHTML = `<p class="read quiet" aria-live="off"></p><svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="${all ? "Every hour so far" : nice(d.day)}, in dollars. ${ends.map(e => `${esc(e.t)} ${cents(e.v)}`).join(", ")}. The left and right arrow keys read one hour at a time.">${grid}
+<g class="sofar"><path class="ln fund" d="${path("f")}"/><path class="halo" d="${path("a")}"/><path class="ln ai" d="${path("a")}"/>${pts.slice(1).map((p, i) => i === n - 2 || n < 40 ? `<circle class="nib" r="${i === n - 2 ? 5 : 3.5}" cx="${x(p.x)}" cy="${y(p.a)}"/>` : "").join("")}${pts.map(mark).join("")}</g>${ends.map(e => `<text class="end" x="${x(last.x) + 9}" y="${e.y + 5}">${esc(e.t)}</text>`).join("")}<g class="cross" hidden><line y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1"/></g></svg>${key ? `<p class="small quiet key">${key}</p>` : ""}`;
     const svg = el.querySelector("svg"), read = el.querySelector(".read"), cross = el.querySelector(".cross");
     let i = n - 1;
-    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); const p = pts[i]; read.innerHTML = on ? `<span>${time(p[0])}</span><span>AI <b style="color:var(--text)">${bucks(p[1])}</b></span><span>S&amp;P 500 <b style="color:var(--text)">${bucks(p[2])}</b></span>` : `<span>Dollars since ${X.modes[S().mode].opened ? "yesterday's close" : "the start"}.</span>`;
-      cross.toggleAttribute("hidden", !on); cross.firstChild.setAttribute("x1", x(p[0])); cross.firstChild.setAttribute("x2", x(p[0])); };
+    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); const p = pts[i], b = p.did.filter(t => t.side === "buy").length, s = p.did.length - b;
+      read.innerHTML = on ? `<span>${name(p)}</span><span>AI <b style="color:var(--text)">${cents(p.a)}</b></span><span>S&amp;P 500 <b style="color:var(--text)">${cents(p.f)}</b></span>${s ? `<span>sold ${s}</span>` : ""}${b ? `<span>bought ${b}</span>` : ""}` : `<span>Slide along the line to read any hour.</span>`;
+      cross.toggleAttribute("hidden", !on); cross.firstChild.setAttribute("x1", x(p.x)); cross.firstChild.setAttribute("x2", x(p.x)); };
     show(n - 1, false);
-    svg.addEventListener("pointermove", e => { const q = svg.getBoundingClientRect(), at = (e.clientX - q.left) * W / q.width; show(pts.reduce((a, p, k) => Math.abs(x(p[0]) - at) < Math.abs(x(pts[a][0]) - at) ? k : a, 0)); });
+    svg.addEventListener("pointermove", e => { const q = svg.getBoundingClientRect(), at = (e.clientX - q.left) * W / q.width; show(pts.reduce((a, p, k) => Math.abs(x(p.x) - at) < Math.abs(x(pts[a].x) - at) ? k : a, 0)); });
     svg.addEventListener("pointerleave", () => show(n - 1, false));
     svg.addEventListener("keydown", e => { const go = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (go) { e.preventDefault(); show(i + go); read.setAttribute("aria-live", "polite"); } });
     svg.addEventListener("blur", () => show(n - 1, false));
   }
   function lines(el, b) {
     const W = Math.max(260, el.clientWidth), H = W < 500 ? 266 : 330, R = 76, L = 44, T = 22, B = 42, r = b.rough, solid = b.days.length, n = solid + !!r, add = (v, q) => r ? [...v, q] : v;
-    const name = i => i === solid ? `${nice(r.day)}, roughly` : point(b.days[i]);                /* the last stretch, in dots, is today's rough look */
+    const name = i => i === solid ? `${nice(r.day)}${r.open ? ", so far" : ""}` : point(b.days[i]);                /* the last stretch is the newest hour, in dots while that day is still going on */
     const series = [["AI", add(b.ai, r?.ai), "ai"], ...(b.me ? [["You", add(b.me, null), "me"]] : []), ["S&P 500", add(b.fund, r?.fund), "fund"]], all = series.flatMap(s => s[1]).filter(x => x != null);
     let lo = Math.min(...all, 98), hi = Math.max(...all, 102);
     const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => (hi - lo) / s <= 5) || 1000;
@@ -419,7 +444,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     for (let q = 10; q < W; q += 20) grid += `<circle class="hole" cx="${q}" cy="6" r="3.5"/><circle class="hole" cx="${q}" cy="${H - 6}" r="3.5"/>`;
     b.days.forEach((d, i) => { if (d === "start") return; const m = d.slice(0, 7); if (m !== seen) { if (seen && x(i) - lastX > 64 && x(i) < W - R - 20) { months += `<text x="${x(i)}" y="${H - 23}">${MONTHS[+m.slice(5) - 1]}${m.endsWith("-01") ? " " + m.slice(0, 4) : ""}</text>`; lastX = x(i); } seen = m; } });
     el.innerHTML = `<p class="read quiet" aria-live="off"></p><svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="Scores from ${point(b.days[0])} to ${name(n - 1)}. ${ends.map(e => `${esc(e.name)} ${e.v?.toFixed(1)}`).join(", ")}. The left and right arrow keys read one day at a time.">${grid}${months}
-<defs><clipPath id="sofar"><rect x="0" y="0" width="${W - R + 5}" height="${H}"/></clipPath></defs><g clip-path="url(#sofar)">${[...series].reverse().map(([, v, c]) => `${c === "ai" ? `<path class="halo" d="${path(v)}"/>` : ""}<path class="ln ${c}" d="${path(v.slice(0, solid))}"/>${r && v[solid] != null ? `<path class="ln ${c} rough" d="${path(v.map((q, i) => i < solid - 1 ? null : q))}"/>` : ""}`).join("")}</g><circle class="nib" r="5" cx="0" cy="0" transform="translate(${x(n - 1)} ${y(series[0][1][n - 1])})"/>${ends.map(e => `<text class="end" x="${W - R + 7}" y="${e.y + 5}">${esc(e.name)}</text>`).join("")}<g class="cross" hidden><line y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1"/></g></svg>`;
+<defs><clipPath id="sofar"><rect x="0" y="0" width="${W - R + 5}" height="${H}"/></clipPath></defs><g clip-path="url(#sofar)">${[...series].reverse().map(([, v, c]) => `${c === "ai" ? `<path class="halo" d="${path(v)}"/>` : ""}<path class="ln ${c}" d="${path(v.slice(0, solid))}"/>${r && v[solid] != null ? `<path class="ln ${c} ${r.open ? "rough" : ""}" d="${path(v.map((q, i) => i < solid - 1 ? null : q))}"/>` : ""}`).join("")}</g><circle class="nib" r="5" cx="0" cy="0" transform="translate(${x(n - 1)} ${y(series[0][1][n - 1])})"/>${ends.map(e => `<text class="end" x="${W - R + 7}" y="${e.y + 5}">${esc(e.name)}</text>`).join("")}<g class="cross" hidden><line y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1"/></g></svg>`;
     if (/\bgo\b/.test(app.className) && n > 2) {             /* the pen draws the line once, when the strip comes onto the desk */
       const k = Math.min(90, n), pts = Array.from({length: k}, (_, q) => Math.round(q * (n - 1) / (k - 1))), o = {duration: 1300, delay: 160, easing: "cubic-bezier(.35,.1,.3,1)", fill: "backwards"};
       move(el.querySelector("#sofar rect"), [{transform: `translateX(${L - W + R - 5}px)`}, {transform: "none"}], o);
@@ -427,7 +452,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     }
     const svg = el.querySelector("svg"), read = el.querySelector(".read"), cross = el.querySelector(".cross");
     let i = n - 1;
-    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); read.innerHTML = !on ? n < 2 ? "" : `<span>Slide along the strip to read any day.${r ? " The dotted end is today, roughly." : ""}</span>` : `<span>${name(i)}</span>${series.map(([a, v]) => v[i] == null ? "" : `<span>${esc(a)} <b style="color:var(--text)">${v[i].toFixed(1)}</b></span>`).join("")}`;
+    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); read.innerHTML = !on ? n < 2 ? "" : `<span>Slide along the strip to read any day.${r?.open ? " The dotted end is today so far." : ""}</span>` : `<span>${name(i)}</span>${series.map(([a, v]) => v[i] == null ? "" : `<span>${esc(a)} <b style="color:var(--text)">${v[i].toFixed(1)}</b></span>`).join("")}`;
       cross.toggleAttribute("hidden", !on); cross.firstChild.setAttribute("x1", x(i)); cross.firstChild.setAttribute("x2", x(i)); };
     show(n - 1, false);
     svg.addEventListener("pointermove", e => { const q = svg.getBoundingClientRect(); show(Math.round(((e.clientX - q.left) * W / q.width - L) / (W - L - R) * (n - 1))); });
@@ -441,7 +466,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
   const focus = sel => { const e = document.querySelector(sel); if (e) e.focus({preventScroll: true}); };
   function change(then) { save(); draw(); if (then) focus(then); }
   function setMode(m) { if (S().mode !== m) ui.go = "go go-deal"; S().mode = m; ui.ask = null; ui.more = 12; }
-  const TAKE = "[data-go],[data-mode],[data-pick],[data-copy],[data-skip],[data-undo],[data-facts],[data-stock],[data-pin],[data-round],[data-odds],[data-since],[data-set],[data-hush],[data-act]";
+  const TAKE = "[data-go],[data-mode],[data-pick],[data-copy],[data-skip],[data-undo],[data-facts],[data-stock],[data-pin],[data-round],[data-odds],[data-since],[data-hall],[data-hday],[data-set],[data-hush],[data-act]";
   document.addEventListener("click", e => {
     const b = e.target.closest(TAKE);
     if (!b) return;
@@ -458,6 +483,8 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     else if (d.pin) { const p = S().pins, k = p.indexOf(d.pin); k < 0 ? p.push(d.pin) : p.splice(k, 1); save(); b.textContent = k < 0 ? "Unpin it" : "Pin it"; ui.repaint = true; }
     else if (d.round != null) { desk.startRound(+d.round); ui.go = "go go-deal"; change("h1"); }
     else if (d.odds) { ui.odds = d.odds; const open = b.closest("details"); draw(); if (open) document.querySelectorAll("details").forEach(x => { if (x.querySelector("[data-odds]")) x.open = true; }); focus(`[data-odds="${d.odds}"]`); }
+    else if (d.hall) { ui.hour.all = d.hall === "1"; draw(); focus(`[data-hall="${d.hall}"]`); }
+    else if (d.hday) { const way = d.hday < hourDay().d.day ? "The day before" : "The next day"; ui.hour.day = d.hday; draw(); focus(`[aria-label="${way}"]:not([disabled])`); }
     else if (d.since) { ui.since = d.since; draw(); focus(`[data-since=${d.since}]`); }
     else if (d.set) { const [k, v] = d.set.split("|"); if (k === "mode") setMode(v); else if (k === "round") { const r = desk.round(); r.months = +v; r.end = +v ? months(r.start, +v) : null; } else S()[k] = v; change(`[data-set="${d.set}"]`); }
     else if (d.hush) { S().hush[d.hush] = desk.eastern().day; change("h1"); }

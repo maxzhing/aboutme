@@ -98,6 +98,8 @@ class Gather:
             since = self.store.get("actions_until") or str(cal.add_days(until, -self.cfg["sources"]["first_load_days"]))
             n += save(self.store, s.actions(cal.add_days(since, -3), until))
             self.store.set("actions_until", str(until))
+            # splits and dividends of the next trading day. They were announced long ago, and the visits need them to know what the account is worth
+            self.store.set("ahead", [[str(r.about_date), r.key, r.value["kind"], r.value["value"]] for r in s.actions(self.now.date(), cal.fill_day(self.now))])
             return n
         got = self.safe("massive", massive)
 

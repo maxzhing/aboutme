@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 25600,
+ "tried_before": 25745,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -197,6 +197,20 @@
    "result": "Every 15 minutes: 0.02% cheaper in the second year. Once an hour: 0.02% too",
    "verdict": "mixed",
    "say": "Watching more closely than once an hour gained nothing"
+  },
+  {
+   "group": "Does the time of day matter?",
+   "name": "The best of 121 ways to pick the time to sell",
+   "result": "Always at 3:15 PM: 0.01% better than the day's average in the first year, 0.03% worse in the second",
+   "verdict": "bad",
+   "say": "No hour is better for selling, so it sells in the same minute as it buys"
+  },
+  {
+   "group": "Does the time of day matter?",
+   "name": "Selling after a big fall or jump during the day",
+   "result": "The best of 24 ways: 0.15% a day worse than keeping the stock in the first year, 0.30% worse in the second",
+   "verdict": "bad",
+   "say": "It would have cost money, so only the emergency rule may sell on its own"
   }
  ],
  "worst_drop": {

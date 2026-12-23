@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import numpy as np
 
-from . import VERSION, analysts, cal, config, learn, load, themes
+from . import VERSION, analysts, cal, config, daytime, learn, load, themes
 from .sources import EVERY
 
 KEEP = 500                         # trading days of tickets and prices to carry
@@ -34,7 +34,7 @@ def build(store, cfg, now, demo=False):
         modes={k: mode(s, cfg, k, accs.get(k), marks[k], tick[k]) for k in ("long", "short")},
         prices=prices(s, syms, since), normal={h: [brain["normal_odds"][h]["buy"], brain["normal_odds"][h]["hold"], brain["normal_odds"][h]["sell"]] for h in ("21", "63", "252")},
         odds={k: brain["odds_by_time"][k] for k in ("short", "long")}, exams=exams(), names=analysts.NAMES,
-        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), events=(s.get("events") or [])[-25:][::-1])
+        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), hours=hours(marks), events=(s.get("events") or [])[-25:][::-1])
 
 
 def exams():
@@ -61,7 +61,7 @@ def tickets(orders, cfg):
         lead = max((x for x in g if x["side"] == side), key=lambda x: x["weight"])
         part = 1.0 if not total or -net >= total - 1e-4 else round(-net / total, 4)
         done = [x for x in g if x["side"] == side]
-        t = dict(id=f"{o['mode']}|{o['data_day']}|{sym}", mode=o["mode"], sym=sym, name=o["name"], side=side, who=sorted({x["half"] for x in done}), w=round(abs(net), 6),
+        t = dict(id=f"{o['mode']}|{o['data_day']}|{sym}{'|live' if o.get('live') else ''}", mode=o["mode"], sym=sym, name=o["name"], side=side, who=sorted({x["half"] for x in done}), w=round(abs(net), 6),
                  usd=round(abs(net) * o["account"], 2), account=o["account"], ref=o["ref"], day=o["data_day"], at=at, fill=o["fill_day"], reason=lead.get("reason"),
                  why=[y for x in done for y in x["why"]][:4], worry=list(dict.fromkeys(y for x in done for y in x["worry"]))[:3], odds=lead.get("odds"), facts=lead.get("facts", []),
                  ai=outcome(done))
@@ -80,6 +80,9 @@ def outcome(done):
     """What happened to the practice order itself."""
     st = [x["status"] for x in done]
     now = next((x["timed"] for x in done if x.get("timed") and x["status"] in ("open", "filled")), None)
+    left = next((x for x in done if x.get("lapsed") and x["status"] == "open"), None)
+    if left and not now:
+        return dict(status=left["lapsed"], price=left.get("saw"))
     if "open" in st:
         return dict(status="open", **(dict(price=now["price"], at=now["at"]) if now else {}))
     f = next((x for x in done if x["status"] == "filled"), None)
@@ -190,15 +193,30 @@ def report(s, cfg, t, marks):
 
 
 def times(s):
-    """How good the moments were that it chose to buy at, against the day's average price. Only real practice buys count."""
-    x = [e for (e,) in s.rows("SELECT json_extract(body, '$.edge') FROM orders WHERE side='buy' AND status='filled'") if e is not None]
-    return dict(n=len(x), edge=round(sum(x) / len(x), 6) if x else None)
+    """How good the moments were that it traded at, against the day's average price. Only real practice trades count."""
+    out = {}
+    for side in ("buy", "sell"):
+        x = [e for (e,) in s.rows("SELECT json_extract(body, '$.edge') FROM orders WHERE side=? AND status='filled'", (side,)) if e is not None]
+        out[side] = dict(n=len(x), edge=round(sum(x) / len(x), 6) if x else None)
+    return out
 
 
 def today(s, status):
-    """The newest look at the open market, until the morning run knows better."""
+    """What the newest visit to the market saw, until the morning run knows better."""
     x = s.get("today")
     return x if x and x["day"] > (status.get("data_day") or "") else None
+
+
+def hours(marks):
+    """The hourly graph of both accounts. `real` is what the closing prices of the next morning said the same accounts were worth."""
+    out = {k: [] for k in marks}
+    for d in daytime.hours()[-KEEP:]:
+        for k in out:
+            pts = [dict(m=p["m"], end=p["closed"], **p[k]) for p in d["points"] if k in p]
+            if pts:
+                r = next((r for r in reversed(marks[k]) if r["day"] == d["day"]), None)
+                out[k].append(dict(day=d["day"], length=d["length"], rough=bool(d.get("rough")), pts=pts, real=[round(r["value"], 2), round(r["bench"], 2)] if r else None))
+    return out
 
 
 def work(s):

@@ -31,12 +31,11 @@ class Finnhub(Source):
                 yield dict(id=f"fh-{r['id']}-{sym}", sym=sym, public_at=_utc(r["datetime"]), source=r.get("source") or "Finnhub", title=r["headline"], body=r.get("summary") or "")
 
     def quote(self, sym):
-        """The price right now, its change since yesterday's close, and `mid`, a rough guess of today's average price. None if there is no price."""
+        """The last trade, the minute it happened, and the close `before` it. None if there is no price."""
         x = self.get(f"{self.api}/quote", {"symbol": sym})
         if not x.get("c") or not x.get("pc") or not x.get("t"):
             return None
-        o, h, l = (x.get(k) or x["c"] for k in "ohl")
-        return dict(price=x["c"], mid=round((o + h + l + x["c"]) / 4, 4), move=round(x["c"] / x["pc"] - 1, 6), at=datetime.fromtimestamp(x["t"], timezone.utc).astimezone(cal.ET))
+        return dict(price=x["c"], before=x["pc"], at=datetime.fromtimestamp(x["t"], timezone.utc).astimezone(cal.ET))
 
     def fetch(self, since, until=None):
         """The earnings calendar, past and next 30 days."""

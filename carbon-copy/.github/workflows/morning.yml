@@ -65,8 +65,8 @@ jobs:
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           CARBON_PASSPHRASE: ${{ secrets.CARBON_PASSPHRASE }}
         run: uv run --no-dev carbon $DO
-      - name: Save its memory                  # a visit to the market is only saved if it bought something
-        if: always() && (env.DO != 'day' && env.DO != 'times' || steps.work.outputs.bought == 'yes') && steps.memory.outcome == 'success'
+      - name: Save its memory                  # a visit to the market is only saved if it traded something
+        if: always() && (env.DO != 'day' && env.DO != 'times' || steps.work.outputs.traded == 'yes') && steps.memory.outcome == 'success'
         run: uv run --no-dev carbon cloud save
       - name: Put the locked page online
         if: always() && steps.memory.outcome == 'success' && steps.work.outcome != 'skipped'

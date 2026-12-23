@@ -44,8 +44,8 @@ The first run takes up to 2 hours, because the free price plan allows 5 calls a 
 
 | Type | What it does |
 |---|---|
-| `carbon day` | Visits the open market: buys what is due today, and shows roughly how today is going |
-| `carbon times` | Tests on 2 years of prices whether the time of day matters |
+| `carbon day` | Visits the open market: sells and buys what is due today, checks for an emergency, and adds a point to the hourly graph |
+| `carbon times` / `carbon sells` | Tests on 2 years of prices whether the hour of buying / selling matters |
 | `carbon status` | Shows whether it's healthy and what's missing |
 | `carbon pause` / `carbon resume` | Stops everything / starts again |
 | `carbon resume rider`, `carbon resume short` | Takes off a brake, after you've read why it went on |

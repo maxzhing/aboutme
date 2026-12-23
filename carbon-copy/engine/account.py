@@ -1,7 +1,7 @@
 """The practice accounts. Two accounts that never share money: long (the Rider's half and the analysts' half) and short.
 
-Money sits in stocks, in the S&P 500 fund, or in cash. Orders are written down first and filled at the next trading day's
-average price, plus or minus the cost of trading. Everything here is plain arithmetic on a dictionary that is saved as JSON."""
+Money sits in stocks, in the S&P 500 fund, or in cash. Orders are written down first and done on the next trading day at the price of one
+minute (daytime.py picks it), or at that day's average price if no visit to the market worked. The cost of trading comes on top. Everything here is plain arithmetic on a dictionary that is saved as JSON."""
 import hashlib
 
 import numpy as np
@@ -90,39 +90,26 @@ def corporate(acc, orders, actions, px):
     return notes
 
 
+def far_behind(p, price, spy, cfg):
+    """The emergency rule: has this stock lost far more than the fund since it was bought?"""
+    return (price / p["paid"]) / (spy / p["spy"]) < 1 - cfg["emergency"]["behind_market"]
+
+
 def fill(acc, orders, plan, avg, last, cfg, day):
-    """Fill what can be filled today. avg: today's average prices. last: the closes the orders were decided on.
+    """Do the day's trades. avg: today's average prices. last: the closes the orders were decided on.
+    An order (or the plan) that carries `timed` was done at a minute of its own, at the prices of that minute. The rest gets the day's average.
     Returns a list of (order, status, price, dollars). Orders that can't trade stay open for a sell and lapse for a buy."""
-    a = cfg["account"]
-    cost, fcost, spy = a["cost_per_side"], a["fund_cost"], avg["SPY"]
-    out = []
-    price = {s: (avg[s] if avg.get(s) else last[s]) for h in acc["halves"].values() for s in h["pos"]}
-    base = value(acc, {s: last[s] for s in price}, last["SPY"]) if acc["opened"] else acc["start"]
+    fcost, now, out = cfg["account"]["fund_cost"], plan.get("timed"), []
+    base = value(acc, {s: last[s] for h in acc["halves"].values() for s in h["pos"]}, last["SPY"]) if acc["opened"] else acc["start"]
+    spy = now["spy"] if now else avg["SPY"]
     first = acc["opened"] is None
     if first:
         acc["opened"], acc["bench"] = str(day), acc["start"] * (1 - fcost) / spy
-    for o in [o for o in orders if o["side"] == "sell"]:
-        h = acc["halves"][o["half"]]
-        p = h["pos"].get(o["sym"])
-        if p is None:
-            out.append((o, "nothing to sell", None, 0.0))
-            continue
-        if not avg.get(o["sym"]):
-            out.append((o, "open", None, 0.0))                    # it didn't trade today, so the sell waits
-            continue
-        n = p["n"] * o["part"]
-        usd = n * avg[o["sym"]] * (1 - cost)
-        if o.get("reason") in ("emergency", "brake"):            # this money goes into the fund at once, and doesn't wait for Saturday
-            h["fund"] += usd * (1 - fcost) / spy
-        else:
-            h["cash"] += usd
-        p["n"] -= n
-        if o["part"] >= 1 - 1e-9:
-            del h["pos"][o["sym"]]
-        o["gain"] = avg[o["sym"]] * (1 - cost) / p["paid"] - 1
-        o["fund_gain"] = spy / p["spy"] - 1
-        out.append((o, "filled", avg[o["sym"]], usd))
+    when = lambda o: o["timed"]["at"] if o.get("timed") else "~"                 # an order without a minute comes last
+    main = [o for o in orders if not now or when(o) <= now["at"]]
+    _sell(acc, main, avg, cfg, day, out)
     if plan.get("share") is not None and len(acc["halves"]) == 2:         # put the two halves back to their agreed parts
+        price = {**last, **now["px"]} if now else {s: avg.get(s) or last[s] for h in acc["halves"].values() for s in h["pos"]}
         r, an = acc["halves"]["rider"], acc["halves"]["analysts"]
         want = plan["share"] * value(acc, price, spy) - half_value(r, price, spy)
         give, take = (an, r) if want > 0 else (r, an)
@@ -135,10 +122,64 @@ def fill(acc, orders, plan, avg, last, cfg, day):
         sign = 1 if want > 0 else -1
         r["last"] += sign * move
         an["last"] -= sign * move
+    _buy(acc, main, avg, cfg, day, base, out)
+    if plan or first:                                                      # what isn't picked goes to the fund, less the economy reader's cash
+        for k, h in acc["halves"].items():
+            keep = h["keep"] = plan.get("cash", {}).get(k, 0.0) * base
+            move = h["cash"] - keep
+            if move > 0:
+                h["fund"] += move * (1 - fcost) / spy
+                h["cash"] -= move
+            elif move < 0:
+                usd = min(-move, h["fund"] * spy)
+                h["fund"] -= usd / spy
+                h["cash"] += usd * (1 - fcost)
+    done = {id(o) for o in main}
+    for o in sorted((o for o in orders if id(o) not in done), key=lambda o: (when(o), o["side"] == "buy")):        # later in the day, straight out of or into the fund
+        _sell(acc, [o], avg, cfg, day, out, fund=True)
+        _buy(acc, [o], avg, cfg, day, base, out)
+    return out
+
+
+def _price(o, avg):
+    x = o.get("timed")
+    return (x["price"], x["spy"]) if x else (avg.get(o["sym"]), avg["SPY"])
+
+
+def _sell(acc, orders, avg, cfg, day, out, fund=False):
+    a = cfg["account"]
+    for o in [o for o in orders if o["side"] == "sell"]:
+        h = acc["halves"][o["half"]]
+        p = h["pos"].get(o["sym"])
+        if p is None:
+            out.append((o, "nothing to sell", None, 0.0))
+            continue
+        price, spy = _price(o, avg)
+        if not price or not o.get("timed") and o.get("waits") == str(day):
+            out.append((o, "open", None, 0.0))                    # it didn't trade today, so the sell waits
+            continue
+        n = p["n"] * o["part"]
+        usd = n * price * (1 - a["cost_per_side"])
+        if fund or o.get("reason") in ("emergency", "brake"):    # this money goes into the fund at once, and doesn't wait for Saturday
+            h["fund"] += usd * (1 - a["fund_cost"]) / spy
+        else:
+            h["cash"] += usd
+        p["n"] -= n
+        if o["part"] >= 1 - 1e-9:
+            del h["pos"][o["sym"]]
+        o["gain"] = price * (1 - a["cost_per_side"]) / p["paid"] - 1
+        o["fund_gain"] = spy / p["spy"] - 1
+        out.append((o, "filled", price, usd))
+
+
+def _buy(acc, orders, avg, cfg, day, base, out):
+    cost, fcost = cfg["account"]["cost_per_side"], cfg["account"]["fund_cost"]
     for o in [o for o in orders if o["side"] == "buy"]:
         h = acc["halves"][o["half"]]
-        now = o.get("timed")                                       # bought at a moment of its own, and the fund was sold for it at that same moment
-        p, at = (now["price"], now["spy"]) if now else (avg.get(o["sym"]), spy)
+        p, at = _price(o, avg)                                     # the fund is sold for it at the same moment
+        if o.get("lapsed"):
+            out.append((o, o["lapsed"], o.get("saw"), 0.0))
+            continue
         if not p:
             out.append((o, "not filled", None, 0.0))
             continue
@@ -163,18 +204,6 @@ def fill(acc, orders, plan, avg, last, cfg, day):
         else:
             h["pos"][o["sym"]] = dict(n=n, paid=usd / n, spy=at, since=str(day), order=o["id"], why=o.get("why", []))
         out.append((o, "filled", p, usd))
-    if plan or first:                                                      # what isn't picked goes to the fund, less the economy reader's cash
-        for k, h in acc["halves"].items():
-            keep = h["keep"] = plan.get("cash", {}).get(k, 0.0) * base
-            move = h["cash"] - keep
-            if move > 0:
-                h["fund"] += move * (1 - fcost) / spy
-                h["cash"] -= move
-            elif move < 0:
-                usd = min(-move, h["fund"] * spy)
-                h["fund"] -= usd / spy
-                h["cash"] += usd * (1 - fcost)
-    return out
 
 
 def _twins(sym, day, pool, mode):

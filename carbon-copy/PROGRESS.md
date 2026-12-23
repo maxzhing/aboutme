@@ -91,6 +91,19 @@ The plan and the pass rule were committed before the first result (`engine/lab_t
 - **Looking more often than once an hour gained nothing.** So there's one visit an hour, and an order is bought at the first visit from 10:45 AM on, unless the price is above its limit.
 - This score leans a little to the good side: any random moment gets about +0.01% to +0.02%. The live score on the Report screen is measured the other way round, without that lean.
 
+## At what hour should it sell? (past-data test, December 23, 2026)
+
+The plan and the pass rule were committed before the first result (`engine/lab_sells.py`). The same 38 stocks and 500 days, 145 more recipes.
+
+| Question | Best recipe on the first year | First year | Second year |
+|---|---|---|---|
+| A sale that is ordered: which hour? 121 recipes | Always at 3:15 PM | +0.005% (t 0.4) | −0.033% (t −2.6) |
+| Sell by itself after a big move? 24 recipes | After a fall of 3 usual daily moves, out for 5 days | −0.146% a day (t −0.4) | −0.302% a day (t −1.1) |
+
+- **Nothing passed.** Selling after a big fall or jump was worse than keeping the stock in the first year, with every one of the recipes that sold often enough to judge.
+- So sales happen in the same minute as buys, the first visit from 10:45 AM on. That way the money moves over in one go.
+- The one sale that a visit decides by itself is the emergency rule from before (25% behind the market since the buy). It wasn't tested again: it is the same rule, checked every hour in place of once a night.
+
 ## Sources, tried on December 23, 2026
 
 | Source | State | What that means |

@@ -16,10 +16,10 @@ gone_days         = 5         # a stock without a price for this many trading da
 skip_move_cap     = 0.04      # a buy is skipped if the price ran up more than its usual daily move, never more than 4%
 
 [daytime]                     # while the market is open, New York time
-starts            = "2026-12-24"   # orders due before this day were placed under the older rule, the day's average price
 first_look        = "09:45"   # prices jump around too much before this
-last_look         = "20:00"   # one look after the close shows how the whole day went
-buy_from          = "10:45"   # orders due today are bought at the first visit from here on
+last_look         = "20:00"   # one look after the close ends the day's line
+trade_from        = "10:45"   # what is due today is sold and bought at the first visit from here on. Emergency sales don't wait for it
+last_try          = 60        # minutes before the close. What a visit from here on can't buy isn't bought, and what it can't sell waits for the next day
 oldest_price      = 20        # minutes. An older price is no price
 off_range         = 0.005     # a price paid must fit the day's real lowest and highest price this well, or the day's average is used
 
