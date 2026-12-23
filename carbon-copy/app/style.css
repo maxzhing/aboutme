@@ -173,6 +173,7 @@ details[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
 .nib{fill:var(--text);stroke:var(--sheet);stroke-width:2}
 .read{min-height:24px;font-size:14px;display:flex;flex-wrap:wrap;gap:0 14px;padding:0 18px}
 .ln{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.ln.rough{stroke-dasharray:1 5}
 .ai{stroke:var(--text)}.fund{stroke:var(--quiet);stroke-dasharray:7 6}.me{stroke:var(--mine);stroke-width:2.8;stroke-dasharray:.1 5}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:16px}
 .facts dt{font-size:14px;color:var(--quiet);line-height:1.3}

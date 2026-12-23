@@ -3,10 +3,12 @@
    One word after the file name runs only the states with that word in their name. */
 import {createRequire} from "module";
 import {execFileSync, spawnSync} from "child_process";
+import crypto from "crypto";
 import fs from "fs";
 import http from "http";
 import os from "os";
 import path from "path";
+import zlib from "zlib";
 const HERE = path.dirname(path.dirname(new URL(import.meta.url).pathname)), need = createRequire(import.meta.url);
 let chromium;
 try { ({chromium} = need("playwright")); } catch { ({chromium} = need(path.join(execFileSync("npm", ["root", "-g"]).toString().trim(), "playwright"))); }
@@ -71,7 +73,7 @@ async function open(name, url, {w = 390, h = 844, dark = false, now = NOW, seed,
   p.setDefaultTimeout(8000);
   p.on("pageerror", e => fail(name, "error " + e.message));
   p.on("console", m => m.type() === "error" && !m.text().includes("ERR_INTERNET_DISCONNECTED") && fail(name, "console " + m.text()));
-  p.on("request", q => /^(file|data|blob):/.test(q.url()) || q.url().startsWith(WEB) || fail(name, "outside request " + q.url()));
+  p.on("request", q => /^(file|data|blob):/.test(q.url()) || /^http:\/\/127\.0\.0\.1:/.test(q.url()) || fail(name, "outside request " + q.url()));
   await p.clock.setFixedTime(new Date(now));
   await p.goto(url);
   await p.waitForSelector("body[data-ready]");
@@ -94,8 +96,9 @@ const noon = opened => D => {
   const h = BASE.modes.long.holdings, day = plus(BASE.status.data_day, 3).slice(0, 10), stock = (x, i) => ({sym: x.sym, name: x.name, move: i === 3 ? null : (3 - i) / 100});
   const buy = (x, i) => ({...stock(x, i), got: i < 2 && opened ? {at: day + "T10:46", price: x.last} : null, since: i < 2 && opened ? .004 - i / 100 : null, high: i === 2});
   if (!opened) before(D);
-  D.today = {day, at: day + "T12:41", spy: .0031, modes: Object.fromEntries(["long", "short"].map(k => [k, {opened, change: opened ? -42.4 : null, fund: opened ? 61.2 : null, missing: opened ? [h[3].sym] : [],
-    holdings: opened ? h.map((x, i) => ({...stock(x, i), usd: i === 3 ? null : (3 - i) * 9.4})) : [], buying: h.slice(4, opened ? 8 : 12).map(buy)}]))};
+  const line = k => [[16, -8, 6], [76, -31, 22], [136, -55.5, 41], [191, -42.4, 61.2]].map(p => [p[0], p[1] * k, p[2]]);
+  D.today = {day, at: day + "T12:41", closed: false, length: 390, spy: .0031, modes: Object.fromEntries(["long", "short"].map(k => [k, {opened, change: -42.4, fund: 61.2, value: opened ? BASE.modes[k].value - 42.4 : 19957.6, bench: opened ? BASE.modes[k].bench + 61.2 : 20061.2, guess: opened ? 0 : 8,
+    line: line(1), missing: [h[3].sym], holdings: opened ? h.map((x, i) => ({...stock(x, i), usd: i === 3 ? null : (3 - i) * 9.4})) : [], buying: h.slice(4, opened ? 8 : 12).map(buy)}]))};
   if (opened) { D.report.times = {n: 12, edge: -.0004}; for (const t of D.modes.long.tickets) if (t.side === "buy" && t.ai.status === "open") t.ai = {status: "open", price: t.ref, at: day + "T10:46"}; }
 };
 const states = {
@@ -111,7 +114,7 @@ const states = {
   "brake": [real(D => { D.modes.long.brakes = [{half: "rider", text: "The Rider fell more than 25% behind the fund, so it sold everything. It's in the fund until you type: carbon resume rider"}]; }), L],
   "alarm": [real(D => { Object.assign(D.status, {state: "alarm", text: "A 63-day signal came out above 0.12, which is too good to be true. Something is probably peeking at the future."}); }), L],
   "paused": [real(D => { D.paused = true; }), L], "demo": [structuredClone(BASE), L],
-  "scoreboard": [real(), L, tab("board")], "daytime": [real(noon(true)), L, tab("board")], "daytime-first-day": [real(noon(false)), L, tab("board")], "daytime-tickets": [real(noon(true)), L], "daytime-report": [real(noon(true)), L, tab("report")], "scoreboard-waiting": [real(before), L, tab("board")], "scoreboard-first-day": [real(dayOne), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
+  "scoreboard": [real(), L, tab("board")], "daytime": [real(noon(true)), L, tab("board")], "daytime-first-day": [real(noon(false)), L, tab("board")], "daytime-close": [real(D => { noon(true)(D); dayOne(D); D.today.closed = true; D.today.at = D.today.day + "T16:46"; for (const m of Object.values(D.today.modes)) { m.value = 19880; m.bench = 20075; m.line.push([390, 18, 75]); m.change = 18; m.fund = 75; } }), L, tab("board")], "daytime-tickets": [real(noon(true)), L], "daytime-report": [real(noon(true)), L, tab("report")], "scoreboard-waiting": [real(before), L, tab("board")], "scoreboard-first-day": [real(dayOne), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
   "stock": [real(), L, async p => { await tab("ideas")(p); await p.click("[data-stock]"); }], "facts": [real(), L, async p => { await p.click("[data-facts]"); }],
   "booms": [real(), L, async p => { await tab("booms")(p); await p.locator("details").first().locator("summary").click(); }],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],
@@ -246,6 +249,28 @@ const acts = {
     await tab("settings")(p); await p.click("[data-act=forget]"); await p.waitForSelector("#pw");
     say("the locked page opens with the right passphrase only", true);
     await p.context().close();
+  },
+  async "an open page takes in new numbers by itself"() {
+    /* a second small site, so the other checks keep their own files */
+    const out = f => fs.readFileSync(path.join(site, "out", f), "utf8"), files = {"/": out("index.html"), "/version.json": '{"made_at":"2000"}'};
+    const two = http.createServer((q, r) => { const n = path.basename(q.url.split("?")[0]) || "index.html"; r.setHeader("content-type", KIND[n.split(".").pop()]); r.end(files["/" + (n === "index.html" ? "" : n)] ?? fs.readFileSync(path.join(site, "out", n))); });
+    await new Promise(ok => two.listen(0, "127.0.0.1", ok));
+    const newer = change => {
+      const m = files["/"].match(/(<script id="data" type="application\/json">)(.*?)(<\/script>)/s), l = JSON.parse(m[2]).lock, key = crypto.pbkdf2Sync(PHRASE, Buffer.from(l.salt, "base64"), l.rounds, 32, "sha256"), raw = Buffer.from(l.data, "base64");
+      const open = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(l.iv, "base64")); open.setAuthTag(raw.subarray(-16));
+      const d = JSON.parse(zlib.gunzipSync(Buffer.concat([open.update(raw.subarray(0, -16)), open.final()]))), iv = crypto.randomBytes(12); change(d);
+      const shut = crypto.createCipheriv("aes-256-gcm", key, iv), data = Buffer.concat([shut.update(zlib.gzipSync(JSON.stringify(d))), shut.final(), shut.getAuthTag()]);
+      files["/"] = files["/"].replace(m[0], () => m[1] + JSON.stringify({lock: {...l, iv: iv.toString("base64"), data: data.toString("base64")}}) + m[3]);
+      files["/version.json"] = JSON.stringify({made_at: d.made_at, code: d.code});
+    };
+    const p = await open("fresh", `http://127.0.0.1:${two.address().port}/`, {seed: L}), look = () => p.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    await p.fill("#pw", PHRASE); await p.click("form .main"); await p.waitForSelector("nav.tabs"); await tab("board")(p); await p.evaluate(() => { window.same = true; });
+    newer(d => { d.made_at = "2098-01-01T00:00:00"; d.modes.long.ai[d.modes.long.ai.length - 1] = 250; });
+    await look(); await p.getByText("+$30,000").waitFor();
+    say("an open page takes in new numbers by itself", await p.evaluate(() => window.same && document.querySelector("h1").textContent === "Scoreboard"));
+    newer(d => { d.made_at = "2099-01-01T00:00:00"; d.code = "other"; });                  /* new code needs a real reload */
+    await look(); await p.getByText("A newer page is ready").waitFor();
+    await p.context().close(); two.close();
   },
   async "the iPhone reminder"() {
     const p = await open("ios", WEB, {seed: L, ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"});

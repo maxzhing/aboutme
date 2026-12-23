@@ -11,6 +11,12 @@ async function makeKey(L, phrase) {
   const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(phrase.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: b64(L.salt), iterations: L.rounds}, raw, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
 }
+/* the newest page's data, opened with the key that is already here */
+async function newest(L, key) {
+  const m = (await (await fetch("./", {cache: "no-store"})).text()).match(/<script id="data" type="application\/json">(.*?)<\/script>/s), next = JSON.parse(m[1]).lock;
+  if (next.salt !== L.salt) throw 0;
+  return openWith(next, key);
+}
 function gate(L, start) {
   const app = document.getElementById("app");
   let started = false;
@@ -28,8 +34,8 @@ function gate(L, start) {
       try { key = await makeKey(L, phrase); D = await openWith(L, key); }
       catch { show(crypto.subtle ? "That passphrase didn't work. Check it and try again." : "This browser can't unlock the page. Open it over https."); document.getElementById("pw").focus(); return; }
       if (keep) await kept("readwrite", s => s.put(key, L.salt)).catch(() => {});
-      app.innerHTML = ""; start(D);
+      app.innerHTML = ""; start(D, () => newest(L, key));
     });
   };
-  kept("readonly", s => s.get(L.salt)).then(k => k ? openWith(L, k).then(start) : show("")).catch(() => show(""));
+  kept("readonly", s => s.get(L.salt)).then(k => k ? openWith(L, k).then(D => start(D, () => newest(L, k))) : show("")).catch(() => show(""));
 }

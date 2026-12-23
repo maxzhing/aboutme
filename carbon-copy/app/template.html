@@ -23,7 +23,7 @@
 /*SCRIPT*/
 (() => {
   const X = JSON.parse(document.getElementById("data").textContent), web = location.protocol.startsWith("http");
-  const start = D => App(D, D.demo ? "carbon-copy-demo" : "carbon-copy", () => D.demo ? new Date(D.made_at) : new Date(), !!X.lock && web);
+  const start = (D, fresh) => App(D, D.demo ? "carbon-copy-demo" : "carbon-copy", () => D.demo ? new Date(D.made_at) : new Date(), !!X.lock && web, fresh);
   X.lock ? gate(X.lock, start) : start(X);
   if (X.lock && web && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
