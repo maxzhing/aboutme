@@ -182,6 +182,16 @@ def cmd_status(a):
     if cfg["paid"]["x_monthly_usd"]:
         from .sources import X
         print(f"  Tweets          {X(cfg, store=s).left()} posts left this month")
+    from .appdata import work
+    w = work(s)
+    if w:
+        print(f"  Its last work, on prices through {w['day']}{' (written late, so it never counts as live)' if w['late'] else ''}")
+        print(f"    {w['scored']:,} stocks scored of {w['looked']:,} looked at. On average {w['data']:.0%} of the votes had data")
+        print("    Stocks each analyst could judge: " + ", ".join(f"{a} {x:.0%}" for a, x in w["analysts"].items()))
+        print(f"    {w['books']:,} companies' financial reports, {w['filings']:,} filings read, {w['insiders']:,} insider trades, {w['stories']:,} news stories about {w['storied']:,} stocks, {w['posts']:,} posts")
+        for k, x in w["waiting"].items():
+            if x["fill"]:
+                print(f"    Waiting orders, {k} term: {x['buys']} to buy for ${x['usd']:,}, {x['sells']} to sell. The biggest is ${x['most']:,}. They fill on {x['fill']}")
     print("  Sources")
     for r in s.rows("SELECT source, status, last_ok, note FROM health ORDER BY source"):
         print(f"    {r[0]:<14}{r[1]:<9}{(r[2] or 'never')[:10]:<12}{r[3]}")

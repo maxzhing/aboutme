@@ -34,7 +34,7 @@ def build(store, cfg, now, demo=False):
         modes={k: mode(s, cfg, k, accs.get(k), marks[k], tick[k]) for k in ("long", "short")},
         prices=prices(s, syms, since), normal={h: [brain["normal_odds"][h]["buy"], brain["normal_odds"][h]["hold"], brain["normal_odds"][h]["sell"]] for h in ("21", "63", "252")},
         odds={k: brain["odds_by_time"][k] for k in ("short", "long")}, exams=exams(), names=analysts.NAMES,
-        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), events=(s.get("events") or [])[-25:][::-1])
+        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), events=(s.get("events") or [])[-25:][::-1])
 
 
 def exams():
@@ -186,6 +186,29 @@ def report(s, cfg, t, marks):
                 calibration=[[lo, n, round(want / n, 4), round(got / n, 4)] for lo, (n, want, got) in sorted(bins.items()) if n], votes=s.get("votes") or config.brain()["votes"],
                 votes_line=s.get("votes_line") or [], mistakes=mistakes, tags={learn.TAGS.get(k, k): n for k, n in rep.get("tags", {}).items()}, losing=rep.get("losing", 0), look=rep.get("look", []), skeptic=rep.get("skeptic", []),
                 econ=marks["long"][-1]["econ"] if marks["long"] else 0.0, challenger=s.get("challenger"), in_charge=s.get("in_charge") or "votes", research=dict(ideas), found=found(s), at=rep.get("at"))
+
+
+def work(s):
+    """What the newest run really did, counted from what it saved. Only counts, so it can go in a log."""
+    r = s.dicts("SELECT day, made_at, late, blob FROM predictions ORDER BY day DESC LIMIT 1")
+    if not r:
+        return None
+    day, p = r[0]["day"], learn.unpack(r[0]["blob"])
+    ok = np.isfinite(p["score"])
+    syms = [str(x) for x in p["syms"][ok]]
+    back = lambda n: str(cal.add_days(day, -n))
+    one = lambda sql, *a: s.rows(sql, a)[0][0] or 0
+    ciks = dict(s.rows("SELECT sym, cik FROM companies"))
+    books = {c for c, in s.rows("SELECT DISTINCT cik FROM facts")}
+    wait = [json.loads(b) for b, in s.rows("SELECT body FROM orders WHERE status='open'")]
+    return dict(
+        day=day, at=r[0]["made_at"], late=bool(r[0]["late"]), looked=len(ok), scored=len(syms), data=round(float(p["data"][ok].mean()), 3) if syms else 0.0,
+        analysts={str(a): round(float(np.isfinite(x[ok]).mean()), 3) if syms else 0.0 for a, x in zip(p["analysts"], p["by"])},
+        books=sum(ciks.get(x) in books for x in syms), filings=one("SELECT COUNT(*) FROM filings WHERE read=1 AND public_at>=?", back(100)),
+        insiders=one("SELECT COUNT(*) FROM insiders WHERE public_at>=?", back(100)), stories=one("SELECT COUNT(*) FROM stories WHERE public_at>=?", back(30)),
+        storied=one("SELECT COUNT(DISTINCT sym) FROM stories WHERE public_at>=?", back(30)), posts=one("SELECT SUM(posts) FROM crowd WHERE day>=?", back(2)),
+        waiting={k: dict(buys=sum(o["side"] == "buy" for o in w), sells=sum(o["side"] == "sell" for o in w), usd=round(sum(o["usd"] for o in w if o["side"] == "buy")), most=round(max((o["usd"] for o in w), default=0)),
+                         fill=min((o["fill_day"] for o in w), default=None)) for k in ("long", "short") for w in [[o for o in wait if o["mode"] == k]]})
 
 
 def found(s):

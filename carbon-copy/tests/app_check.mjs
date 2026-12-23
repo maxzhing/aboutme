@@ -87,8 +87,8 @@ const copyAll = async (p, side = "") => { for (let i = 0; i < 20; i++) { const b
 const START = BASE.modes.short.days_line[0], fresh = plus(BASE.status.data_day, 1);
 
 /* ---- every state in the spec ---- */
-const first = D => { for (const m of Object.values(D.modes)) Object.assign(m, {opened: null, days: 0, tickets: [], holdings: [], days_line: [], ai: [], fund: [], random: [], brakes: []}); D.ideas = null; D.booms = {month: null, themes: [], suggested: []}; D.status = {state: "no_data", text: "The free backup's prices for the S&P 500 fund stop on Nov 20."}; D.report.votes_line = []; };
-const before = D => { const fill = plus(BASE.status.data_day, 3).slice(0, 10), keep = k => BASE.modes[k].tickets.filter(t => t.side === "buy").slice(-9).map(t => ({...t, fill})), t = keep("long"), s = keep("short"); first(D); D.modes.long.tickets = t; D.modes.short.tickets = s; D.status = {...BASE.status}; D.ideas = structuredClone(BASE.ideas); };
+const first = D => { for (const m of Object.values(D.modes)) Object.assign(m, {opened: null, days: 0, tickets: [], holdings: [], days_line: [], ai: [], fund: [], random: [], brakes: []}); D.ideas = null; D.work = null; D.booms = {month: null, themes: [], suggested: []}; D.status = {state: "no_data", text: "The free backup's prices for the S&P 500 fund stop on Nov 20."}; D.report.votes_line = []; };
+const before = D => { const fill = plus(BASE.status.data_day, 3).slice(0, 10), keep = k => BASE.modes[k].tickets.filter(t => t.side === "buy").slice(-9).map(t => ({...t, fill})), t = keep("long"), s = keep("short"); first(D); D.modes.long.tickets = t; D.modes.short.tickets = s; D.status = {...BASE.status}; D.ideas = structuredClone(BASE.ideas); D.work = structuredClone(BASE.work); };
 const dayOne = D => { for (const m of Object.values(D.modes)) { for (const k of ["days_line", "ai", "fund", "random"]) m[k] = m[k].slice(-1); m.ai = [99.31]; m.fund = [100.12]; for (const h in m.halves) m.halves[h] = [99.5]; m.opened = m.days_line[0]; m.days = 1; } };
 const states = {
   "choose-a-mode": [real()], "first-run": [real(first)], "first-load": [real(D => { first(D); D.loading = {done: 140, total: 500}; })],

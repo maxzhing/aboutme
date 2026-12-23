@@ -313,3 +313,17 @@ def test_theme_shares_follow_the_yearly_report(cfg, home):
     gather.Gather(s, cfg, cal.now(), say=lambda *a: None).theme_shares("IBM", "word " * 1000)
     p = load.theme_parts(s)
     assert p["Quantum computing"]["IBM"] == .025 and p["Quantum computing"]["IONQ"] == 1 and set(p) == {x["name"] for x in themes.load()}
+
+
+def test_the_work_report_counts_what_was_saved(cfg, ready):
+    s, m = ready
+    assert appdata.work(s) is None                                   # nothing done yet, so nothing is claimed
+    for now in demo.mornings("2026-10-01", "2026-10-03"):
+        Engine(s, cfg, now, demo.DemoGather(s), say=lambda *a: None, market=m).run()
+    w = appdata.work(s)
+    n = s.rows("SELECT COUNT(*) FROM orders WHERE status='open' AND side='buy'")[0][0]
+    assert 0 < w["scored"] <= w["looked"] and not w["late"] and w["day"] == s.get("last_day")
+    assert n and sum(x["buys"] for x in w["waiting"].values()) == n
+    assert all(0 <= x <= 1 for x in w["analysts"].values())
+    s.db.execute("DELETE FROM stories")
+    assert appdata.work(s)["stories"] == 0
