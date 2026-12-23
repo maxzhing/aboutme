@@ -87,6 +87,18 @@ def test_the_engine_hands_over_to_a_shadow_brain_that_won(cfg, home):
     assert s.get("in_charge") == "trained"
 
 
+def test_a_shadow_brain_gets_to_finish_its_trial(cfg, home, monkeypatch):
+    from engine import demo
+    from engine.run import Engine
+    m, s = demo.small_market(), Store()
+    s.set("challenger_since", "d0100")
+    e = Engine(s, cfg, demo.mornings("2026-10-01", "2026-10-13")[-1], demo.DemoGather(s), say=lambda *a: None, market=m)
+    monkeypatch.setattr(learn, "train_trees", lambda *a: pytest.fail("trained too early"))
+    g = [dict(day=f"d{k:04d}", horizon=63, late=0, ic=.02, challenger=.02, by_analyst="{}") for k in range(190)]
+    e.shadow(m, g, "2026-10-03")
+    assert s.get("challenger")["days"] == 90 and s.get("challenger_since") == "d0100"
+
+
 # ---- found ideas ----------------------------------------------------------------------------------------------
 def test_the_bar_rises_with_every_idea():
     assert research.bar(1, 4.0) == 4.0 and 4.0 < research.bar(23000, 4.0) < research.bar(10 ** 6, 4.0)

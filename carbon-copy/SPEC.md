@@ -778,3 +778,4 @@ These replace what the sections above say.
 - **SEC numbers.** A company that reorganizes can get a new one (BlackRock in 2024, Exxon Mobil in 2026). Its older filings are carried over.
 - **The SEC and a contact address.** Company data at data.sec.gov answers a plain program name. The ticker list, full-text search and insider files on www.sec.gov refuse one without an email address, so `CONTACT_EMAIL` is needed for those.
 - **`tokenizers` 1.0 (December 2026)** dropped functions that FinBERT's reader uses, so the version is held below 1.
+- **A new shadow brain each quarter (section 12).** A shadow brain needs 126 new graded days to win, and a day takes 63 trading days to grade. Replacing it every quarter would mean that none could ever win. So a new one is trained at the start of a quarter only after the last one's trial is over.

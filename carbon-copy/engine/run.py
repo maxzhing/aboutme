@@ -440,7 +440,7 @@ class Engine:
             m.book, m.themes = load.book(s, m), load.theme_parts(s)
 
     def shadow(self, m, grades, month):
-        """Compare the challenger with the brain in charge, and train a new one each quarter."""
+        """Compare the challenger with the brain in charge, and train a new one in the first month of a quarter."""
         import pickle
         s, cfg = self.s, self.cfg
         since = s.get("challenger_since") or "0000"
@@ -454,7 +454,8 @@ class Engine:
             s.set("challenger_since", since)
             s.set("challenger", dict(ready=False, days=0, wins=False, average=None, since=since))
             self.tell("challenger", f"The shadow brain did better on {r['days']} new days, so it takes over. {'The trained price brain' if now == 'trained' else 'The voting analysts'} now decide{'s' if now == 'trained' else ''}, and the other one keeps predicting without trading.")
-        if int(month[5:7]) % 3 == 1 and s.get("in_charge") != "trained":      # a brain that is in charge is never swapped for an untested one
+        # A new brain each quarter, but only once the last one has finished its trial. Grading takes 3 months, so a trial cut short every quarter could never be won.
+        if int(month[5:7]) % 3 == 1 and r["ready"] and s.get("in_charge") != "trained":      # and a brain in charge is never swapped for an untested one
             from . import answers
             h = cfg["decisions"]["main_horizon"]
             rows, results = [], []
