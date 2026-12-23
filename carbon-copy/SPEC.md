@@ -783,3 +783,4 @@ These replace what the sections above say.
 - **Share offerings (section 10).** Banks file note sales every day on the same forms as share sales, and an S-3 only registers shares for some later sale. Only a filing that really sells shares counts.
 - **Radar counts (section 9).** Bluesky stops counting at 10,000, so posts are counted on 3 days out of every 30. Government contracts are measured in millions of dollars. Share offerings and insider sales are counts over 6 months, compared between themes.
 - **Running without your own computer (asked for after the build).** GitHub Actions does the morning run in a private repository, and Vercel shows the locked page. There, the keys are GitHub secrets that you fill in yourself, in place of `.env`.
+- **The name.** The app is called StockPrediction now. The command is still `carbon`, and "I copied it" stays, because that's what you do with a ticket.

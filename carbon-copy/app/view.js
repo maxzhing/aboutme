@@ -6,7 +6,7 @@ function App(D, storeKey, clock, online) {
   const S = () => desk.S, save = () => box.set(desk.S);
   const app = document.getElementById("app");
   const ui = {tab: "tickets", ask: null, slide: null, fresh: new Set(), odds: "1 year", query: "", since: "auto", more: 12, busy: null, say: ""};
-  const NAME = {long: "Long term", short: "Short term"}, WHO = {rider: "the Rider", analysts: "the analysts", short: "short term", round: "Carbon Copy"};
+  const NAME = {long: "Long term", short: "Short term"}, WHO = {rider: "the Rider", analysts: "the analysts", short: "short term", round: "StockPrediction"};
   const TABS = [["tickets", "Tickets", "M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4z"], ["board", "Scoreboard", "M4 18l5-7 4 4 7-10"], ["ideas", "Ideas", "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20"],
     ["booms", "Booms", "M4 20h16M6 20v-5M11 20V11M16 20V5"], ["report", "Report", "M6 4h12v16H6zM9 9h6M9 13h6"]];
   const cap = x => x[0].toUpperCase() + x.slice(1), hundred = x => Math.round(x * 100 + 1e-6);
@@ -33,7 +33,7 @@ function App(D, storeKey, clock, online) {
   function frame(body, full) {
     const two = full && ui.tab === "tickets";
     return `${D.demo ? `<p class="demo" role="note">Demo. Every company, price and result here is made up.</p>` : ""}
-<header class="top wrap"><div class="bar"><span class="mark">Carbon Copy</span>
+<header class="top wrap"><div class="bar"><span class="mark">StockPrediction</span>
 ${full ? `<nav class="tabs" aria-label="Screens">${TABS.map(([k, n, p]) => `<button data-go="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${icon(p)}${n}</button>`).join("")}</nav>
 <button class="icon" data-go="settings" aria-label="Settings" ${ui.tab === "settings" ? 'aria-current="page"' : ""}>${icon("M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5")}</button>` : ""}</div>
 ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">${["short", "long"].map(k => `<button class="pad" data-mode="${k}" aria-pressed="${S().mode === k}"><b>${NAME[k]}</b><span>${k === "short" ? "5 stocks, for months" : "More stocks, for years"}</span></button>`).join("")}</div>` : ""}</header>
@@ -45,9 +45,9 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
     const out = [], st = D.status, old = desk.age(), last = st.data_day;
     if (ui.newer) out.push(`<div class="note"><p>A newer page is ready.</p><div class="row"><button class="btn main" data-act="reload">Load it</button></div></div>`);
     if (st.state === "alarm") out.push(`<div class="note bad"><h2>The AI stopped itself</h2><p>${esc(st.text)}</p><p class="small quiet">No new tickets until this is fixed. Run <b>carbon status</b> on your computer to see more.</p></div>`);
-    if (D.paused) out.push(`<div class="note"><h2>Carbon Copy is paused</h2><p>It isn't loading prices or making decisions. Run <b>carbon resume</b> on your computer to start it again.</p></div>`);
+    if (D.paused) out.push(`<div class="note"><h2>StockPrediction is paused</h2><p>It isn't loading prices or making decisions. Run <b>carbon resume</b> on your computer to start it again.</p></div>`);
     if (D.loading) out.push(progress());
-    if (desk.stale()) out.push(`<div class="note bad"><h2>No new tickets right now</h2><p>Prices are ${plural(old, "trading day")} old. The computer that runs Carbon Copy hasn't loaded any since ${WEEK[weekday(last)]}, ${nice(last)}.</p><p class="small quiet">Old prices make bad tickets, so buys are hidden until it catches up. Sell tickets stay.</p></div>`);
+    if (desk.stale()) out.push(`<div class="note bad"><h2>No new tickets right now</h2><p>Prices are ${plural(old, "trading day")} old. The computer that runs StockPrediction hasn't loaded any since ${WEEK[weekday(last)]}, ${nice(last)}.</p><p class="small quiet">Old prices make bad tickets, so buys are hidden until it catches up. Sell tickets stay.</p></div>`);
     else if (st.state === "waiting") out.push(`<div class="note"><p>Prices for ${nice(st.wanted)} aren't out yet, so this uses ${nice(last)}. It will try again on its next run.</p></div>`);
     for (const b of D.modes[S().mode].brakes) out.push(`<div class="note bad"><h2>A brake is on</h2><p>${esc(b.text)}</p></div>`);
     const down = D.health.filter(h => h.status === "down");
@@ -62,7 +62,7 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
   }
   const progress = () => `<div class="note"><h2>Loading price history</h2><p>${D.loading.done} of ${D.loading.total} days. The free plan allows 5 a minute, so the first load takes up to 2 hours. If it stops, it picks up where it left off.</p><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${D.loading.total}" aria-valuenow="${D.loading.done}" aria-label="Days loaded"><i style="width:${100 * D.loading.done / D.loading.total}%"></i></div></div>`;
   function noData() {
-    return `<div style="max-width:620px"><h1 tabindex="-1">No prices yet</h1><div class="panel" style="margin-top:14px">${D.loading ? progress() : ""}<p>Carbon Copy needs stock prices before it can make its first ticket.${D.status.text ? ` ${esc(D.status.text)}` : ""}</p>
+    return `<div style="max-width:620px"><h1 tabindex="-1">No prices yet</h1><div class="panel" style="margin-top:14px">${D.loading ? progress() : ""}<p>StockPrediction needs stock prices before it can make its first ticket.${D.status.text ? ` ${esc(D.status.text)}` : ""}</p>
 <ol style="padding-left:20px;margin:12px 0"><li>Get the free keys. <b>carbon setup</b> tells you where to click.</li><li>Put them in the file called <b>.env</b>.</li><li>Run <b>carbon run</b>. The first time takes up to 2 hours.</li></ol>
 <p class="quiet small">To look around first, run <b>carbon demo</b>. It makes a year of made-up trades and says so on every screen.</p></div></div>`;
   }
@@ -299,7 +299,7 @@ ${r.mistakes.length ? `<details><summary>Trades that ended behind the fund</summ
 <section class="panel"><h2>Backup</h2><p class="small quiet">What you mark lives in this browser only. It isn't sent anywhere and doesn't follow you to another device.${s.backup ? ` Last backup: ${nice(s.backup, 1)}.` : ""}</p><div class="row" style="margin-top:10px"><button class="btn" data-act="backup">Save a backup</button><label class="btn" style="display:inline-flex;align-items:center" for="restore" tabindex="0" role="button">Restore a backup</label><input id="restore" type="file" accept="application/json,.json" class="vh" tabindex="-1"></div>${ui.restore ? `<p style="margin-top:8px" role="alert">${esc(ui.restore)}</p>` : ""}</section>
 ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quiet">If you let this device remember the key, anyone who can open this browser can open the page.</p><button class="btn" data-act="forget" style="margin-top:8px">Forget the key on this device</button></section>` : ""}
 <section class="panel"><h2>What the AI isn't allowed to do</h2>${list([`Put more than ${pct(L.position)} of the long-term account in one of the analysts' stocks, ${pct(L.theme)} in one theme, or ${pct(L.sector)} in one sector`, "Change these limits, even when it learns", `Buy stocks under ${usd(L.min_price)}, leveraged funds, options or crypto, or bet that a stock will fall`, "Connect to a brokerage or place a real order", "Change or delete an old prediction or practice trade", L.x_usd ? `Spend more than ${usd(L.x_usd, 0)} a month on tweets` : "Spend money. Paid sources are off"])}</section>
-<section class="panel"><h2>About</h2><p>Carbon Copy is a learning project and not financial advice. A practice account proves nothing in its first months. Copy a trade only with money that you can afford to lose.</p><p class="small quiet" style="margin-top:8px">Made ${when(D.made_at.slice(0, 16))} Eastern. Version ${esc(D.version)}.</p></section></div>`;
+<section class="panel"><h2>About</h2><p>StockPrediction is a learning project and not financial advice. A practice account proves nothing in its first months. Copy a trade only with money that you can afford to lose.</p><p class="small quiet" style="margin-top:8px">Made ${when(D.made_at.slice(0, 16))} Eastern. Version ${esc(D.version)}.</p></section></div>`;
   }
 
   /* ---- line chart ---- */
@@ -388,7 +388,7 @@ ${[...series].reverse().map(([, v, c]) => `<path class="ln ${c}" d="${path(v)}"/
   document.addEventListener("change", e => {
     if (e.target.id !== "restore" || !e.target.files[0]) return;
     e.target.files[0].text().then(t => { const x = valid(JSON.parse(t)); if (!x) throw 0; box.set(x); desk = Desk(D, x, clock); ui.restore = `Restored ${plural(Object.values(x.marks).filter(m => m.status !== "folded").length, "marked ticket")}.`; draw(); })
-      .catch(() => { ui.restore = "That file isn't a Carbon Copy backup, so nothing was changed."; draw(); });
+      .catch(() => { ui.restore = "That file isn't a StockPrediction backup, so nothing was changed."; draw(); });
   });
   function valid(f) {
     const s = f?.app === "carbon-copy" && f.saved;

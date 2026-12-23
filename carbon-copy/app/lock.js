@@ -14,7 +14,7 @@ async function makeKey(L, phrase) {
 function gate(L, start) {
   const app = document.getElementById("app");
   const show = (msg, busy) => {
-    app.innerHTML = `<div class="gate"><p class="mark">Carbon Copy</p><h1 style="margin-top:14px">This page is locked</h1><form><label for="pw">Passphrase</label><input id="pw" type="password" autocomplete="current-password" required ${busy ? "disabled" : ""}>
+    app.innerHTML = `<div class="gate"><p class="mark">StockPrediction</p><h1 style="margin-top:14px">This page is locked</h1><form><label for="pw">Passphrase</label><input id="pw" type="password" autocomplete="current-password" required ${busy ? "disabled" : ""}>
 <label class="check"><input type="checkbox" id="keep"> Remember on this device</label><button class="btn main" ${busy ? "disabled" : ""}>${busy ? "Unlocking" : "Unlock"}</button></form><p role="alert" style="margin-top:12px">${msg || ""}</p></div>`;
     document.body.dataset.ready = "1";
     const f = app.querySelector("form");

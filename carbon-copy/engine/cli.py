@@ -69,7 +69,7 @@ def cmd_run(a):
         except TooGoodToBeTrue as e:
             app(s, cfg, now)
             print(e)
-            schedule.notify("Carbon Copy stopped itself", "Something looked too good to be true. Open the app to see why.")
+            schedule.notify("StockPrediction stopped itself", "Something looked too good to be true. Open the app to see why.")
             return 3
         if state == "ok" and now.weekday() == 5 and history.ready():
             from . import research
@@ -77,7 +77,7 @@ def cmd_run(a):
         files = app(s, cfg, now)
         new = [r for r in s.rows("SELECT id, side, fill_day FROM orders") if r[0] not in before]
         if new and state == "ok":
-            schedule.notify("Carbon Copy", f"{len(new)} new practice trade{'s' if len(new) > 1 else ''}. Open the app to see the tickets.")
+            schedule.notify("StockPrediction", f"{len(new)} new practice trade{'s' if len(new) > 1 else ''}. Open the app to see the tickets.")
         to = publish.settings()
         if to.get("auto") and len(files) > 1:
             why = publish.push(to["repo"])
@@ -123,7 +123,7 @@ def cmd_setup(a):
         print(f"I made an empty file for your keys: {env}\n")
     todo = checks.missing_keys()
     if todo:
-        print("1. Keys that are still missing. Open the file .env in any text editor and paste each one after its = sign.\n   Everything here is free, and Carbon Copy also runs without the ones you skip.\n")
+        print("1. Keys that are still missing. Open the file .env in any text editor and paste each one after its = sign.\n   Everything here is free, and StockPrediction also runs without the ones you skip.\n")
         for name, label, why, steps in todo:
             print(f"   {name}  ({label}: {why})")
             for k, x in enumerate(steps, 1):
@@ -163,7 +163,7 @@ def cmd_status(a):
     from . import model, schedule
     s, cfg = store(), config.load()
     st = s.get("status") or {}
-    print(f"Carbon Copy {VERSION}" + (", PAUSED" if s.get("paused") else ""))
+    print(f"StockPrediction {VERSION}" + (", PAUSED" if s.get("paused") else ""))
     print(f"  Last run        {st.get('at', 'never')} ({st.get('state', 'no data yet')}){'. ' + st['text'] if st.get('text') else ''}")
     print(f"  Prices through  {st.get('data_day') or 'none yet'}")
     print(f"  Morning run     {'on GitHub' if os.environ.get('GITHUB_ACTIONS') else 'on' if schedule.installed() else 'off'}")
@@ -279,7 +279,7 @@ def cmd_cloud(a):
 
 
 def parser():
-    p = argparse.ArgumentParser(prog="carbon", description="Carbon Copy: a stock AI that trades practice money. It never touches a real account.")
+    p = argparse.ArgumentParser(prog="carbon", description="StockPrediction: a stock AI that trades practice money. It never touches a real account.")
     p.add_argument("--version", action="version", version=VERSION)
     sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
     c = {k: sub.add_parser(k, help=h, description=h) for k, h in HELP.items()}

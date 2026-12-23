@@ -204,7 +204,7 @@ const acts = {
     const q = await open("restore", LIVE, {seed: S});
     await tab("settings")(q); await q.setInputFiles("#restore", f); await q.getByText("Restored 1 marked ticket").waitFor();
     const a = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("carbon-copy")).marks)), b = await q.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("carbon-copy")).marks));
-    fs.writeFileSync(f, '{"app":"other"}'); await q.setInputFiles("#restore", f); await q.getByText("isn't a Carbon Copy backup").waitFor();
+    fs.writeFileSync(f, '{"app":"other"}'); await q.setInputFiles("#restore", f); await q.getByText("isn't a StockPrediction backup").waitFor();
     say("a backup brings everything back", a === b && b === await q.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("carbon-copy")).marks)));
     await p.context().close(); await q.context().close();
   },
@@ -229,7 +229,7 @@ const acts = {
   async "an evil company name does nothing"() {
     const D = real(d => { for (const t of d.modes.long.tickets) { t.name = "<img src=x onerror=\"document.title='bad'\">"; t.why = ["</script><script>document.title='bad'</script>"]; } });
     const p = await open("evil", page("evil", D), {seed: L}); await p.waitForTimeout(150);
-    say("an evil company name does nothing", await p.title() === "Carbon Copy"); await p.context().close();
+    say("an evil company name does nothing", await p.title() === "StockPrediction"); await p.context().close();
   },
 };
 for (const [n, f] of Object.entries(acts)) if (n.includes(only)) jobs.unshift(() => f().catch(e => fail(n, e.message.split("\n")[0])));

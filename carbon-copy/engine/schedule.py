@@ -41,8 +41,8 @@ def plist():
 
 def systemd():
     args = " ".join(f'"{a}"' for a in program())
-    service = f"[Unit]\nDescription=Carbon Copy morning run\n[Service]\nType=oneshot\nWorkingDirectory={config.ROOT}\nExecStart={args}\n"
-    timer = "[Unit]\nDescription=Carbon Copy, Tuesday to Saturday\n[Timer]\nOnCalendar=Tue..Sat 06:15 America/New_York\nPersistent=true\n[Install]\nWantedBy=timers.target\n"
+    service = f"[Unit]\nDescription=StockPrediction morning run\n[Service]\nType=oneshot\nWorkingDirectory={config.ROOT}\nExecStart={args}\n"
+    timer = "[Unit]\nDescription=StockPrediction, Tuesday to Saturday\n[Timer]\nOnCalendar=Tue..Sat 06:15 America/New_York\nPersistent=true\n[Install]\nWantedBy=timers.target\n"
     return service, timer
 
 

@@ -1,5 +1,5 @@
-# Runs Carbon Copy on GitHub's computers, so yours can stay off. It only works in a private repository with this folder at its top.
-name: Carbon Copy
+# Runs StockPrediction on GitHub's computers, so yours can stay off. It only works in a private repository with this folder at its top.
+name: StockPrediction
 run-name: ${{ github.event_name == 'schedule' && 'Morning run' || inputs.do }}
 on:
   schedule:                              # these clocks are UTC. Extra tries cover a late or skipped start, and find nothing to do if the first one worked

@@ -1,4 +1,4 @@
-"""Carbon Copy: a stock AI that trades practice money."""
+"""StockPrediction: a stock AI that trades practice money."""
 VERSION = "1.0.0"
 
 import warnings as _w

@@ -1,4 +1,6 @@
-# Carbon Copy
+# StockPrediction
+
+The app is called StockPrediction. Older notes, the `carbon` command and some file names still use its first name, Carbon Copy.
 
 Practice-money stock engine (Python) plus a one-file app. `SPEC.md` is the source of truth; `PROGRESS.md` says where the build stands.
 

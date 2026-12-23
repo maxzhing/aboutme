@@ -1,4 +1,4 @@
-"""Lets Carbon Copy live on GitHub's free computers. Each morning starts on an empty machine, so its memory is kept in the private repository:
+"""Lets StockPrediction live on GitHub's free computers. Each morning starts on an empty machine, so its memory is kept in the private repository:
 the database as a file on a release called "state", and every ledger file on a branch called "record", where files are only ever added."""
 import base64
 import json
@@ -231,7 +231,7 @@ def page(say=print, client=None, wait=time.sleep):
         return r.json()
     files = [dict(file=f, data=base64.b64encode((out / f).read_bytes()).decode(), encoding="base64") for f in publish.FILES]
     x = ask("POST", "/v13/deployments", params=dict(skipAutoDetectionConfirmation="1"),
-            json=dict(name=os.environ.get("VERCEL_PROJECT") or "carbon-copy", target="production", files=files, projectSettings=dict(framework=None, buildCommand=None, installCommand=None, outputDirectory=None)))
+            json=dict(name=os.environ.get("VERCEL_PROJECT") or "stockprediction", target="production", files=files, projectSettings=dict(framework=None, buildCommand=None, installCommand=None, outputDirectory=None)))
     for _ in range(60):
         if x.get("readyState") in ("READY", "ERROR", "CANCELED"):
             break

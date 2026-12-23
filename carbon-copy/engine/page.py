@@ -77,7 +77,7 @@ def build(data, phrase=None):
         out.append(write(online, fill(lock(data, unicodedata.normalize("NFC", phrase)), links)))
         write(config.out_dir("version.json"), json.dumps(dict(made_at=data["made_at"])))
         write(config.out_dir("sw.js"), SW)
-        write(config.out_dir("manifest.json"), json.dumps(dict(name="Carbon Copy", short_name="Carbon Copy", start_url="./", display="standalone", background_color="#DCE3E8", theme_color="#DCE3E8",
+        write(config.out_dir("manifest.json"), json.dumps(dict(name="StockPrediction", short_name="StockPrediction", start_url="./", display="standalone", background_color="#DCE3E8", theme_color="#DCE3E8",
                                                               icons=[dict(src="icon.png", sizes="512x512", type="image/png")])))
         config.out_dir("icon.png").write_bytes((APP / "icon.png").read_bytes())
         write(config.out_dir("robots.txt"), "User-agent: *\nDisallow: /\n")

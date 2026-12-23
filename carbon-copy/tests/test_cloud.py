@@ -148,8 +148,8 @@ def test_only_the_locked_page_goes_to_vercel(cfg, home, monkeypatch):
             assert "authorization" not in r.headers
             return httpx.Response(200, text=(home / "out/index.html").read_text()) if opens else httpx.Response(401)
         if r.method == "POST":
-            return httpx.Response(200, json=dict(id="d1", readyState="QUEUED", url="carbon-copy-abc123.vercel.app"))
-        return httpx.Response(200, json=dict(id="d1", readyState="READY", url="carbon-copy-abc123.vercel.app", alias=["carbon-copy-me-projects.vercel.app", "carbon-copy.vercel.app"]))
+            return httpx.Response(200, json=dict(id="d1", readyState="QUEUED", url="stockprediction-abc123.vercel.app"))
+        return httpx.Response(200, json=dict(id="d1", readyState="READY", url="stockprediction-abc123.vercel.app", alias=["stockprediction-me-projects.vercel.app", "stockprediction.vercel.app"]))
     web = httpx.Client(transport=httpx.MockTransport(answer))
     go = lambda: cloud.page(lambda *a: None, web, lambda s: None)
     assert go() is None
@@ -160,7 +160,7 @@ def test_only_the_locked_page_goes_to_vercel(cfg, home, monkeypatch):
     monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE)
     page.build(appdata.build(Store(), cfg, datetime(2026, 12, 5, 8, tzinfo=cal.ET)), PHRASE)
     said = []
-    assert cloud.page(said.append, web, lambda s: None) == "https://carbon-copy.vercel.app" and len(said) == 1
+    assert cloud.page(said.append, web, lambda s: None) == "https://stockprediction.vercel.app" and len(said) == 1
     opens = False
     assert cloud.page(said.append, web, lambda s: None) and "Deployment Protection" in said[-1]
     body = json.loads(sent[0].content)
