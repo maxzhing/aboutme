@@ -398,6 +398,8 @@ ${[...series].reverse().map(([, v, c]) => `<path class="ln ${c}" d="${path(v)}"/
   }
   document.getElementById("dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
   document.getElementById("dlg").addEventListener("close", () => { if (ui.repaint) { ui.repaint = false; draw(); } });
+  /* the same page in another tab: take over what was marked there, so neither tab wipes the other's marks */
+  addEventListener("storage", e => { if (e.key === storeKey && e.newValue) { desk = Desk(D, box.get(), clock); if (document.querySelector("dialog[open]") || ui.ask) ui.repaint = true; else draw(); } });
   let wide = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; charts(); } });
   if (online) fetch("version.json", {cache: "no-store"}).then(r => r.json()).then(v => { if (v.made_at > D.made_at) { ui.newer = true; draw(); } }).catch(() => {});

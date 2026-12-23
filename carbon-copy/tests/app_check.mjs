@@ -73,13 +73,13 @@ async function open(name, url, {w = 390, h = 844, dark = false, now = NOW, seed,
   p.on("console", m => m.type() === "error" && !m.text().includes("ERR_INTERNET_DISCONNECTED") && fail(name, "console " + m.text()));
   p.on("request", q => /^(file|data|blob):/.test(q.url()) || q.url().startsWith(WEB) || fail(name, "outside request " + q.url()));
   await p.clock.setFixedTime(new Date(now));
-  if (seed) await p.addInitScript(s => {                /* once per tab. On a reload this can run before the saved data is there, and would wipe it */
-    if (window.name === "seeded") return;
-    window.name = "seeded";
-    for (const k of ["carbon-copy", "carbon-copy-demo"]) localStorage.setItem(k, JSON.stringify(s));
-  }, seed);
   await p.goto(url);
   await p.waitForSelector("body[data-ready]");
+  if (seed) {                                             /* saved once, like a person would, and never by a script that runs on every reload */
+    await p.evaluate(s => { for (const k of ["carbon-copy", "carbon-copy-demo"]) localStorage.setItem(k, JSON.stringify(s)); }, seed);
+    await p.reload();
+    await p.waitForSelector("body[data-ready]");
+  }
   return p;
 }
 const L = {v: 1, mode: "long", budget: 100}, S = {v: 1, mode: "short", budget: 100}, tab = t => p => p.click(`[data-go=${t}]:visible`);
@@ -159,6 +159,15 @@ const acts = {
     say("a round that ends sells what I copied in it and nothing else", !early.length && got.sort().join() === want.sort().join() && !buys, `${want} / ${got} / early ${early} / buys ${buys}`);
     await copyAll(p, "section[aria-label='To sell']");
     say("the result shows when all of it is sold", await p.getByText("Your round is over").count() === 1);
+    await p.context().close();
+  },
+  async "two open tabs keep each other's marks"() {
+    const p = await open("tabs", LIVE, {seed: L}), q = await p.context().newPage(), n = x => x.evaluate(() => Object.values(JSON.parse(localStorage.getItem("carbon-copy")).marks).length);
+    await q.clock.setFixedTime(new Date(NOW)); await q.goto(LIVE); await q.waitForSelector("body[data-ready]");
+    const before = await q.locator("[data-copy]").count();
+    await p.click("[data-skip]"); await q.waitForFunction(b => document.querySelectorAll("[data-copy]").length < b, before);
+    await q.click("[data-skip]");
+    say("two open tabs keep each other's marks", await n(p) === 2, `${await n(p)} marks`);
     await p.context().close();
   },
   async "a skipped or copied ticket can be undone"() {
