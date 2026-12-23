@@ -137,30 +137,31 @@ def fill(acc, orders, plan, avg, last, cfg, day):
         an["last"] -= sign * move
     for o in [o for o in orders if o["side"] == "buy"]:
         h = acc["halves"][o["half"]]
-        p = avg.get(o["sym"])
+        now = o.get("timed")                                       # bought at a moment of its own, and the fund was sold for it at that same moment
+        p, at = (now["price"], now["spy"]) if now else (avg.get(o["sym"]), spy)
         if not p:
             out.append((o, "not filled", None, 0.0))
             continue
         if o.get("skip") and p > o["skip"]:
             out.append((o, "above the skip price", p, 0.0))
             continue
-        usd = min(o["weight"] * base, h["cash"] + h["fund"] * spy * (1 - fcost))
+        usd = min(o["weight"] * base, h["cash"] + h["fund"] * at * (1 - fcost))
         if usd < 1:
             out.append((o, "no money left", p, 0.0))
             continue
         if h["cash"] < usd:
-            sold = min((usd - h["cash"]) / (1 - fcost), h["fund"] * spy)      # sell just enough of the fund, its own cost included
-            h["fund"] -= sold / spy
+            sold = min((usd - h["cash"]) / (1 - fcost), h["fund"] * at)      # sell just enough of the fund, its own cost included
+            h["fund"] -= sold / at
             h["cash"] += sold * (1 - fcost)
         h["cash"] -= usd
         n = usd / (p * (1 + cost))
         q = h["pos"].get(o["sym"])
         if q:
             q["paid"] = (q["paid"] * q["n"] + usd) / (q["n"] + n)
-            q["spy"] = (q["spy"] * q["n"] + spy * n) / (q["n"] + n)
+            q["spy"] = (q["spy"] * q["n"] + at * n) / (q["n"] + n)
             q["n"] += n
         else:
-            h["pos"][o["sym"]] = dict(n=n, paid=usd / n, spy=spy, since=str(day), order=o["id"], why=o.get("why", []))
+            h["pos"][o["sym"]] = dict(n=n, paid=usd / n, spy=at, since=str(day), order=o["id"], why=o.get("why", []))
         out.append((o, "filled", p, usd))
     if plan or first:                                                      # what isn't picked goes to the fund, less the economy reader's cash
         for k, h in acc["halves"].items():

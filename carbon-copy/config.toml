@@ -15,6 +15,13 @@ fund_cost         = 0.0001    # 0.01% for the S&P 500 fund
 gone_days         = 5         # a stock without a price for this many trading days is cashed out at its last price
 skip_move_cap     = 0.04      # a buy is skipped if the price ran up more than its usual daily move, never more than 4%
 
+[daytime]                     # while the market is open, New York time
+starts            = "2026-12-24"   # orders due before this day were placed under the older rule, the day's average price
+first_look        = "09:45"   # prices jump around too much before this
+buy_from          = "10:45"   # orders due today are bought at the first visit from here on
+oldest_price      = 20        # minutes. An older price is no price
+off_range         = 0.005     # a price paid must fit the day's real lowest and highest price this well, or the day's average is used
+
 [decisions]
 main_horizon      = 63        # trading days, about 3 months
 other_horizons    = [21, 252] # about 1 month and 1 year, shown but never traded on

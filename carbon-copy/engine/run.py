@@ -138,6 +138,8 @@ class Engine:
         for mode, acc in accs.items():
             prev = dict(prev0)
             mine = [json.loads(r[0]) for r in s.rows("SELECT body FROM orders WHERE mode=? AND status='open' AND fill_day<=? ORDER BY id", (mode, d))]
+            for o in mine:
+                self.check_price(o, d, avg)
             extra = []
             for h in acc["halves"].values():
                 for q in h["pos"]:
@@ -176,6 +178,19 @@ class Engine:
             s.put("marks", [dict(mode=mode, day=d, body=json.dumps(row))], replace=True)
             values[mode] = dict(ai=row["value"], fund=row["bench"])
         return done, values
+
+    def check_price(self, o, d, avg):
+        """A price paid during the day must have been a real one. `edge` is how much cheaper it was than the day's average, less the same for the fund."""
+        x = o.get("timed")
+        if not x:
+            return
+        real = {q: (lo, hi) for q, lo, hi in self.s.rows("SELECT sym, l, h FROM prices WHERE day=? AND sym IN (?, 'SPY')", (d, o["sym"]))}
+        off = self.cfg["daytime"]["off_range"]
+        if x["at"][:10] == d and all(q in real and avg.get(q) and real[q][0] * (1 - off) <= p <= real[q][1] * (1 + off) for q, p in ((o["sym"], x["price"]), ("SPY", x["spy"]))):
+            o["edge"] = round((avg[o["sym"]] / x["price"]) / (avg["SPY"] / x["spy"]) - 1, 6)
+        else:
+            o["refused"] = o.pop("timed")                     # it stays in the ledger and in the order, and the day's average counts
+            self.tell("price", f"The price for {o['sym']} at {x['at'][11:]} doesn't fit that day's real prices, so the day's average was used", d)
 
     # ---- grading -------------------------------------------------------------------------------------------
     def grade(self, m, new):

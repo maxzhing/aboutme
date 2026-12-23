@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from . import VERSION, cal, config, ledger
 
-HELP = {"setup": "Get the free keys, check every source, and switch on the morning run", "run": "Do this morning's work now", "midday": "A rough look at today while the market is open. It changes nothing", "open": "Open the app", "status": "Is it healthy? What is missing?",
+HELP = {"setup": "Get the free keys, check every source, and switch on the morning run", "run": "Do this morning's work now", "day": "Visit the open market: buy what is due today, and see how today is going", "open": "Open the app", "status": "Is it healthy? What is missing?",
         "pause": "Stop working until you resume", "resume": "Start again. Add 'rider' or 'short' to take off that brake", "demo": "Make a year of made-up trades and open it", "backtest": "Replay 20 years of real prices",
         "skilltest": "Prove that it can't fool itself", "research": "Try a few new ideas on 60 years of data", "times": "Test on 2 years of prices whether the time of day matters", "train": "Refit the starting brain on all past prices", "publish": "Put the locked page online",
         "cloud": "Used by GitHub's computers: get the memory back, save it, or put the page on Vercel"}
@@ -86,20 +86,23 @@ def cmd_run(a):
     return 1 if state == "no_data" else 0
 
 
-def cmd_midday(a):
-    from . import midday
-    from .sources import Finnhub, SourceError
+def cmd_day(a):
+    from . import daytime
+    from .sources import Finnhub
     cfg, now = config.load(), cal.now()
     with OneAtATime():
         s = store()
-        try:
-            why = midday.look(s, now, Finnhub(cfg))
-        except SourceError as e:
-            why = f"{e}, so there's no midday look today."
+        if ledger.verify(s):
+            print("The permanent record doesn't add up, so nothing was bought.")
+            return 2
+        why, got = daytime.visit(s, cfg, now, Finnhub(cfg))
         if why:
             print(why)
-            return 0
-        app(s, cfg, now)
+        if got and os.environ.get("GITHUB_OUTPUT"):                  # tells GitHub to save the memory. A look alone isn't saved
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write("bought=yes\n")
+        if got or not why:
+            app(s, cfg, now)
 
 
 def cmd_open(a):

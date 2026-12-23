@@ -92,9 +92,11 @@ const before = D => { const fill = plus(BASE.status.data_day, 3).slice(0, 10), k
 const dayOne = D => { for (const m of Object.values(D.modes)) { for (const k of ["days_line", "ai", "fund", "random"]) m[k] = m[k].slice(-1); m.ai = [99.31]; m.fund = [100.12]; for (const h in m.halves) m.halves[h] = [99.5]; m.opened = m.days_line[0]; m.days = 1; } };
 const noon = opened => D => {
   const h = BASE.modes.long.holdings, day = plus(BASE.status.data_day, 3).slice(0, 10), stock = (x, i) => ({sym: x.sym, name: x.name, move: i === 3 ? null : (3 - i) / 100});
+  const buy = (x, i) => ({...stock(x, i), got: i < 2 && opened ? {at: day + "T10:46", price: x.last} : null, since: i < 2 && opened ? .004 - i / 100 : null, high: i === 2});
   if (!opened) before(D);
-  D.midday = {day, at: day + "T12:41", spy: .0031, modes: Object.fromEntries(["long", "short"].map(k => [k, {opened, change: opened ? -42.4 : null, fund: opened ? 61.2 : null, missing: opened ? [h[3].sym] : [],
-    holdings: opened ? h.map((x, i) => ({...stock(x, i), usd: i === 3 ? null : (3 - i) * 9.4})) : [], buying: opened ? h.slice(0, 2).map(stock) : h.slice(0, 8).map(stock)}]))};
+  D.today = {day, at: day + "T12:41", spy: .0031, modes: Object.fromEntries(["long", "short"].map(k => [k, {opened, change: opened ? -42.4 : null, fund: opened ? 61.2 : null, missing: opened ? [h[3].sym] : [],
+    holdings: opened ? h.map((x, i) => ({...stock(x, i), usd: i === 3 ? null : (3 - i) * 9.4})) : [], buying: h.slice(4, opened ? 8 : 12).map(buy)}]))};
+  if (opened) { D.report.times = {n: 12, edge: -.0004}; for (const t of D.modes.long.tickets) if (t.side === "buy" && t.ai.status === "open") t.ai = {status: "open", price: t.ref, at: day + "T10:46"}; }
 };
 const states = {
   "choose-a-mode": [real()], "first-run": [real(first)], "first-load": [real(D => { first(D); D.loading = {done: 140, total: 500}; })],
@@ -109,7 +111,7 @@ const states = {
   "brake": [real(D => { D.modes.long.brakes = [{half: "rider", text: "The Rider fell more than 25% behind the fund, so it sold everything. It's in the fund until you type: carbon resume rider"}]; }), L],
   "alarm": [real(D => { Object.assign(D.status, {state: "alarm", text: "A 63-day signal came out above 0.12, which is too good to be true. Something is probably peeking at the future."}); }), L],
   "paused": [real(D => { D.paused = true; }), L], "demo": [structuredClone(BASE), L],
-  "scoreboard": [real(), L, tab("board")], "midday": [real(noon(true)), L, tab("board")], "midday-first-day": [real(noon(false)), L, tab("board")], "scoreboard-waiting": [real(before), L, tab("board")], "scoreboard-first-day": [real(dayOne), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
+  "scoreboard": [real(), L, tab("board")], "daytime": [real(noon(true)), L, tab("board")], "daytime-first-day": [real(noon(false)), L, tab("board")], "daytime-tickets": [real(noon(true)), L], "daytime-report": [real(noon(true)), L, tab("report")], "scoreboard-waiting": [real(before), L, tab("board")], "scoreboard-first-day": [real(dayOne), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
   "stock": [real(), L, async p => { await tab("ideas")(p); await p.click("[data-stock]"); }], "facts": [real(), L, async p => { await p.click("[data-facts]"); }],
   "booms": [real(), L, async p => { await tab("booms")(p); await p.locator("details").first().locator("summary").click(); }],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],

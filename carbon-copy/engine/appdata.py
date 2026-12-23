@@ -34,7 +34,7 @@ def build(store, cfg, now, demo=False):
         modes={k: mode(s, cfg, k, accs.get(k), marks[k], tick[k]) for k in ("long", "short")},
         prices=prices(s, syms, since), normal={h: [brain["normal_odds"][h]["buy"], brain["normal_odds"][h]["hold"], brain["normal_odds"][h]["sell"]] for h in ("21", "63", "252")},
         odds={k: brain["odds_by_time"][k] for k in ("short", "long")}, exams=exams(), names=analysts.NAMES,
-        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), midday=today(s, status), events=(s.get("events") or [])[-25:][::-1])
+        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), events=(s.get("events") or [])[-25:][::-1])
 
 
 def exams():
@@ -79,10 +79,11 @@ def tickets(orders, cfg):
 def outcome(done):
     """What happened to the practice order itself."""
     st = [x["status"] for x in done]
+    now = next((x["timed"] for x in done if x.get("timed") and x["status"] in ("open", "filled")), None)
     if "open" in st:
-        return dict(status="open")
+        return dict(status="open", **(dict(price=now["price"], at=now["at"]) if now else {}))
     f = next((x for x in done if x["status"] == "filled"), None)
-    return dict(status="filled", price=round(f["price"], 4), day=f["filled"]) if f else dict(status=st[0], price=done[0].get("price"))
+    return dict(status="filled", price=round(f["price"], 4), day=f["filled"], **(dict(at=now["at"]) if now else {})) if f else dict(status=st[0], price=done[0].get("price"))
 
 
 # ---- one mode -----------------------------------------------------------------------------------------------
@@ -185,12 +186,18 @@ def report(s, cfg, t, marks):
                 predictions=s.rows("SELECT COUNT(*) FROM predictions")[0][0], late=s.rows("SELECT COUNT(*) FROM predictions WHERE late=1")[0][0],
                 calibration=[[lo, n, round(want / n, 4), round(got / n, 4)] for lo, (n, want, got) in sorted(bins.items()) if n], votes=s.get("votes") or config.brain()["votes"],
                 votes_line=s.get("votes_line") or [], mistakes=mistakes, tags={learn.TAGS.get(k, k): n for k, n in rep.get("tags", {}).items()}, losing=rep.get("losing", 0), look=rep.get("look", []), skeptic=rep.get("skeptic", []),
-                econ=marks["long"][-1]["econ"] if marks["long"] else 0.0, challenger=s.get("challenger"), in_charge=s.get("in_charge") or "votes", research=dict(ideas), found=found(s), at=rep.get("at"))
+                econ=marks["long"][-1]["econ"] if marks["long"] else 0.0, challenger=s.get("challenger"), in_charge=s.get("in_charge") or "votes", research=dict(ideas), found=found(s), at=rep.get("at"), times=times(s))
+
+
+def times(s):
+    """How good the moments were that it chose to buy at, against the day's average price. Only real practice buys count."""
+    x = [e for (e,) in s.rows("SELECT json_extract(body, '$.edge') FROM orders WHERE side='buy' AND status='filled'") if e is not None]
+    return dict(n=len(x), edge=round(sum(x) / len(x), 6) if x else None)
 
 
 def today(s, status):
-    """The midday look, until the morning run knows better."""
-    x = s.get("midday")
+    """The newest look at the open market, until the morning run knows better."""
+    x = s.get("today")
     return x if x and x["day"] > (status.get("data_day") or "") else None
 
 
