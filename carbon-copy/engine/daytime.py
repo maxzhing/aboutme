@@ -192,6 +192,17 @@ def hours(path=None):
         return []
 
 
+def first_day(path, start):
+    """December 23, 2026 was kept in an older kind of file, and only as a rough guess. This brings its points over."""
+    try:
+        x = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return []
+    at = lambda p: "16:47" if p["closed"] else f"{(570 + p['m']) // 60:02}:{(570 + p['m']) % 60:02}"
+    side = lambda c, f: dict(v=round(start + c, 2), b=round(start + f, 2), c=c, f=f, miss=0, did=[])
+    return [dict(day=x["day"], length=390, rough=True, points=[dict(m=p["m"], at=f"{x['day']}T{at(p)}", closed=p["closed"], **{k: side(*p[k]) for k in ("long", "short") if k in p}) for p in x["points"]])]
+
+
 def merge(a, b):
     """Two copies of the graph in one, without losing or doubling a point."""
     days = {}

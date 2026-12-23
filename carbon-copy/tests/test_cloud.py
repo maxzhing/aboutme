@@ -30,7 +30,10 @@ elif a[1] == "create": rel.mkdir()
 elif a[1] == "upload":
     if (d / "full").exists(): sys.exit("upload failed")
     shutil.copy(a[3], rel)
-elif a[1] == "download": shutil.copy(rel / a[a.index("--pattern") + 1], a[a.index("--dir") + 1])
+elif a[1] == "download":                                             # every pattern that exists, and an error only if none does
+    got = [rel / a[i + 1] for i, x in enumerate(a) if x == "--pattern" and (rel / a[i + 1]).exists()]
+    if not got: sys.exit("no assets match the file pattern")
+    for f in got: shutil.copy(f, a[a.index("--dir") + 1])
 elif a[1] == "delete-asset": (rel / a[3]).unlink()
 '''
 
@@ -93,6 +96,11 @@ def test_the_hourly_graph_travels_on_its_own_and_is_never_lost(github, tmp_path,
     monkeypatch.setenv("CARBON_HOME", str(tmp_path / "again"))
     cloud.start(lambda *a: None)
     assert daytime.hours() == [day("2026-12-01", "a", "b")]
+    (github / "release" / "today.json").write_text(json.dumps(dict(day="2026-12-23", points=[dict(m=383, closed=False, long=[53.99, 80.04]), dict(m=390, closed=True, long=[56.33, 87.23])])))
+    monkeypatch.setenv("CARBON_HOME", str(tmp_path / "old file"))
+    cloud.start(lambda *a: None)
+    x = daytime.hours()[-1]
+    assert x["rough"] and [p["at"][11:] for p in x["points"]] == ["15:53", "16:47"] and x["points"][1]["long"] == dict(v=20056.33, b=20087.23, c=56.33, f=87.23, miss=0, did=[])
 
 
 def test_what_is_saved(github, tmp_path, monkeypatch):

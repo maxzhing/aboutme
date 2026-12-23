@@ -166,8 +166,8 @@ def hours(up=False):
         must("release", "upload", TAG, str(f), "--repo", repo(), "--clobber")
         return
     with tempfile.TemporaryDirectory() as t:
-        gh("release", "download", TAG, "--repo", repo(), "--pattern", f.name, "--dir", t)            # nothing there yet is fine: the memory has its own copy
-        days = daytime.merge(daytime.hours(), daytime.hours(Path(t) / f.name))
+        gh("release", "download", TAG, "--repo", repo(), "--pattern", f.name, "--pattern", "today.json", "--dir", t)            # nothing there yet is fine: the memory has its own copy
+        days = daytime.merge(daytime.merge(daytime.first_day(Path(t) / "today.json", config.load()["account"]["practice_start"]), daytime.hours()), daytime.hours(Path(t) / f.name))
     if days:
         f.write_text(json.dumps(dict(days=days)))
 
