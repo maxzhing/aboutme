@@ -11,7 +11,7 @@ from . import account, answers, cal, config, core, history, learn, picks, rider,
 from .score import score_all
 
 COVER = dict(zip(range(2001, 2027), (.69, .70, .70, .72, .72, .73, .74, .76, .76, .77, .78, .83, .85, .86, .89, .93, .96, .97, .98, 1., .83, .87, .91, .94, .97, 1.)))
-TRIED_BEFORE = 22000                  # versions the starter kit already tried on this history
+TRIED_BEFORE = 25500                  # versions already tried on this history: the starter kit's 22,000 and the lab's 3,500
 RULES = 3                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted. 3: the review's fixes
 PRICE_ONLY = ("trend", "stability", "candles")
 

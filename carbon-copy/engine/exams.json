@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 22000,
+ "tried_before": 25500,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -113,6 +113,48 @@
    "result": "0.000, then +0.030, then +0.018. 0 is a coin flip",
    "verdict": "mixed",
    "say": "Not far enough from 0 to rule out luck in any period"
+  },
+  {
+   "group": "New search, December 2026: 3,456 ways to ride winners",
+   "name": "The best recipe on the practice years, 2001 to 2012",
+   "result": "$20,000 became $173,008 to $666,516, depending on the day of the month it traded. The fund made about $27,000",
+   "verdict": "mixed",
+   "say": "It was picked because it won here, so this proves nothing. Look at the next row"
+  },
+  {
+   "group": "New search, December 2026: 3,456 ways to ride winners",
+   "name": "The same recipe, 2013 to November 2020",
+   "result": "$37,465 to $72,044. Today's Rider made $70,523 to $78,861, and the fund about $54,000",
+   "verdict": "bad",
+   "say": "Behind today's Rider on all 4 start days, so it was not let into the app. That rule was written down before the search"
+  },
+  {
+   "group": "New search, December 2026: 3,456 ways to ride winners",
+   "name": "The same recipe, 2021 to November 2026",
+   "result": "$61,531 to $99,987. Today's Rider made $46,443 to $55,557, and the fund about $43,000",
+   "verdict": "mixed",
+   "say": "Ahead here, but it had to win in both later periods"
+  },
+  {
+   "group": "New search, December 2026: 3,456 ways to ride winners",
+   "name": "Do past rankings tell you what wins next?",
+   "result": "Recipes that did best in 2001 to 2012 did slightly worse than average in 2013 to 2020 (−0.28), then better than average after (+0.49)",
+   "verdict": "bad",
+   "say": "A big winner on old prices is a poor guide to the next years"
+  },
+  {
+   "group": "New search, December 2026: 3,456 ways to ride winners",
+   "name": "Today's Rider on its own, on 4 start days in each later period",
+   "result": "Ahead of the fund in 8 of 8 runs since 2013",
+   "verdict": "good",
+   "say": "The start days share the same years, so this counts as about 2 results, not 8. From 2001 to 2012 it trailed a typical random picker"
+  },
+  {
+   "group": "New search, December 2026: 3,456 ways to ride winners",
+   "name": "More money for the Rider: 75% and not 50%",
+   "result": "$61,065 against $55,550, $45,035 against $42,151, and $39,841 against $41,552",
+   "verdict": "mixed",
+   "say": "Slightly more money in two of three periods, with deeper falls. The split stays at half and half"
   },
   {
    "group": "Starter kit",

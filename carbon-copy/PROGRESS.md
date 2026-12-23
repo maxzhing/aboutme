@@ -9,7 +9,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | 2 Rider, short term, analysts | Built | Same 10 and 5 stocks as the starter kit on 12 month ends. The exact-answer and no-peeking tests pass |
 | 3 Skill test, time machine | Built and passing | Tables below |
 | 4 Accounts, brakes, ledger | Built | A demo year runs in 50 seconds, and changing one old byte is detected |
-| 5 App | Built | 33 states, each on phone and desktop, light and dark: `node tests/app_check.mjs` |
+| 5 App | Built, then redesigned | 33 states, each on phone and desktop, light and dark, plus the motion: `node tests/app_check.mjs` |
 | 6 News, Ripple, Crowd, Candles, X | Built | 48 hand-labeled headlines. FinBERT gets the tone right on 20 of 21 clear ones. X stops exactly at its cap, and spends nothing at 0 |
 | 7 Boom radar | Built, and run for real once | All 12 themes got a stage with evidence in 10 minutes. arXiv, Hacker News, Bluesky and USAspending answered |
 | 8 Learning | Built | A made-up year matches the trust formula. `engine/starter_brain.json` lists every exam |
@@ -54,9 +54,27 @@ What this says, good and bad:
 - **Short term did better, with wild swings.** Its worst fall was 60%, and it was up to 42% behind the fund. Five stocks at a time is mostly luck.
 - **The 2017 to 2020 short-term result is "too good",** so it was treated as a leak. Replacing every price after a day changed nothing before it. Week-old information gave $66,180 and two-week-old $47,497. So it isn't a leak.
 - Dead companies are missing from the old prices: 74% of the index has prices in 2001 to 2012, 84% in 2010 to 2016, and 92% or more later. That flatters every result.
-- Recipes tried: 15 here, about 20 more reruns to explain the results, and more than 22,000 in the starter kit. The best of many tries is usually luck.
+- Recipes tried up to here: 15, about 20 more reruns to explain the results, and more than 22,000 in the starter kit. The best of many tries is usually luck.
 
 Final training after the exams moved the votes: Quality 13 to 21.6, Growth 12 to 15.9, Ripple 5 to 12.3, Owners 25 to 20.9, Trend 18 to 16.7, and Value 18 to 0.5. Value did badly in 2017 to 2020. That's what the formula says, and it's a big move on weak evidence.
+
+## The search for a bigger lead (past-data test, December 23, 2026)
+
+The plan and the rule for judging it were committed before the first result (`engine/lab.py`). Money from $20,000, on 4 start days in the month:
+
+| Recipe | 2001 to 2012, practice | 2013 to Nov 2020 | 2021 to Nov 2026 |
+|---|---|---|---|
+| Best of 3,456 | $173,008 to $666,516 | $37,465 to $72,044 | $61,531 to $99,987 |
+| Average of the best 50 | $124,109 to $202,982 | $52,004 to $63,215 | $62,618 to $75,339 |
+| Today's Rider | $26,755 to $40,048 | $70,523 to $78,861 | $46,443 to $55,557 |
+| S&P 500 fund | about $27,000 | about $54,000 | about $43,000 |
+
+- **Nothing was changed.** A new recipe had to beat today's Rider and the fund in both later periods. Neither did.
+- Rankings on the practice years didn't predict 2013 to 2020 at all (−0.28), and only partly 2021 on (+0.49).
+- On shuffled stocks, where nothing has skill, the best of 3,456 still scored up to 1.69. The real best scored 2.11. So most of its lead over a random picker could be luck.
+- Today's Rider by itself beat the fund on all 8 later runs. They share the same years, so that's about 2 results, not 8. On the practice years it did worse than a random picker, partly because dead companies are missing.
+- **The split between the Rider and the analysts stays at half.** 56 ways to split were tried on groups of stocks that include dead companies. The best one up to 2012 (25% Rider) did worse than today's after that. Giving the Rider more money raised the average lead in every era, and the falls too. On real stocks with price clues, 75% gave $39,841, $61,065 and $45,035, against $41,552, $55,550 and $42,151 today.
+- The lab's Rider matches the starter kit's own code to the dollar on all 12 runs.
 
 ## Sources, tried on December 23, 2026
 

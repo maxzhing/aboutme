@@ -5,12 +5,15 @@ function App(D, storeKey, clock, online) {
   let desk = Desk(D, box.get(), clock);
   const S = () => desk.S, save = () => box.set(desk.S);
   const app = document.getElementById("app");
-  const ui = {tab: "tickets", ask: null, slide: null, fresh: new Set(), odds: "1 year", query: "", since: "auto", more: 12, busy: null, say: ""};
+  const ui = {tab: "tickets", ask: null, slide: null, go: "go go-deal", was: null, fresh: new Set(), odds: "1 year", query: "", since: "auto", more: 12, busy: null, say: ""};
   const NAME = {long: "Long term", short: "Short term"}, WHO = {rider: "the Rider", analysts: "the analysts", short: "short term", round: "StockPrediction"};
-  const TABS = [["tickets", "Tickets", "M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4z"], ["board", "Scoreboard", "M4 18l5-7 4 4 7-10"], ["ideas", "Ideas", "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20"],
-    ["booms", "Booms", "M4 20h16M6 20v-5M11 20V11M16 20V5"], ["report", "Report", "M6 4h12v16H6zM9 9h6M9 13h6"]];
+  const TABS = [["tickets", "Tickets", `<path d="M7 3.5h13v12H7z" fill="none"/><path d="M4 7v13h13" fill="none"/><path d="M10 7.5h7M10 11h4"/>`], ["board", "Scoreboard", `<path d="M2.5 4.5h19v15h-19z" fill="none"/><path d="M5 15l4-5 3.5 3 5-6" fill="none"/><circle cx="17.5" cy="7" r="1.6" fill="currentColor"/>`],
+    ["ideas", "Ideas", `<path d="M4 3.5h16v17H4zM8.5 3.5v17M11 8h6M11 12h6M11 16h4" fill="none"/>`], ["booms", "Booms", `<path d="M2 19.5C8 19.5 8 5 13 5s4 9 9 10" fill="none"/><circle cx="13" cy="5" r="2" fill="currentColor"/>`],
+    ["report", "Report", `<path d="M5 3.5h14v17H5zM5 8h14M14.5 8v12.5" fill="none"/><path d="M7.5 12h4M7.5 16h4"/>`]];
+  const still = matchMedia("(prefers-reduced-motion: reduce)"), move = (e, frames, o) => still.matches || !e?.animate ? null : e.animate(frames, o);
   const cap = x => x[0].toUpperCase() + x.slice(1), hundred = x => Math.round(x * 100 + 1e-6);
-  const icon = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${p}"/></svg>`;
+  const icon = p => `<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${p}</svg>`;
+  const MARK = `<svg width="25" height="25" viewBox="0 0 25 25" aria-hidden="true"><path d="M8.5 8.5h15v15h-15z" fill="var(--pink)"/><path d="M5 5h15v15H5z" fill="var(--yellow)" stroke="var(--ink)"/><path d="M1.5 1.5h15v15h-15z" fill="var(--white)" stroke="var(--ink)"/><path d="M1.5 1.5h15v4h-15z" fill="var(--ink)"/></svg>`;
   const tone = x => x > 0 ? "up" : x < 0 ? "down" : "";
   const dir = (x, d = 1) => `<span class="${tone(x)}">${signed(x, d)}</span>`;
   const list = (x, c = "bullets") => `<ul class="${c}">${x.map(y => `<li>${esc(y)}</li>`).join("")}</ul>`;
@@ -21,21 +24,32 @@ function App(D, storeKey, clock, online) {
   function draw() {
     document.documentElement.dataset.theme = S().look === "auto" ? "" : S().look;
     if (!S().look || S().look === "auto") delete document.documentElement.dataset.theme;
-    const top = scrollY;
+    const top = scrollY, main = ui.tab === "tickets" && ui.was;
+    app.className = ui.go;
     if (!hasData()) app.innerHTML = frame(noData(), false);
     else if (!S().mode) app.innerHTML = frame(choose(), false);
     else app.innerHTML = frame(({tickets, board, ideas, booms, report, settings})[ui.tab](), true);
     charts();
     scrollTo(0, top);
-    ui.slide = null;
+    if (main) {                                            /* the form shrinks to its stub, or grows back, in place of a jump */
+      const e = document.querySelector(`[data-stack="${CSS.escape(main.id)}"]`), now = e?.offsetHeight;
+      const up = e ? e.getBoundingClientRect().top - 14 : 0;
+      if (up < 0) {                                        /* the button was at the bottom of a long form, so follow the paper up to where it slides out */
+        scrollTo(0, top + up);
+        move(document.getElementById("main"), [{transform: `translateY(${up}px)`}, {transform: "none"}], {duration: 380, easing: "cubic-bezier(.3,.7,.2,1)"});
+      }
+      if (now) move(e, [{height: main.h + "px", overflow: "clip"}, {height: now + "px", overflow: "clip"}], {duration: 380, easing: "cubic-bezier(.3,.7,.2,1)"});
+    }
+    ui.slide = ui.was = null; ui.go = "";
   }
+  const before = id => { const e = document.querySelector(`[data-stack="${CSS.escape(id)}"]`); if (e) ui.was = {id, h: e.offsetHeight}; };
   const hasData = () => D.modes.long.opened || D.ideas || D.modes.long.tickets.length || D.modes.short.tickets.length;
   function frame(body, full) {
     const two = full && ui.tab === "tickets";
-    return `${D.demo ? `<p class="demo" role="note">Demo. Every company, price and result here is made up.</p>` : ""}
-<header class="top wrap"><div class="bar"><span class="mark">StockPrediction</span>
+    return `${D.demo ? `<p class="demo" role="note">Demo. Everything here is made up.</p>` : ""}
+<header class="top wrap"><div class="bar"><span class="mark">${MARK}StockPrediction</span>
 ${full ? `<nav class="tabs" aria-label="Screens">${TABS.map(([k, n, p]) => `<button data-go="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${icon(p)}${n}</button>`).join("")}</nav>
-<button class="icon" data-go="settings" aria-label="Settings" ${ui.tab === "settings" ? 'aria-current="page"' : ""}>${icon("M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5")}</button>` : ""}</div>
+<button class="icon" data-go="settings" aria-label="Settings" ${ui.tab === "settings" ? 'aria-current="page"' : ""}>${icon(`<path d="M3 7h18M3 17h18"/><path d="M14 3.5h3.5v7H14zM6.5 13.5H10v7H6.5z" fill="currentColor"/>`)}</button>` : ""}</div>
 ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">${["short", "long"].map(k => `<button class="pad" data-mode="${k}" aria-pressed="${S().mode === k}"><b>${NAME[k]}</b><span>${k === "short" ? "5 stocks, for months" : "More stocks, for years"}</span></button>`).join("")}</div>` : ""}</header>
 <main class="wrap ${two ? "two" : ""}" id="main">${full ? `<div>${notices()}${body}</div>${two ? `<aside class="side" aria-label="Scoreboard">${boardBody(true)}</aside>` : ""}` : body}</main><div class="vh" role="status" aria-live="polite" id="say">${esc(ui.say)}</div>`;
   }
@@ -44,10 +58,10 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
   function notices() {
     const out = [], st = D.status, old = desk.age(), last = st.data_day;
     if (ui.newer) out.push(`<div class="note"><p>A newer page is ready.</p><div class="row"><button class="btn main" data-act="reload">Load it</button></div></div>`);
-    if (st.state === "alarm") out.push(`<div class="note bad"><h2>The AI stopped itself</h2><p>${esc(st.text)}</p><p class="small quiet">No new tickets until this is fixed. Run <b>carbon status</b> on your computer to see more.</p></div>`);
-    if (D.paused) out.push(`<div class="note"><h2>StockPrediction is paused</h2><p>It isn't loading prices or making decisions. Run <b>carbon resume</b> on your computer to start it again.</p></div>`);
+    if (st.state === "alarm") out.push(`<div class="note bad"><h2>The AI stopped itself</h2><p>${esc(st.text)}</p><p class="small quiet">No new tickets until this is fixed. To see more, run <b>status</b> with the button on GitHub, or type <b>carbon status</b> on a computer.</p></div>`);
+    if (D.paused) out.push(`<div class="note"><h2>StockPrediction is paused</h2><p>It isn't loading prices or making decisions. To start it again, run <b>resume</b> with the button on GitHub, or type <b>carbon resume</b> on a computer.</p></div>`);
     if (D.loading) out.push(progress());
-    if (desk.stale()) out.push(`<div class="note bad"><h2>No new tickets right now</h2><p>Prices are ${plural(old, "trading day")} old. The computer that runs StockPrediction hasn't loaded any since ${WEEK[weekday(last)]}, ${nice(last)}.</p><p class="small quiet">Old prices make bad tickets, so buys are hidden until it catches up. Sell tickets stay.</p></div>`);
+    if (desk.stale()) out.push(`<div class="note bad"><h2>No new tickets right now</h2><p>Prices are ${plural(old, "trading day")} old. The morning run hasn't loaded any since ${WEEK[weekday(last)]}, ${nice(last)}.</p><p class="small quiet">Old prices make bad tickets, so buys are hidden until it catches up. Sell tickets stay.</p></div>`);
     else if (st.state === "waiting") out.push(`<div class="note"><p>Prices for ${nice(st.wanted)} aren't out yet, so this uses ${nice(last)}. It will try again on its next run.</p></div>`);
     for (const b of D.modes[S().mode].brakes) out.push(`<div class="note bad"><h2>A brake is on</h2><p>${esc(b.text)}</p></div>`);
     const down = D.health.filter(h => h.status === "down");
@@ -62,7 +76,7 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
   }
   const progress = () => `<div class="note"><h2>Loading price history</h2><p>${D.loading.done} of ${D.loading.total} days. The free plan allows 5 a minute, so the first load takes up to 2 hours. If it stops, it picks up where it left off.</p><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${D.loading.total}" aria-valuenow="${D.loading.done}" aria-label="Days loaded"><i style="width:${100 * D.loading.done / D.loading.total}%"></i></div></div>`;
   function noData() {
-    return `<div style="max-width:620px"><h1 tabindex="-1">No prices yet</h1><div class="panel" style="margin-top:14px">${D.loading ? progress() : ""}<p>StockPrediction needs stock prices before it can make its first ticket.${D.status.text ? ` ${esc(D.status.text)}` : ""}</p>
+    return `<div style="max-width:620px"><h1 tabindex="-1">No prices yet</h1><div class="panel" style="margin-top:16px">${D.loading ? progress() : ""}<p>StockPrediction needs stock prices before it can make its first ticket.${D.status.text ? ` ${esc(D.status.text)}` : ""}</p>
 <ol style="padding-left:20px;margin:12px 0"><li>Get the free keys. <b>carbon setup</b> tells you where to click.</li><li>Put them in the file called <b>.env</b>.</li><li>Run <b>carbon run</b>. The first time takes up to 2 hours.</li></ol>
 <p class="quiet small">To look around first, run <b>carbon demo</b>. It makes a year of made-up trades and says so on every screen.</p></div></div>`;
   }
@@ -80,15 +94,14 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
 <div><dt>1 time in 20, it did worse than this</dt><dd>${to(o.bad_case)} <small>The fund: ${to(o.fund_bad_case)}</small></dd></div>
 <div><dt>Biggest drop along the way, 2001 to 2026</dt><dd>−${drop[m]}% <small>The fund: −${drop.fund}%</small></dd></div></dl>${extra}</div>`;
   }
-  const oddsNote = `<p class="small quiet" style="margin-top:12px">Past-data test, February 2001 to November 2026. Real results can be lower or negative. Companies that dropped out of the index are missing from the old prices, which makes both modes look better than they were.</p>`;
+  const oddsNote = `<p class="small quiet" style="margin-top:14px;max-width:80ch">Past-data test, February 2001 to November 2026. Real results can be lower or negative. Companies that dropped out of the index are missing from the old prices, which makes both modes look better than they were.</p>`;
   function choose() {
-    return `<h1 tabindex="-1">Which one do you want to follow?</h1><p style="margin:8px 0;max-width:64ch">Both run all the time with practice money. You can switch whenever you like, and switching never sells anything.</p><p class="small quiet">How long would you hold?</p>${times()}
-<div class="cards">${["short", "long"].map(m => odds(m, `<button class="btn" data-pick="${m}">Follow ${NAME[m].toLowerCase()}</button>`)).join("")}</div>${oddsNote}
-<p class="small quiet" style="margin-top:12px;max-width:70ch">This is a learning project, not financial advice. The AI trades practice money only. Copy a trade only with money that you can afford to lose.</p>`;
+    return `<h1 tabindex="-1">Which one do you want to follow?</h1><p style="margin:12px 0 14px;max-width:62ch">Both run all the time with practice money. You can switch whenever you like, and switching never sells anything.</p><p class="small ondesk" style="margin:0">How long would you hold?</p><div class="desk">${times()}</div>
+<div class="cards">${["short", "long"].map(m => odds(m, `<button class="btn" data-pick="${m}">Follow ${NAME[m].toLowerCase()}</button>`)).join("")}</div><div class="ondesk" style="max-width:none">${oddsNote}<p class="small quiet" style="margin-top:10px;max-width:80ch">This is a learning project, not financial advice. The AI trades practice money only. Copy a trade only with money that you can afford to lose.</p></div>`;
   }
 
   /* ---- tickets ---- */
-  function sure(n) { return `<div class="sure"><i aria-hidden="true">${Array.from({length: 10}, (_, k) => `<b class="${k < n ? "on" : ""}"></b>`).join("")}</i><span>${n} out of 10</span></div>`; }
+  function sure(n) { return `<div class="sure"><i aria-hidden="true">${Array.from({length: 10}, (_, k) => `<b class="${k < n ? "on" : ""}" style="--k:${k}"></b>`).join("")}</i><span>${n} out of 10</span></div>`; }
   const share = p => p >= .9995 ? "all" : pct(p);
   function maker(t) {
     if (t.reason === "alone" || t.reason === "round") return NAME[t.mode].toLowerCase();
@@ -100,40 +113,37 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
     if (x.days >= n) return "";
     return `<p class="practice">Practice period, day ${Math.max(1, x.days)} of ${n}. The AI hasn't been graded yet.</p>`;
   }
-  function ticket(t) {
-    const buy = t.side === "buy", b = S().budget, m = D.modes[t.mode], normal = D.normal["63"], r = t.odds && t.odds.map(x => hundred(x));
+  function ticket(t, i) {
+    const buy = t.side === "buy", b = S().budget, normal = D.normal["63"], r = t.odds && t.odds.map(x => hundred(x));
     if (r) r[1] = 100 - r[0] - r[2];
     const nn = normal.map(x => hundred(x)); nn[1] = 100 - nn[0] - nn[2];
-    const start = t.account || D.limits.start, asking = ui.ask === t.id;
-    const head = buy ? `Buy ${esc(t.sym)}` : `Sell ${share(t.part) === "all" ? "all your" : share(t.part) + " of your"} ${esc(t.sym)}`;
-    const money = buy ? (t.mine < .01 ? `<p class="amount">$0.00 <small>of your ${usd(b, b % 1 ? 2 : 0)}</small></p><p class="small">Your budget is all in use, so there's nothing to buy with.</p>`
-        : `<p class="amount">${usd(t.mine)} <small>of your ${usd(b, b % 1 ? 2 : 0)}</small></p>${t.starter ? `<p class="small">One of the AI's 5 stocks, a fifth of your money</p>` : `<p class="small">The AI put in ${usd(t.usd, 0)} of its ${usd(start, 0)}</p>`}${t.short_of ? `<p class="small">Smaller than usual, because that's all you have left.</p>` : ""}`)
-      : `<p class="amount">${usd(t.mine)} <small>at the last price</small></p><p class="small">${t.part >= .9995 ? "Everything you hold in it" : `${pct(t.part)} of what you hold in it. Keep the rest`}</p>`;
-    const by = buy ? `Copy by ${desk.deadline(t.fill)}` : t.fill && !desk.past(t.fill) ? `Copy by ${desk.deadline(t.fill)}` : "Stays here until you mark it";
-    return `<li class="stack" data-stack="${esc(t.id)}"><article class="ticket paper" aria-label="${head}">
-<div class="t1"><b>${head}</b><span>${by}</span></div><p class="who">${esc(t.name)}. From ${esc(maker(t))}</p>
-<div class="big">${money}${buy && t.skip ? `<p class="small">Skip it if the price is above ${usd(t.skip)}</p>` : ""}</div>
-<dl class="fields">${buy && t.sure != null ? `<div><dt>How sure</dt><dd>${sure(t.sure)}<span class="quiet">Sets the size of the trade. It isn't a chance of being right</span></dd></div>` : ""}
-${buy && t.who[0] === "rider" && t.who.length === 1 ? `<div><dt>Size</dt><dd>An equal slot, the same for each of the Rider's 10 stocks</dd></div>` : ""}
-${r ? `<div><dt>3 months</dt><dd>Buy ${r[0]}&ensp;Hold ${r[1]}&ensp;Sell ${r[2]}<br><span class="quiet">Normal is ${nn[0]}, ${nn[1]}, ${nn[2]}</span></dd></div>` : ""}
-<div><dt>Why</dt><dd>${esc(t.why.join(". "))}.</dd></div>${t.worry.length ? `<div><dt>Worry</dt><dd>${esc(t.worry.join(". "))}.</dd></div>` : ""}</dl>
-${practice(t.mode)}
-<div class="perf">${asking ? `<form class="ask" data-form="price" data-id="${esc(t.id)}"><label for="price">What price did you get?</label><div class="row"><input class="price" id="price" name="price" type="number" inputmode="decimal" min="0.01" step="any" required value="${t.ref ? t.ref.toFixed(2) : ""}"><button class="btn main">${buy ? "Save my copy" : "Save my sale"}</button><button type="button" class="btn link" data-act="cancel">Cancel</button></div></form>`
-      : `${buy && t.mine < .01 ? "" : `<button class="btn main" data-copy="${esc(t.id)}">${buy ? "I copied it" : "I sold it"}</button>`}<button class="btn" data-skip="${esc(t.id)}">Skip</button><button class="btn link" data-facts="${esc(t.id)}">See the facts</button>`}</div></article></li>`;
+    const start = t.account || D.limits.start, asking = ui.ask === t.id, broke = buy && t.mine < .01;
+    const side = buy ? "Buy" : `Sell ${share(t.part) === "all" ? "all your" : share(t.part) + " of your"}`, head = `${side} ${esc(t.sym)}`;
+    const cell = (n, v) => `<div><dt>${n}</dt><dd>${v}</dd></div>`, by = t.fill && (buy || !desk.past(t.fill)) ? desk.deadline(t.fill) : "";
+    const say = buy ? broke ? "Your budget is all in use, so there's nothing to buy with." : t.short_of ? "Smaller than usual, because that's all you have left." : "" : by ? "" : "It stays here until you mark it.";
+    return `<li class="stack" style="--i:${Math.min(i, 5)}" data-stack="${esc(t.id)}"><article class="ticket paper" aria-label="${head}">
+<div class="t1"><b>${side} <strong>${esc(t.sym)}</strong></b><p class="amount">${usd(t.mine)} <small>${buy ? `of your ${usd(b, b % 1 ? 2 : 0)}` : "at the last price"}</small></p><p class="who">${esc(t.name)}. From ${esc(maker(t))}</p></div>
+<dl class="cells">${by ? cell("Copy by", by[0].toUpperCase() + by.slice(1)) : ""}${buy ? (t.skip ? cell("Skip it above", usd(t.skip)) : "") + (t.starter ? cell("Its size", "A fifth of your money") : cell("The AI put in", `${usd(t.usd, 0)} <span class="more">of its ${usd(start, 0)}</span>`)) : cell("How much", t.part >= .9995 ? "Everything you hold in it" : `${pct(t.part)} of it. Keep the rest`)}</dl>
+<dl class="fields">${buy && t.sure != null ? `<div><dt>How sure</dt><dd>${sure(t.sure)}</dd></div>` : ""}
+<div><dt>Why</dt><dd>${esc(t.why.join(". "))}.${buy && t.who[0] === "rider" && t.who.length === 1 ? " Every one of the Rider's 10 stocks gets an equal slot." : ""}</dd></div>${t.worry.length ? `<div><dt>Worry</dt><dd>${esc(t.worry.join(". "))}.</dd></div>` : ""}
+${r ? `<div><dt>3 months</dt><dd>Buy ${r[0]}&ensp;Hold ${r[1]}&ensp;Sell ${r[2]} <span class="quiet">(normal is ${nn[0]}, ${nn[1]}, ${nn[2]})</span></dd></div>` : ""}</dl>
+${say ? `<p class="said">${say}</p>` : ""}${practice(t.mode)}
+<div class="perf">${asking ? `<form class="ask" data-form="price" data-id="${esc(t.id)}"><label for="price">What price did you get?</label><div class="row"><input class="price" id="price" name="price" type="number" inputmode="decimal" min="0.01" step="any" required value="${t.ref ? t.ref.toFixed(2) : ""}"><button class="btn main yes">${buy ? "Save my copy" : "Save my sale"}</button><button type="button" class="btn link" data-act="cancel">Cancel</button></div></form>`
+      : `${broke ? "" : `<button class="btn yes" data-copy="${esc(t.id)}">${buy ? "I copied it" : "I sold it"}</button>`}<button class="btn no" data-skip="${esc(t.id)}">Skip</button><button class="btn link" data-facts="${esc(t.id)}">See the facts</button>`}</div></article></li>`;
   }
   function sheet(k) {
-    const copied = k.status === "copied", slide = ui.slide === k.id ? "slide" : "";
-    const n = copied ? (k.usd / k.price) : 0;
-    return `<li class="stack marked"><article class="ticket paper" style="padding-bottom:12px"><div class="t1"><b>${k.side === "buy" ? "Buy" : "Sell"} ${esc(k.sym)}</b><span>${copied ? (k.side === "buy" ? "Copied" : "Sold") : "Skipped"}</span></div><p class="who">${esc(k.name)}</p></article>
-<div class="sheet paper ${copied ? "" : "skip"} ${slide}">${copied ? `<p class="amount">${usd(k.usd)}</p><p>${k.side === "buy" ? "Bought" : "Sold"} ${n.toFixed(4)} shares at ${usd(k.price)} on ${nice(k.day)}</p>` : `<p>You skipped this one.</p>`}<button class="btn link" data-undo="${esc(k.id)}">Undo</button></div></li>`;
+    const copied = k.status === "copied", slide = ui.slide === k.id ? "slide" : "", n = copied ? k.usd / k.price : 0, word = copied ? (k.side === "buy" ? "Copied" : "Sold") : "Skipped";
+    return `<li class="stack marked" data-stack="${esc(k.id)}"><article class="ticket paper"><div class="t1"><b>${k.side === "buy" ? "Buy" : "Sell"} <strong>${esc(k.sym)}</strong></b><span class="stamp ${slide}">${word}</span><p class="who">${esc(k.name)}</p></div></article>
+<div class="sheet paper ${copied ? "" : "skip"} ${slide}">${copied ? `<p class="small">Your copy</p><p class="pen">${usd(k.usd)}</p><p class="pen2">${n.toFixed(4)} shares<br>at ${usd(k.price)}, ${nice(k.day)}</p>` : `<p>You skipped this one.</p>`}<button class="btn link" data-undo="${esc(k.id)}">Undo</button></div></li>`;
   }
   function slip(x) {
     const {t, k, status} = x, ai = t.ai, side = t.side === "buy" ? "Buy" : "Sell";
     const word = {copied: t.side === "sell" ? "Sold" : "Copied", skipped: "Skipped", expired: "Expired", none: "Nothing to do", idle: "On hold"}[status];
     const did = !ai ? "" : ai.status === "filled" ? `The AI ${t.side === "buy" ? "bought" : "sold"} at ${usd(ai.price)}` : ai.status === "open" ? "The AI's order is still open" : ai.status === "above the skip price" ? `The AI skipped it too: ${usd(ai.price)} was above the skip price` : `The AI's order: ${esc(ai.status)}`;
-    const mine = k?.status === "copied" ? `You: ${usd(k.usd)} at ${usd(k.price)}. ` : status === "none" ? "You never copied this one. " : "";
-    return `<li class="${status}"><div><b>${side} ${esc(t.sym)}</b> ${word}<small>${nice(x.at)}. ${mine}${did}</small></div>${k ? `<button class="link" data-undo="${esc(k.id)}" aria-label="Undo ${side} ${esc(t.sym)}">Undo</button>` : ""}</li>`;
+    const mine = k?.status === "copied" ? `You: ${usd(k.usd)} at ${usd(k.price)}. ` : "";
+    return `<li class="${status}"><div><b>${side} ${esc(t.sym)}</b><small>${mine}${did}</small></div><div class="how">${k ? `<button class="link" data-undo="${esc(k.id)}" aria-label="Undo ${side} ${esc(t.sym)}">Undo</button> ` : ""}${word}</div></li>`;
   }
+  const slips = x => `<ul class="slips">${x.map((s, i) => (i && x[i - 1].at === s.at ? "" : `<li class="day"><h3>${nice(s.at, s.at.slice(0, 4) !== desk.eastern().day.slice(0, 4))}</h3></li>`) + slip(s)).join("")}</ul>`;
   function tickets() {
     const m = S().mode, open = desk.openTickets(), fresh = [...ui.fresh].map(id => S().marks[id]).filter(k => k && (k.mode === m || k.side === "sell")), r = desk.round();
     const sells = open.filter(t => t.side === "sell"), buys = open.filter(t => t.side === "buy"), old = desk.pastTickets(m).filter(x => !ui.fresh.has(x.t.id));
@@ -146,9 +156,9 @@ ${practice(t.mode)}
     return `<div class="head"><h1 tabindex="-1">Tickets</h1><span class="quiet small">Prices through ${WEEK[weekday(D.status.data_day)]}, ${nice(D.status.data_day)}</span></div>
 ${m === "short" ? roundCard(r) : ""}
 ${sells.length ? `<section aria-label="To sell"><ul>${sells.map(ticket).join("")}</ul></section>` : ""}${fresh.length ? `<ul>${fresh.map(sheet).join("")}</ul>` : ""}
-${buys.length ? `<section aria-label="To buy"><ul>${buys.map(ticket).join("")}</ul></section>` : ""}${empty}
+${buys.length ? `<section aria-label="To buy"><ul>${buys.map((t, i) => ticket(t, sells.length + i)).join("")}</ul></section>` : ""}${buys.some(t => t.sure != null) ? `<p class="foot">"How sure" sets the size of a trade. It isn't a chance of being right.</p>` : ""}${empty}
 ${budgetCard()}
-${old.length ? `<section><h2>Past tickets</h2><ul class="slips">${old.slice(0, ui.more).map(slip).join("")}</ul>${old.length > ui.more ? `<button class="btn" data-act="more">Show more</button>` : ""}</section>` : ""}`;
+${old.length ? `<section><h2>Past tickets</h2>${old.some(x => x.status === "none") ? `<p class="small ondesk" style="margin:-2px 0 10px">"Nothing to do" means a sale of something you never copied.</p>` : ""}${slips(old.slice(0, ui.more))}${old.length > ui.more ? `<button class="btn" style="margin-top:14px" data-act="more">Show more</button>` : ""}</section>` : ""}`;
   }
   function budgetCard() {
     const a = desk.inUse("long"), b = desk.inUse("short"), left = Math.max(0, S().budget - a - b);
@@ -181,34 +191,36 @@ ${old.length ? `<section><h2>Past tickets</h2><ul class="slips">${old.slice(0, u
     return {days, ai, fund, me: line, mine, has: !!me && me.days.length > 1};
   }
   const drop = x => { let top = -1e9, d = 0; for (const v of x) if (v != null) { top = Math.max(top, v); d = Math.max(d, 1 - v / top); } return d; };
+  const gap = x => Math.abs(x) < .05 ? "The AI and the fund are level." : `The AI is <b>${Math.abs(x).toFixed(1)} points ${x > 0 ? "ahead of" : "behind"}</b> the fund.`;
   function boardBody(side) {
     const m = D.modes[S().mode], k = S().mode;
     if (!m.opened) return `<section class="panel">${side ? "<h2>Scoreboard</h2>" : ""}<p>The practice account opens with its first trades. The score starts then, at 100 for everyone.</p></section>`;
-    const b = boardData(), z = x => x[x.length - 1], act = b.me && z(b.me);
-    const rows = [["The AI", z(b.ai), drop(b.ai)], ...(b.me ? [["You", act, drop(b.me)]] : []), ["S&amp;P 500 fund", z(b.fund), drop(b.fund)]];
-    const halves = Object.entries(m.halves).map(([h, x]) => [h === "rider" ? "The Rider's half" : h === "analysts" ? "The analysts' half" : null, x]).filter(x => x[0]);
-    const pick = (x, i) => `<tr><th scope="row">${x[0]}</th><td>${z(x[1]).toFixed(1)}</td><td>${(drop(x[1]) * 100).toFixed(0)}%</td></tr>`;
+    const b = boardData(), z = x => x[x.length - 1];
+        const halves = Object.entries(m.halves).map(([h, x]) => [h === "rider" ? "The Rider's half" : h === "analysts" ? "The analysts' half" : null, x]).filter(x => x[0]);
+    const parts = [...halves, ["A typical random picker", m.random], ["S&amp;P 500 fund", m.fund]], far = Math.max(10, ...parts.map(x => Math.abs(z(x[1]) - 100)));
+    const pick = ([n, v], i) => { const g = z(v) - 100; return `<div class="half" style="--i:${i * 3}"><span>${n}</span><b>${z(v).toFixed(1)}</b><span class="small quiet">fell ${(drop(v) * 100).toFixed(0)}% at worst</span><span class="track" aria-hidden="true"><i class="${g < 0 ? "neg" : ""}" style="${g < 0 ? "right" : "left"}:50%;width:${Math.abs(g) / far * 50}%"></i></span></div>`; };
     return `<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.days[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
+<dl class="reads">${[["The AI", b.ai, "ai"], ...(b.me ? [["You", b.me, "me"]] : []), ["S&amp;P 500 fund", b.fund, "fund"]].map(([n, v, c]) => `<div><dt><svg width="26" height="8" aria-hidden="true"><path class="ln ${c}" d="M1 4H25"/></svg>${n}</dt><dd>${z(v) == null ? "–" : z(v).toFixed(1)}<small>fell ${(drop(v) * 100).toFixed(0)}% at worst</small></dd></div>`).join("")}</dl><p>${gap(z(b.ai) - z(b.fund))}</p>
 ${b.has ? `<div class="seg" style="margin:10px 0" role="group" aria-label="Start of the chart"><button data-since="auto" aria-pressed="${ui.since !== "ai"}">Since my first copy</button><button data-since="ai" aria-pressed="${ui.since === "ai"}">Since the AI started</button></div>` : ""}
 <div class="chart" data-chart="board"></div>
-<table style="margin-top:10px"><thead><tr><th scope="col">Score</th><th scope="col">Now</th><th scope="col">Biggest drop</th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1] == null ? "" : r[1].toFixed(1)}</td><td>${(r[2] * 100).toFixed(0)}%</td></tr>`).join("")}</tbody></table>
 <details><summary>See the numbers behind the chart</summary><div class="scroll" tabindex="0" role="region" aria-label="Scores by date"><table><thead><tr><th scope="col">Date</th><th scope="col">AI</th>${b.me ? "<th scope=col>You</th>" : ""}<th scope="col">Fund</th></tr></thead><tbody>${b.days.map((d, i) => (b.days.length - 1 - i) % 5 ? "" : `<tr><th scope="row">${nice(d, 1)}</th><td>${b.ai[i].toFixed(1)}</td>${b.me ? `<td>${b.me[i] == null ? "" : b.me[i].toFixed(1)}</td>` : ""}<td>${b.fund[i].toFixed(1)}</td></tr>`).reverse().join("")}</tbody></table></div></details></section>
-<section class="panel"><h2>Which part is working</h2><table><thead><tr><th scope="col">Since the AI started</th><th scope="col">Now</th><th scope="col">Biggest drop</th></tr></thead><tbody>${halves.map(pick).join("")}${pick(["A typical random picker", m.random])}</tbody></table>
+<div class="${side ? "" : "cols"}"><section class="panel"><h2>Which part is working</h2><p class="small quiet">Since the AI started. The middle line is 100, where everyone began.</p>${parts.map(pick).join("")}
 <p class="small quiet" style="margin-top:8px">Random pickers make the same trades on the same days with random stocks. The AI is ahead of ${pct(m.beats)} of them.</p></section>
-${holdings(m, k)}`;
+${holdings(m, k)}</div>`;
   }
   function holdings(m, k) {
     const mine = Object.values(desk.holdings(k)).sort((a, b) => b.worth - a.worth);
     return `${mine.length ? `<section class="panel"><h2>What you hold</h2><table><thead><tr><th scope="col">Stock</th><th scope="col">Worth</th><th scope="col">Change</th></tr></thead><tbody>${mine.map(p => `<tr><th scope="row"><b>${esc(p.sym)}</b> <span class="quiet small">${esc(p.name)}</span></th><td>${usd(p.worth)}</td><td>${dir(p.worth / p.cost - 1)}</td></tr>`).join("")}</tbody></table></section>` : ""}
 <section class="panel"><h2>What the AI holds</h2><p class="small quiet">Practice account: ${usd(m.value, 0)}. ${pct(m.fund_part)} is in the S&amp;P 500 fund${m.cash_part > .004 ? ` and ${pct(m.cash_part)} in cash` : ""}.</p>
-${m.holdings.length ? `<ul class="lines">${m.holdings.map(h => `<li><button class="idea" data-stock="${esc(h.sym)}"><span><b>${esc(h.sym)}</b> ${esc(h.name)}</span><span class="num">${pct(h.w, 1)}</span><span class="small quiet">${cap(WHO[h.half])}, since ${nice(h.since, 1)}</span><span class="num small">${dir(h.gain)}</span></button>${h.why.length ? `<p class="small">${esc(h.why.join(". "))}.</p>` : ""}</li>`).join("")}</ul>` : `<p style="margin-top:8px">No stocks right now. All of it is in the fund${m.cash_part > .004 ? " and cash" : ""}.</p>`}</section>`;
+${m.holdings.length ? `${held(m.holdings.slice(0, 6))}${m.holdings.length > 6 ? `<details><summary>See the other ${m.holdings.length - 6}</summary>${held(m.holdings.slice(6))}</details>` : ""}` : `<p style="margin-top:8px">No stocks right now. All of it is in the fund${m.cash_part > .004 ? " and cash" : ""}.</p>`}</section>`;
   }
+  const held = x => `<ul class="lines">${x.map(h => `<li><button class="idea" data-stock="${esc(h.sym)}"><span><b>${esc(h.sym)}</b> ${esc(h.name)}</span><span class="num">${pct(h.w, 1)}</span><span class="small quiet">${cap(WHO[h.half])}, since ${nice(h.since, 1)}</span><span class="num small">${dir(h.gain)}</span></button>${h.why.length ? `<p class="small">${esc(h.why.join(". "))}.</p>` : ""}</li>`).join("")}</ul>`;
 
   /* ---- ideas ---- */
   const rows = () => D.ideas?.rows || [];
   function ideaRow(r, i) {
     const o = r.o[1].map(x => hundred(x));
-    return `<li><button class="idea" data-stock="${esc(r.s)}"><span><b>${i != null ? i + ". " : ""}${esc(r.s)}</b> ${esc(r.n)}</span><span class="num">${o[0]} / ${100 - o[0] - o[1]} / ${o[1]}</span><span class="small quiet">${esc(r.k)}${r.q && !r.q.ok ? ". Blocked by the skeptic" : ""}</span><span class="num small quiet">score ${r.z.toFixed(2).replace("-", "−")}</span></button></li>`;
+    return `<li><button class="idea" data-stock="${esc(r.s)}" style="--i:${Math.min(i ?? 0, 24)}"><span class="rank">${i ?? ""}</span><span><b>${esc(r.s)}</b> ${esc(r.n)}</span><span class="num odds3"><i>${o[0]}</i><i>${100 - o[0] - o[1]}</i><i>${o[1]}</i></span><span class="small quiet">${esc(r.k)}${r.q && !r.q.ok ? ". Blocked by the skeptic" : ""}</span><span class="num small quiet">score ${r.z.toFixed(2).replace("-", "−")}</span><span class="ink" style="width:calc((100% - 78px) * ${Math.max(0, Math.min(1, r.z / 3)).toFixed(3)})" aria-hidden="true"></span></button></li>`;
   }
   function found() {
     const q = ui.query.trim().toLowerCase(), all = rows();
@@ -220,16 +232,16 @@ ${m.holdings.length ? `<ul class="lines">${m.holdings.map(h => `<li><button clas
     if (!rows().length) return `<h1 tabindex="-1">Ideas</h1><div class="panel" style="margin-top:12px"><p>The list appears after the first run.</p></div>`;
     const n = D.normal["63"].map(x => hundred(x)), pins = S().pins.map(s => rows().find(r => r.s === s)).filter(Boolean);
     return `<div class="head"><h1 tabindex="-1">Ideas</h1><span class="quiet small">${rows().length.toLocaleString()} stocks scored on ${nice(D.ideas.day)}</span></div>
-<p class="small quiet" style="max-width:70ch">The three numbers are the chances to beat the S&amp;P 500, stay close to it, or trail it over 3 months. Normal is ${n[0]} / ${100 - n[0] - n[2]} / ${n[2]}. An honest ratio only leans a few points. A high place on this list is not a trade: only tickets are.</p>
-<form role="search" style="margin:14px 0" data-form="none"><label for="q" class="vh">Find a stock</label><input id="q" type="search" placeholder="Find a stock by name or ticker" value="${esc(ui.query)}" autocomplete="off"></form>
-${pins.length ? `<section class="panel"><h2>Your pins</h2><ul class="lines">${pins.map(r => ideaRow(r)).join("")}</ul></section>` : ""}<section class="panel" id="found">${found()}</section>`;
+<p class="small ondesk">The three numbers are the chances to beat the S&amp;P 500, stay close to it, or trail it over 3 months. Normal is ${n[0]} / ${100 - n[0] - n[2]} / ${n[2]}. An honest ratio only leans a few points. A high place on this list is not a trade: only tickets are. The ink line under each name is its score.</p>
+<form role="search" style="margin:0 0 16px" data-form="none"><label for="q" class="vh">Find a stock</label><input id="q" type="search" placeholder="Find a stock by name or ticker" value="${esc(ui.query)}" autocomplete="off"></form>
+${pins.length ? `<section class="panel ledger"><h2>Your pins</h2><ul class="lines">${pins.map(r => ideaRow(r)).join("")}</ul></section>` : ""}<section class="panel ledger" id="found">${found()}</section>`;
   }
   function openStock(sym, t) {
     const r = rows().find(x => x.s === sym), i = rows().indexOf(r), votes = D.report.votes, names = D.ideas?.analysts || [], held = ["long", "short"].flatMap(k => D.modes[k].holdings.filter(h => h.sym === sym));
     const label = {"21": "1 month", "63": "3 months", "252": "1 year"}, facts = r?.f?.length ? r.f : t?.facts || [];
     const bar = v => v == null ? `<span class="small quiet">No data</span>` : `<span class="track"><i class="${v < 0 ? "neg" : ""}" style="${v < 0 ? `right:50%;width:${-v / 3 * 50}%` : `left:50%;width:${v / 3 * 50}%`}"></i></span>`;
     const pin = S().pins.includes(sym), d = document.getElementById("dlg");
-    d.innerHTML = `<div class="dlg"><div class="bar"><div style="margin-right:auto"><h2 style="font-size:22px" id="dt">${esc(sym)}</h2><p>${esc(r?.n || t?.name || "")}</p></div><button class="btn" data-act="close">Close</button></div>
+    d.innerHTML = `<div class="dlg"><div class="bar"><div style="margin-right:auto"><h2 id="dt">${esc(sym)}</h2><p>${esc(r?.n || t?.name || "")}</p></div><button class="btn" data-act="close">Close</button></div>
 ${r ? `<p class="small quiet">${esc(r.k || "No sector on file")}. Last price ${usd(r.p)} on ${nice(D.ideas.day)}. Number ${i + 1} of ${rows().length}.</p>${held.length ? `<p class="small">The AI holds it: ${held.map(h => `${WHO[h.half]}, ${pct(h.w, 1)} of the account`).join("; ")}.</p>` : ""}
 <h3>Buy, hold or sell</h3><table><thead><tr><th scope="col">Over</th><th scope="col">Buy</th><th scope="col">Hold</th><th scope="col">Sell</th><th scope="col">Normal</th></tr></thead><tbody>${D.ideas.horizons.map((h, k) => { const [a, c] = r.o[k].map(x => hundred(x)), n = D.normal[h].map(x => hundred(x)); return `<tr><th scope="row">${label[h] || h + " days"}</th><td>${a}</td><td>${100 - a - c}</td><td>${c}</td><td>${n[0]}, ${100 - n[0] - n[2]}, ${n[2]}</td></tr>`; }).join("")}</tbody></table>
 <p class="small quiet">Out of 100. "Buy" means that it beats the S&amp;P 500 by more than half its usual swing.</p>
@@ -253,10 +265,19 @@ ${t ? `<h3>This ticket</h3><p>Decided ${when(t.at)} Eastern, using prices throug
     const b = D.booms;
     if (!b.month) return `<h1 tabindex="-1">Booms</h1><div class="panel" style="margin-top:12px"><p>Themes are measured on the first Saturday of the month. This fills in after the first one.</p></div>`;
     const groups = Object.keys(STAGE).map(s => [s, b.themes.filter(t => t.stage === s)]).filter(g => g[1].length);
-    return `<div class="head"><h1 tabindex="-1">Booms</h1><span class="quiet small">Measured ${nice(b.month, 1)}</span></div><p class="small quiet" style="max-width:70ch;margin-bottom:14px">In past data since 1963, industries that had doubled in a year beat the market over the next year only 45% of the time. So a boom alone is no reason to buy.</p>
-${groups.map(([s, x]) => `<section class="panel"><h2>${s}</h2><p class="small quiet">${STAGE[s]}</p><ul class="lines">${x.map(t => `<li><details><summary>${esc(t.name)}</summary><h3>Evidence</h3>${t.evidence.length ? list(t.evidence) : `<p class="quiet">No source answered for this theme yet.</p>`}
-<h3 style="margin-top:12px">Its companies</h3><ul class="bullets">${t.companies.map(([q, n, p]) => `<li><b>${esc(q)}</b> ${esc(n === q ? "" : n)}, about ${pct(p)} of its business</li>`).join("")}</ul>${t.past.length > 1 ? `<p class="small quiet" style="margin-top:10px">Before: ${runs(t.past)}</p>` : ""}</details></li>`).join("")}</ul></section>`).join("")}
+    return `<div class="head"><h1 tabindex="-1">Booms</h1><span class="quiet small">Measured ${nice(b.month, 1)}</span></div><p class="small ondesk">In past data since 1963, industries that had doubled in a year beat the market over the next year only 45% of the time. So a boom alone is no reason to buy.</p>
+<section class="panel"><h2>Where each theme stands</h2>${hill(b.themes)}</section>
+<section class="panel stages">${groups.map(([s, x]) => `<h2>${s}</h2><p class="small quiet">${STAGE[s]}</p><ul class="lines">${x.map(t => `<li><details><summary>${esc(t.name)}</summary><h3>Evidence</h3>${t.evidence.length ? list(t.evidence) : `<p class="quiet">No source answered for this theme yet.</p>`}
+<h3 style="margin-top:12px">Its companies</h3><ul class="bullets">${t.companies.map(([q, n, p]) => `<li><b>${esc(q)}</b>${n === q ? "" : " " + esc(n)}, about ${pct(p)} of its business</li>`).join("")}</ul>${t.past.length > 1 ? `<p class="small quiet" style="margin-top:10px">Before: ${runs(t.past)}</p>` : ""}</details></li>`).join("")}</ul>`).join("")}</section>
 <section class="panel"><h2>Suggested new themes</h2>${b.suggested.length ? `<p class="small quiet">Phrases that spread through new company filings. To follow one, add it to themes.toml.</p><ul class="bullets">${b.suggested.map(x => `<li><b>${esc(x.phrase)}</b>: ${x.companies} companies now, ${x.before} a year ago</li>`).join("")}</ul>` : `<p class="quiet">None this month.</p>`}</section>`;
+  }
+  /* a boom starts quiet, builds, gets crowded and fades: one dot for each theme */
+  function hill(themes) {
+    const W = Math.min(720, Math.max(300, (innerWidth >= 1000 ? 720 : innerWidth - (innerWidth >= 720 ? 92 : 68)))), H = 190, at = ["Quiet", "Early", "Building", "Crowded", "Fading"], y = [138, 124, 78, 34, 88], x = i => W * (.1 + .2 * i);
+    const path = `M0 142C${x(0)} 142 ${x(0) + 10} 140 ${x(1)} ${y[1]}S${x(2) - 14} 104 ${x(2)} ${y[2]}S${x(3) - W * .07} ${y[3]} ${x(3)} ${y[3]}S${x(4) - 16} 74 ${x(4)} ${y[4]}S${W - 8} 118 ${W} 124`;
+    let k = 0;
+    const n = at.map(s => themes.filter(t => t.stage === s).length);
+    return `<svg class="hill" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${at.map((s, i) => `${s}: ${n[i]}`).join(", ")}"><path class="ln ai trace" pathLength="1" d="${path}"/>${at.map((s, i) => `${Array.from({length: Math.min(n[i], 12)}, (_, q) => `<circle r="6" cx="${x(i) + (q % 3 - (Math.min(n[i], 3) - 1) / 2) * 15}" cy="${y[i] - 15 - Math.floor(q / 3) * 14}" style="--i:${k++}"/>`).join("")}<text x="${x(i)}" y="${H - 6}">${s}</text><text class="n" x="${x(i)}" y="${H - 21}">${n[i]}</text>`).join("")}</svg>`;
   }
   const runs = p => { const o = []; for (const [m, s] of p) if (!o.length || o[o.length - 1][1] !== s) o.push([m, s]); return o.map(([m, s]) => `${s} from ${MONTHS[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`).join(", "); };
 
@@ -267,7 +288,7 @@ ${groups.map(([s, x]) => `<section class="panel"><h2>${s}</h2><p class="small qu
     const groups = [...new Set(D.exams.rows.map(x => x.group))], RULE = {data: "Too little data", price: "Price too low", buyout: "Buyout signed", trouble: "Late filing or auditor trouble", offering: "New shares offered", chatter: "Far more posts than normal", jump: "Jumped with no report", earnings: "Earnings report soon", officers: "Officers selling", short: "Many shares sold short"};
     const ok = {ok: "Working", down: "Down", off: "Off", waiting: "Waiting", never: "Not tried yet", demo: "Sample data"};
     return `<div class="head"><h1 tabindex="-1">Report card</h1></div><div class="cols">
-<section class="panel"><h2>Is it skill?</h2><dl class="facts" style="margin-top:8px"><div><dt>Chance of real skill</dt><dd>${pct(r.chance)}<small class="quiet">${start ? "Starting guess, not measured" : r.days < 252 ? "Still mostly the starting guess of 75%" : "From graded days"}</small></dd></div>
+<section class="panel"><h2>Is it skill?</h2>${ruler(r.chance)}<dl class="facts" style="margin-top:14px"><div><dt>Chance of real skill</dt><dd>${pct(r.chance)}<small class="quiet">${start ? "Starting guess, not measured" : r.days < 252 ? "Still mostly the starting guess of 75%" : "From graded days"}</small></dd></div>
 <div><dt>Days graded</dt><dd>${r.days}<small class="quiet">A day is graded after ${h} trading days</small></dd></div><div><dt>Average daily score</dt><dd>${r.ic == null ? "None yet" : signedDec(r.ic)}<small class="quiet">0 is no skill. A steady 0.04 would be very good</small></dd></div>
 <div><dt>Predictions written down</dt><dd>${r.predictions}<small class="quiet">${r.late ? `${r.late} were late, so they don't count` : "One for each trading day"}</small></dd></div></dl></section>
 <section class="panel"><h2>Do the chances come true?</h2>${r.calibration.length ? `<p class="small quiet">Stocks grouped by the buy chance they were given. The two numbers should be close.</p>${table("Buy chances against what happened", ["Stocks graded", "Given", "Really won"], r.calibration.map(c => `<tr><th scope="row">${c[1].toLocaleString()}</th><td>${pct(c[2])}</td><td>${pct(c[3])}</td></tr>`).join(""))}` : `<p>The first grades come ${h} trading days after the first run. Until then there's nothing to show.</p>`}</section>
@@ -279,6 +300,11 @@ ${r.mistakes.length ? `<details><summary>Trades that ended behind the fund</summ
 <section class="panel"><h2>The shadow brain</h2><p>${r.in_charge === "trained" ? "The trained price brain is in charge, and the voting analysts are the shadow." : "The voting analysts are in charge, and a trained price brain is the shadow."} ${r.challenger?.days && r.challenger.ready === false ? `It has ${r.challenger.days} of the 126 graded days it needs before it can be compared.` : r.challenger?.days ? `It has been compared on ${plural(r.challenger.days, "day")}. ${r.challenger.wins ? "It did clearly better, so it takes over at the next monthly review." : "It hasn't clearly beaten the brain in charge."}` : "It makes predictions but never trades. It needs 126 graded days before it can be compared."}</p>${Object.keys(r.research).length ? `<p class="small quiet">New ideas tried: ${Object.values(r.research).reduce((a, b) => a + b, 0)}. Passed on to shadow tests: ${r.found.length}.</p>${r.found.length ? `<ul class="bullets">${r.found.map(x => `<li>${esc(x.words)}. <span class="quiet">${esc(x.why)}. ${x.votes ? `It has ${x.votes} votes` : "No votes yet"}.</span></li>`).join("")}</ul>` : ""}` : ""}</section>
 <section class="panel"><h2>Past-data tests</h2><p class="small quiet">These use old prices, not live results. More than ${D.exams.tried_before.toLocaleString()} recipes were tried, and the best of many tries is usually luck.</p>${groups.map(g => `<details><summary>${esc(g)}</summary><ul class="lines">${D.exams.rows.filter(x => x.group === g).map(x => `<li><b>${esc(x.name)}</b><p class="small">${esc(x.result)}.</p><p class="small quiet">${esc(x.say)}.</p></li>`).join("")}</ul></details>`).join("")}</section>
 <section class="panel"><h2>Sources</h2>${table("Every source", ["Source", "Status"], D.health.map(x => `<tr><th scope="row">${esc(x.name)}<br><span class="small quiet">${esc(x.used)}</span></th><td>${x.status === "down" ? `<b class="down">${ok.down}</b>` : `<span style="white-space:nowrap">${ok[x.status] || esc(x.status)}</span>`}${x.note && !D.demo ? `<br><span class="small quiet">${esc(x.note)}</span>` : ""}</td></tr>`).join(""))}</section></div>`;
+  }
+  /* a ruler from 0 to 100% with a mark at the chance of real skill */
+  function ruler(p) {
+    const x = v => 14 + v * 292;
+    return `<svg class="ruler" viewBox="0 0 320 62" role="img" aria-label="Chance of real skill: ${pct(p)}. 50% is a coin flip"><path d="M${x(0)} 30H${x(1)}" stroke="var(--text)" stroke-width="1.5"/>${Array.from({length: 21}, (_, i) => `<path d="M${x(i / 20)} 30v${i % 10 ? i % 2 ? 5 : 9 : 14}" stroke="var(--text)" stroke-width="${i % 10 ? 1 : 1.5}"/>`).join("")}<text x="${x(0)}" y="59" text-anchor="middle">0%</text><text x="${x(.5)}" y="59" text-anchor="middle">Coin flip</text><text x="${x(1) + 12}" y="59" text-anchor="end">100%</text><path class="at" d="M${x(p)} 27l-8-14h16z" fill="var(--text)"/></svg>`;
   }
   const signedDec = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(3);
   function spark(v, name) {
@@ -305,7 +331,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
   /* ---- line chart ---- */
   function charts() { document.querySelectorAll("[data-chart]").forEach(el => { const b = boardData(); if (b.days.length) lines(el, b); }); }
   function lines(el, b) {
-    const W = Math.max(260, el.clientWidth), H = W < 500 ? 230 : 280, R = 84, L = 34, T = 8, B = 24, n = b.days.length;
+    const W = Math.max(260, el.clientWidth), H = W < 500 ? 266 : 330, R = 76, L = 44, T = 22, B = 42, n = b.days.length;
     const series = [["AI", b.ai, "ai"], ...(b.me ? [["You", b.me, "me"]] : []), ["S&P 500", b.fund, "fund"]], all = series.flatMap(s => s[1]).filter(x => x != null);
     let lo = Math.min(...all, 98), hi = Math.max(...all, 102);
     const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => (hi - lo) / s <= 5) || 1000;
@@ -316,13 +342,20 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 17);
     const over = ends[ends.length - 1].y - (H - B); if (over > 0) ends.forEach((e, i) => e.y = Math.min(e.y, H - B - 17 * (ends.length - 1 - i)));
     let grid = "", months = "", seen = null, lastX = -99;
-    for (let v = lo; v <= hi + 1e-9; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v === 100 ? 1.5 : .7}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-    b.days.forEach((d, i) => { const m = d.slice(0, 7); if (m !== seen) { if (seen && x(i) - lastX > 64 && x(i) < W - R - 20) { months += `<text x="${x(i)}" y="${H - 6}">${MONTHS[+m.slice(5) - 1]}${m.endsWith("-01") ? " " + m.slice(0, 4) : ""}</text>`; lastX = x(i); } seen = m; } });
+    for (let v = lo; v <= hi + 1e-9; v += step / 5) { const big = Math.abs(v / step - Math.round(v / step)) < 1e-6; grid += `<line class="${big ? "major" : "minor"}" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"${Math.abs(v - 100) < 1e-6 ? ' style="stroke:var(--quiet)"' : ""}/>${big ? `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>` : ""}`; }
+    for (let q = 0; q <= 24; q++) grid = `<line class="minor" x1="${L + q * (W - L - R) / 24}" x2="${L + q * (W - L - R) / 24}" y1="${T}" y2="${H - B}"/>` + grid;
+    for (let q = 10; q < W; q += 20) grid += `<circle class="hole" cx="${q}" cy="6" r="3.5"/><circle class="hole" cx="${q}" cy="${H - 6}" r="3.5"/>`;
+    b.days.forEach((d, i) => { const m = d.slice(0, 7); if (m !== seen) { if (seen && x(i) - lastX > 64 && x(i) < W - R - 20) { months += `<text x="${x(i)}" y="${H - 23}">${MONTHS[+m.slice(5) - 1]}${m.endsWith("-01") ? " " + m.slice(0, 4) : ""}</text>`; lastX = x(i); } seen = m; } });
     el.innerHTML = `<p class="read quiet" aria-live="off"></p><svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="Scores from ${nice(b.days[0], 1)} to ${nice(b.days[n - 1], 1)}. ${ends.map(e => `${esc(e.name)} ${e.v?.toFixed(1)}`).join(", ")}. The left and right arrow keys read one day at a time.">${grid}${months}
-${[...series].reverse().map(([, v, c]) => `<path class="ln ${c}" d="${path(v)}"/>`).join("")}${ends.map(e => `<text class="end" x="${W - R + 7}" y="${e.y + 5}">${esc(e.name)}</text>`).join("")}<g class="cross" hidden><line y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1"/></g></svg>`;
+<defs><clipPath id="sofar"><rect x="0" y="0" width="${W - R + 5}" height="${H}"/></clipPath></defs><g clip-path="url(#sofar)">${[...series].reverse().map(([, v, c]) => `${c === "ai" ? `<path class="halo" d="${path(v)}"/>` : ""}<path class="ln ${c}" d="${path(v)}"/>`).join("")}</g><circle class="nib" r="5" cx="0" cy="0" transform="translate(${x(n - 1)} ${y(b.ai[n - 1])})"/>${ends.map(e => `<text class="end" x="${W - R + 7}" y="${e.y + 5}">${esc(e.name)}</text>`).join("")}<g class="cross" hidden><line y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1"/></g></svg>`;
+    if (/\bgo\b/.test(app.className) && n > 2) {             /* the pen draws the line once, when the strip comes onto the desk */
+      const k = Math.min(90, n), pts = Array.from({length: k}, (_, q) => Math.round(q * (n - 1) / (k - 1))), o = {duration: 1300, delay: 160, easing: "cubic-bezier(.35,.1,.3,1)", fill: "backwards"};
+      move(el.querySelector("#sofar rect"), [{transform: `translateX(${L - W + R - 5}px)`}, {transform: "none"}], o);
+      move(el.querySelector(".nib"), pts.map(i => ({transform: `translate(${x(i)}px,${y(b.ai[i])}px)`})), o);
+    }
     const svg = el.querySelector("svg"), read = el.querySelector(".read"), cross = el.querySelector(".cross");
     let i = n - 1;
-    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); read.innerHTML = `<span>${nice(b.days[i], 1)}</span>${series.map(([a, v]) => v[i] == null ? "" : `<span>${esc(a)} <b style="color:var(--text)">${v[i].toFixed(1)}</b></span>`).join("")}`;
+    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); read.innerHTML = !on ? "<span>Slide along the strip to read any day.</span>" : `<span>${nice(b.days[i], 1)}</span>${series.map(([a, v]) => v[i] == null ? "" : `<span>${esc(a)} <b style="color:var(--text)">${v[i].toFixed(1)}</b></span>`).join("")}`;
       cross.toggleAttribute("hidden", !on); cross.firstChild.setAttribute("x1", x(i)); cross.firstChild.setAttribute("x2", x(i)); };
     show(n - 1, false);
     svg.addEventListener("pointermove", e => { const q = svg.getBoundingClientRect(); show(Math.round(((e.clientX - q.left) * W / q.width - L) / (W - L - R) * (n - 1))); });
@@ -335,23 +368,23 @@ ${[...series].reverse().map(([, v, c]) => `<path class="ln ${c}" d="${path(v)}"/
   const find = id => desk.openTickets().find(t => t.id === id);
   const focus = sel => { const e = document.querySelector(sel); if (e) e.focus({preventScroll: true}); };
   function change(then) { save(); draw(); if (then) focus(then); }
-  function setMode(m) { S().mode = m; ui.ask = null; ui.more = 12; }
+  function setMode(m) { if (S().mode !== m) ui.go = "go go-deal"; S().mode = m; ui.ask = null; ui.more = 12; }
   const TAKE = "[data-go],[data-mode],[data-pick],[data-copy],[data-skip],[data-undo],[data-facts],[data-stock],[data-pin],[data-round],[data-odds],[data-since],[data-set],[data-hush],[data-act]";
   document.addEventListener("click", e => {
     const b = e.target.closest(TAKE);
     if (!b) return;
     const d = b.dataset;
     ui.say = "";
-    if (d.go) { ui.tab = d.go; ui.ask = null; ui.fresh.clear(); draw(); scrollTo(0, 0); focus("h1"); }
+    if (d.go) { const all = [...TABS.map(t => t[0]), "settings"], way = all.indexOf(d.go) - all.indexOf(ui.tab); ui.go = way ? `go go-${way > 0 ? "right" : "left"}` : ""; ui.tab = d.go; ui.ask = null; ui.fresh.clear(); draw(); scrollTo(0, 0); focus("h1"); }
     else if (d.mode) { setMode(d.mode); ui.fresh.clear(); change(`[data-mode=${d.mode}]`); }
     else if (d.pick) { setMode(d.pick); change("h1"); scrollTo(0, 0); }
     else if (d.copy) { ui.ask = d.copy; draw(); const p = document.getElementById("price"); p?.focus({preventScroll: true}); p?.select(); }
-    else if (d.skip) { const t = find(d.skip); if (!t) return; desk.mark(t, "skipped"); ui.fresh.add(t.id); ui.say = `Skipped ${t.sym}`; change(`[data-undo="${CSS.escape(t.id)}"]`); }
-    else if (d.undo) { desk.undo(d.undo); ui.fresh.delete(d.undo); ui.say = "Undone"; change(`[data-stack="${CSS.escape(d.undo)}"] .btn`); }
+    else if (d.skip) { const t = find(d.skip); if (!t) return; before(t.id); desk.mark(t, "skipped"); ui.slide = t.id; ui.fresh.add(t.id); ui.say = `Skipped ${t.sym}`; change(`[data-undo="${CSS.escape(t.id)}"]`); }
+    else if (d.undo) { before(d.undo); desk.undo(d.undo); ui.fresh.delete(d.undo); ui.say = "Undone"; change(`[data-stack="${CSS.escape(d.undo)}"] .btn`); }
     else if (d.facts) { const t = find(d.facts); if (t) openStock(t.sym, t.at ? t : null); }
     else if (d.stock) openStock(d.stock);
     else if (d.pin) { const p = S().pins, k = p.indexOf(d.pin); k < 0 ? p.push(d.pin) : p.splice(k, 1); save(); b.textContent = k < 0 ? "Unpin it" : "Pin it"; ui.repaint = true; }
-    else if (d.round != null) { desk.startRound(+d.round); change("h1"); }
+    else if (d.round != null) { desk.startRound(+d.round); ui.go = "go go-deal"; change("h1"); }
     else if (d.odds) { ui.odds = d.odds; const open = b.closest("details"); draw(); if (open) document.querySelectorAll("details").forEach(x => { if (x.querySelector("[data-odds]")) x.open = true; }); focus(`[data-odds="${d.odds}"]`); }
     else if (d.since) { ui.since = d.since; draw(); focus(`[data-since=${d.since}]`); }
     else if (d.set) { const [k, v] = d.set.split("|"); if (k === "mode") setMode(v); else if (k === "round") { const r = desk.round(); r.months = +v; r.end = +v ? months(r.start, +v) : null; } else S()[k] = v; change(`[data-set="${d.set}"]`); }
@@ -378,7 +411,7 @@ ${[...series].reverse().map(([, v, c]) => `<path class="ln ${c}" d="${path(v)}"/
     if (k === "price") {
       const t = find(f.dataset.id), p = parseFloat(f.price.value);
       if (!t || !(p > 0)) return;
-      desk.mark(t, "copied", p); ui.ask = null; ui.slide = t.id; ui.fresh.add(t.id);
+      before(t.id); desk.mark(t, "copied", p); ui.ask = null; ui.slide = t.id; ui.fresh.add(t.id);
       ui.say = `${t.side === "buy" ? "Copied" : "Sold"} ${t.sym}`; change(`[data-undo="${CSS.escape(t.id)}"]`);
     }
     if (k === "budget") { const x = parseFloat(f.budget.value); if (x > 0) { desk.setBudget(hundred(x) / 100); ui.say = "Budget saved"; change("[data-form=budget] .btn"); } }

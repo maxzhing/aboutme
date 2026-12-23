@@ -23,7 +23,8 @@ e.respondWith(fetch(e.request).then(r=>{if(r.ok){const k=r.clone();caches.open(N
 
 def fill(data, links=""):
     read = lambda f: (APP / f).read_text()
-    style = read("style.css").replace("/*FONT*/", base64.b64encode((APP / "archivo.woff2").read_bytes()).decode())
+    font = lambda f: base64.b64encode((APP / f).read_bytes()).decode()
+    style = read("style.css").replace("/*FONT*/", font("archivo.woff2")).replace("/*PEN*/", font("pen.woff2"))
     parts = {"<!--LINKS-->": links, "/*STYLE*/": style, "/*SCRIPT*/": "\n".join(read(f) for f in ("core.js", "view.js", "lock.js")),
              "/*DATA*/": json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c")}
     return re.sub("|".join(re.escape(k) for k in parts), lambda m: parts[m[0]], read("template.html"))
@@ -77,7 +78,7 @@ def build(data, phrase=None):
         out.append(write(online, fill(lock(data, unicodedata.normalize("NFC", phrase)), links)))
         write(config.out_dir("version.json"), json.dumps(dict(made_at=data["made_at"])))
         write(config.out_dir("sw.js"), SW)
-        write(config.out_dir("manifest.json"), json.dumps(dict(name="StockPrediction", short_name="StockPrediction", start_url="./", display="standalone", background_color="#DCE3E8", theme_color="#DCE3E8",
+        write(config.out_dir("manifest.json"), json.dumps(dict(name="StockPrediction", short_name="StockPrediction", start_url="./", display="standalone", background_color="#3B5C50", theme_color="#3B5C50",
                                                               icons=[dict(src="icon.png", sizes="512x512", type="image/png")])))
         config.out_dir("icon.png").write_bytes((APP / "icon.png").read_bytes())
         write(config.out_dir("robots.txt"), "User-agent: *\nDisallow: /\n")

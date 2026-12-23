@@ -12,5 +12,6 @@ Practice-money stock engine (Python) plus a one-file app. `SPEC.md` is the sourc
 - The ledger (`data/ledger/`) is append-only and hash-chained. Never edit, reset or back-date it.
 - Missing data stays missing. Sample data exists only under `carbon demo`, in its own folder.
 - A past-data result is always labelled "past-data test", next to how many recipes were tried.
+- A search for better rules goes in `engine/lab.py`: write the plan and the pass rule, commit, and only then run it.
 - Paper colours in the app mean status only: white is the AI's trade, yellow is copied, pink is skipped.
 - Write for someone who is not a finance professional: short and plain.

@@ -11,7 +11,7 @@ from scipy.stats import norm
 
 from . import history
 
-BEFORE = 22000                      # versions tried on this history before this program existed
+BEFORE = 25500                      # versions tried on this history before this program: the starter kit's 22,000 and the lab's 3,500
 # clue: (name in the starter kit, how it is measured on live stocks, why it should work)
 CLUES = {
     "profit": ("Quality: most profitable", ("quality", "profit"), "very profitable companies are often priced as if their profits will fade faster than they do"),
@@ -239,5 +239,5 @@ def main(store, cfg, now, n=12):
         d = json.loads(r["detail"])
         print(f"  {r['status']:<7} t {r['t']:+5.2f} (needs {r['bar']:.2f})  {100 * d['lead_a_year']:+5.1f} points a year, {100 * d['since_2013']:+5.1f} since 2013  {d['words']}")
     n = tried(store)
-    print(f"Tried here so far: {n} of {len(space())}, after more than {BEFORE:,} in the starter kit. Passed on to shadow tests: {len(watched(store))}.")
+    print(f"Tried here so far: {n} of {len(space())}, after more than {BEFORE:,} in the starter kit and the lab. Passed on to shadow tests: {len(watched(store))}.")
     print("Every idea here has seen all the past there is, so only new days can prove one.")

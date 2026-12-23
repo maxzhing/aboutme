@@ -180,6 +180,22 @@ const acts = {
     say("a skipped or copied ticket can be undone", saved === 1 && text.includes("$12.34") && await marks() === 0 && await p.locator("[data-copy]").count() === n);
     await p.context().close();
   },
+  async "the paper moves, and my copy lands where I can see it"() {
+    const c = await browser.newContext({viewport: {width: 390, height: 700}, timezoneId: "America/New_York"}), p = await c.newPage(), at = sel => p.evaluate(x => { const r = document.querySelector(x).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, sel);
+    p.on("pageerror", e => fail("motion", e.message)); await p.clock.setFixedTime(new Date(NOW));
+    await p.goto(LIVE); await p.evaluate(s => localStorage.setItem("carbon-copy", JSON.stringify(s)), L);
+    await p.reload(); await p.waitForSelector("body[data-ready]");
+    const dealt = await p.evaluate(() => document.getAnimations().length);
+    const buy = p.locator("section[aria-label='To buy']");
+    if (!await buy.count()) { await c.close(); return say("the paper moves, and my copy lands where I can see it", false, "no tickets"); }
+    await p.click("[data-copy]"); await p.click(".ask .main");
+    const slid = await p.evaluate(() => document.getAnimations().length);
+    await p.evaluate(() => document.getAnimations().forEach(a => a.finish()));
+    const copy = await at(".sheet .pen");
+    await p.click("[data-skip]"); await p.evaluate(() => document.getAnimations().forEach(a => a.finish()));
+    say("the paper moves, and my copy lands where I can see it", dealt > 5 && slid > 3 && copy && await at(".sheet.skip"), `${dealt} ${slid} ${copy}`);
+    await c.close();
+  },
   async "it works with only a keyboard"() {
     const p = await open("keys", LIVE), where = () => p.evaluate(() => { const e = document.activeElement; return {t: e.textContent.trim(), d: {...e.dataset}, ring: getComputedStyle(e).outlineStyle !== "none" && parseFloat(getComputedStyle(e).outlineWidth) >= 2, tag: e.tagName, id: e.id}; });
     const to = async (f, back) => { for (let i = 0; i < 150; i++) { await p.keyboard.press(back ? "Shift+Tab" : "Tab"); const x = await where(); if (f(x)) { if (!x.ring) throw new Error("no visible focus on " + x.t); return x; } } throw new Error("never reached " + f); };

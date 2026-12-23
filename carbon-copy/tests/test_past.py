@@ -113,3 +113,13 @@ def test_deciding_code_never_imports_the_answer_key():
             names = [a.name for a in node.names] if isinstance(node, (ast.Import, ast.ImportFrom)) else []
             names.append(getattr(node, "module", "") or "")
             assert not any("answers" in x or "learn" in x for x in names if x), f"{f.name} can see the answer key"
+
+
+def test_the_labs_rider_is_the_starter_kits_rider():
+    """The search is only worth something if its yardstick is the real Rider."""
+    from engine import lab
+    if not history.ready():
+        pytest.skip("needs the free price history")
+    s, m, (_, k, a, b) = history.starter().Stocks("new"), history.load("new"), lab.ERAS[2]
+    x, y = s.run(s.months(a, b, 5), 5, 5), lab.run(lab.prepare(m, 5, a, b), [lab.TODAY])[0]
+    assert len(x) == len(y) and np.abs(x - y).max() < 1e-9
