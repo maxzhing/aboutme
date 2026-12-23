@@ -1,0 +1,335 @@
+"""Fetches everything a run needs, from the cheapest question to the most expensive one. One broken source never stops a run."""
+import re
+from collections import defaultdict
+from datetime import timedelta
+
+import numpy as np
+
+from . import cal, history, text
+from .sources import EVERY, NotYet, SourceError, X, save
+
+
+class Gather:
+    """The real sources. The demo has its own class with the same four methods."""
+    demo = False
+
+    def __init__(self, store, cfg, now, say=print, make=None):
+        self.store, self.cfg, self.now, self.say = store, cfg, now, say
+        self.src = {}
+        for cls in EVERY:
+            self.src[cls.name] = cls(cfg, store=store) if cls is X else cls(cfg)
+        if make:
+            self.src.update(make)
+        self.reader = None
+
+    # ---- plumbing --------------------------------------------------------------------------------
+    def stamp(self):
+        return self.now.strftime("%Y-%m-%dT%H:%M:%S")
+
+    def safe(self, name, work):
+        """Run one source. Whatever goes wrong is written down and shown in the app."""
+        s = self.src[name]
+        why = s.ready()
+        if why:
+            self.store.health(name, "off", why, 0, self.stamp())
+            return None
+        try:
+            n = work(s)
+            self.store.health(name, True, "", n or 0, self.stamp())
+            return n
+        except NotYet as e:
+            self.store.health(name, "waiting", str(e), 0, self.stamp())
+        except (SourceError, KeyError, ValueError, TypeError, IndexError) as e:
+            self.store.health(name, False, str(e) if isinstance(e, SourceError) else f"{s.label} sent something unexpected ({type(e).__name__})", 0, self.stamp())
+        finally:
+            self.store.commit()
+        return None
+
+    def covers(self, kind, day):
+        c = self.store.get("covers", {})
+        c[kind] = min(str(day), c.get(kind, "9999"))
+        self.store.set("covers", c)
+
+    # ---- stage 1: prices and company math ------------------------------------------------------------
+    def prices(self, until):
+        have = {r[0] for r in self.store.rows("SELECT DISTINCT day FROM prices WHERE src='massive'")}
+        want = [d for d in cal.range_days(cal.add_days(until, -(self.cfg["sources"]["first_load_days"] - 1)), until) if str(d) not in have]
+
+        def massive(s):
+            n = 0
+            for k, d in enumerate(reversed(want), 1):              # newest first, so a cut-off first load is already useful
+                try:
+                    n += save(self.store, s.day(d))
+                except NotYet:
+                    if k == 1:
+                        raise
+                    break                                           # older than the free plan goes
+                self.store.set("loading", dict(done=k, total=len(want)) if len(want) > 5 else None)
+                self.store.commit()
+                if len(want) > 5 and k % 10 == 0:
+                    self.say(f"  prices: {k} of {len(want)} days")
+            self.store.set("loading", None)
+            week = str(cal.last_saturday(self.now.date()))
+            if self.store.get("companies_week") != week:
+                n += save(self.store, s.companies(week))
+                self.store.set("companies_week", week)
+            since = self.store.get("actions_until") or str(cal.add_days(until, -self.cfg["sources"]["first_load_days"]))
+            n += save(self.store, s.actions(cal.add_days(since, -3), until))
+            self.store.set("actions_until", str(until))
+            return n
+        got = self.safe("massive", massive)
+
+        def backup(s):
+            last = self.store.rows("SELECT MAX(day) FROM prices WHERE src='backup'")[0][0]
+            if last and (last >= str(until) or have and got is not None):
+                return 0
+            rows = list(s.fetch(cal.as_date(until) - timedelta(1250), until))
+            self.restate(rows, last)
+            self.store.db.execute("DELETE FROM prices WHERE src='backup'")      # this file restates its own past after every dividend
+            n = save(self.store, rows)
+            return n + save(self.store, s.fund()) + save(self.store, s.vix())
+        self.safe("usdata", backup)
+        self.labels()
+
+    def restate(self, rows, last):
+        """The backup file changes old prices after a split or dividend. Turn that into a change in share count, so held stocks keep their value."""
+        if not last or self.store.rows("SELECT 1 FROM prices WHERE src='massive' LIMIT 1"):
+            return
+        old = dict(self.store.rows("SELECT sym, c FROM prices WHERE src='backup' AND day=?", (last,)))
+        nxt = str(cal.next_day(last))
+        for r in rows:
+            if r.about_date == last and r.key in old and abs(old[r.key] / r.value["c"] - 1) > 1e-4:
+                self.store.put("actions", [dict(sym=r.key, day=nxt, kind="adjust", value=old[r.key] / r.value["c"], src="backup")])
+
+    def labels(self):
+        """Names, sectors and the 70 or so industries, from the free company list."""
+        if self.store.get("labels_done") == self.store.rows("SELECT COUNT(DISTINCT sym) FROM prices WHERE day>=?", (str(cal.add_days(self.now.date(), -10)),))[0][0]:
+            return
+        try:
+            lab = history.labels()
+        except OSError:
+            return
+        have = {r["sym"]: r for r in self.store.dicts("SELECT * FROM companies")}
+        rows = []
+        for (s,) in self.store.rows("SELECT DISTINCT sym FROM prices"):
+            name, sector, industry = lab.get(s.lower().replace(".", "-"), (None, None, None))
+            r = have.get(s) or dict(sym=s, cik=None, name=None, type=None, sic=None, sector=None, industry=None, joined=None, gone=None)
+            r.update(name=r["name"] or name or s, sector=r["sector"] or sector, industry=industry or r["industry"])
+            rows.append(r)
+        self.store.put("companies", rows, replace=True)
+        self.store.set("labels_done", self.store.rows("SELECT COUNT(DISTINCT sym) FROM prices WHERE day>=?", (str(cal.add_days(self.now.date(), -10)),))[0][0])
+        self.store.commit()
+
+    def company_math(self, syms):
+        """Financials, filings, insider trades, short interest and the economy's numbers."""
+        until = self.now.date()
+
+        def sec(s):
+            n = 0
+            ciks = {r["sym"]: r["cik"] for r in self.store.dicts("SELECT sym, cik FROM companies")}
+            if any(not ciks.get(x) for x in syms):
+                for t, c, _ in s.tickers():
+                    if t in ciks and not ciks[t]:
+                        ciks[t] = c
+                        self.store.db.execute("UPDATE companies SET cik=? WHERE sym=?", (c, t))
+            want = [ciks[x] for x in syms if ciks.get(x)]
+            loaded = {r[0] for r in self.store.rows("SELECT DISTINCT cik FROM facts")}
+            new = [c for c in want if c not in loaded]
+            if len(new) > 700:                                     # one big file beats hundreds of calls
+                n += save(self.store, s.bulk(new, lambda what, a, b: None))
+            elif new:
+                for k, c in enumerate(new, 1):
+                    try:
+                        n += save(self.store, s.facts(c))
+                    except SourceError:
+                        pass
+                    if k % 100 == 0:
+                        self.say(f"  company history: {k} of {len(new)}")
+                        self.store.commit()
+            checked = self.store.get("filings_checked", {})
+            for x in syms:
+                c = ciks.get(x)
+                if not c or checked.get(x) == str(until):
+                    continue
+                info, rows, forms4 = s.company(c)
+                before = {r[0] for r in self.store.rows("SELECT id FROM filings WHERE cik=?", (c,))}
+                n += save(self.store, rows)
+                self.store.db.execute("UPDATE companies SET sic=?, sector=COALESCE(?, sector) WHERE sym=?", (info["sic"], info["sector"], x))
+                if before and any(r.value["form"] in ("10-K", "10-Q") and r.value["id"] not in before for r in rows):
+                    n += save(self.store, s.facts(c))              # new numbers were filed
+                since = checked.get(x) or str(until - timedelta(95))
+                for acc, doc, at in forms4:
+                    if at[:10] >= since and checked.get(x):
+                        n += save(self.store, s.form4(c, acc, doc, at))
+                checked[x] = str(until)
+            self.store.set("filings_checked", checked)
+            self.covers("filings", until - timedelta(400))
+            return n
+        self.safe("sec", sec)
+        if not self.store.get("insiders_loaded"):
+            def quarters(s):
+                n, y, q = 0, until.year, (until.month - 1) // 3 + 1
+                for _ in range(3):
+                    q -= 1
+                    if q == 0:
+                        y, q = y - 1, 4
+                    n += save(self.store, s.insider_quarter(y, q))
+                self.store.set("insiders_loaded", True)
+                self.covers("insiders", until - timedelta(180))
+                return n
+            self.safe("sec", quarters)
+        self.safe("fred", lambda s: save(self.store, s.fetch(until - timedelta(400))))
+
+        def shorts(s):
+            last = self.store.rows("SELECT MAX(day) FROM shorts")[0][0]
+            n = save(self.store, s.fetch((cal.as_date(last) + timedelta(1)) if last else until - timedelta(70), until))
+            if self.store.rows("SELECT 1 FROM shorts LIMIT 1"):
+                self.covers("shorts", until - timedelta(60))
+            return n
+        self.safe("finra", shorts)
+        self.safe("finnhub", lambda s: save(self.store, s.fetch(until - timedelta(7))))
+
+    # ---- stage 2: news and filing text ---------------------------------------------------------------
+    def news(self, v, syms):
+        self.reader = self.reader or text.Reader()
+        since = self.now.date() - timedelta(30)
+        found = defaultdict(list)
+        done = self.store.get("news_read", {})
+
+        def finnhub(s):
+            n = 0
+            for x in syms:
+                line = done.get(x) or []
+                start = cal.as_date(line[-1]) - timedelta(1) if line else since
+                got = list(s.news(x, start, self.now.date()))
+                found[x] += got
+                done.setdefault(x, []).append(str(self.now.date()))
+                done[x] = sorted(set(done[x]))[-60:]
+                n += len(got)
+            return n
+        self.safe("finnhub", finnhub)
+
+        def gdelt(s):
+            n = 0
+            for x in syms[:self.cfg["sources"]["gdelt_top"]]:
+                got = list(s.news(x, text.short_name(v.names[v.at[x]]), self.now.date() - timedelta(3)))
+                found[x] += got
+                n += len(got)
+            return n
+        self.safe("gdelt", gdelt)
+        self.safe("sec", lambda s: self.filing_text(s, v, syms, found))
+        self.read(v, found)
+        self.store.set("news_read", done)
+        if done:
+            self.covers("news", min(d[0] for d in done.values() if d))
+        self.store.commit()
+
+    def filing_text(self, s, v, syms, found):
+        """Read new 8-Ks and offerings once: what happened, and did it change its forecast? Read new 10-Ks for customers and themes."""
+        n = 0
+        names = {text.short_name(v.names[i]).lower(): x for x, i in v.at.items()}
+        ciks = {r["sym"]: r["cik"] for r in self.store.dicts("SELECT sym, cik FROM companies")}
+        for x in syms:
+            rows = self.store.dicts("SELECT * FROM filings WHERE cik=? AND read=0 AND public_at>=? ORDER BY public_at DESC LIMIT 12", (ciks.get(x) or -1, str(self.now.date() - timedelta(100))))
+            for r in rows:
+                form, items = r["form"], r["items"] or ""
+                tag = ""
+                worth = form.startswith(("424B", "S-3", "S-1")) or form.startswith("8-K") and any(i in items for i in ("1.01", "2.02", "4.01", "7.01", "8.01")) or form == "10-K"
+                if worth and r["url"]:
+                    body = s.text(r["url"])
+                    if form == "10-K":
+                        for c, part in text.customers_in(body, names).items():
+                            if c != x:
+                                self.store.put("links", [dict(sym=x, customer=c, share=part, public_at=r["public_at"])])
+                    else:
+                        tag = text.tag_filing(form, items, body)
+                    if form.startswith("8-K") and "2.02" in items:
+                        try:
+                            body = s.press_release(r["url"]) or body
+                        except SourceError:
+                            pass
+                        g = text.guidance_from(body)
+                        self.covers("guidance", self.now.date() - timedelta(90))
+                        if g:
+                            word = "raises" if g > 0 else "cuts"
+                            found[x].append(dict(id=f"sec-{r['id']}", sym=x, public_at=r["public_at"], source="sec", kind="filing", title=f"{v.names[v.at[x]]} {word} its full-year guidance", body=""))
+                    n += 1
+                self.store.db.execute("UPDATE filings SET read=1, text=? WHERE id=?", (tag, r["id"]))
+        return n
+
+    def read(self, v, found):
+        """Turn raw stories into impulses."""
+        sales = v.book.fact(v.syms, "sales_ttm") if v.book is not None else np.full(v.n, np.nan)
+        wiggle = v.own_vol / np.sqrt(252)
+        for x, stories in found.items():
+            i = v.at[x]
+            old = self.store.dicts("SELECT id, title FROM stories WHERE sym=? AND public_at>=?", (x, str(self.now.date() - timedelta(30))))
+            seen = {r["id"] for r in old}
+
+            def already(g, i=i):
+                k = int(np.searchsorted(v.days, g["public_at"][:10]))        # the close before the story came out
+                k = max(0, min(k, v.t) - 1) if k <= v.t else v.t
+                move = v.f[-1, i] / v.f[k, i] - v.spy[-1] / v.spy[k]
+                return float(move / wiggle[i]) if wiggle[i] > 0 and np.isfinite(move) else 0.0
+            fresh = [s for s in stories if s["id"] not in seen]
+            rows = text.read(fresh, x, v.names[i], self.reader, sales[i], [r["title"] for r in old], already)
+            self.store.put("stories", [r for r in rows if r["about"] > 0])
+
+    # ---- stage 3: posts and tweets ---------------------------------------------------------------------
+    def crowd(self, v, syms, held):
+        self.reader = self.reader or text.Reader()
+        day = str(self.now.date())
+        posts = defaultdict(list)
+
+        def collect(s):
+            n = 0
+            for x in syms:
+                got = list(s.posts(x))
+                posts[x] += got
+                n += len(got)
+            return n
+        self.safe("bluesky", collect)
+        self.safe("stocktwits", collect)
+
+        def tweets(s):
+            n = 0
+            each = max(10, s.left() // max(1, 4 * len(syms[:10])))
+            for x in list(dict.fromkeys(list(held) + syms[:10])):
+                got = s.posts(f"${x} lang:en -is:retweet", each)
+                posts[x] += got
+                n += len(got)
+            return n
+        self.safe("x", tweets)
+        rows = []
+        for x, ps in posts.items():
+            r = summarize(ps, day, self.reader)
+            if r:
+                rows.append(dict(sym=x, day=day, src="all", **r))
+        self.store.put("crowd", rows, replace=True)
+        if rows:
+            self.covers("crowd", day)
+        self.store.commit()
+
+    # ---- monthly: the boom radar -------------------------------------------------------------------------
+    def radar(self, v):
+        from . import radar
+        return radar.measure(self, v)
+
+
+def summarize(posts, day, reader):
+    """One day's posts about one stock, after dropping copies and people who post it over and over."""
+    seen, by, kept = set(), defaultdict(int), []
+    for p in posts:
+        k = re.sub(r"\W+", " ", re.sub(r"https?://\S+", "", p["text"].lower())).strip()[:120]
+        by[p["author"]] += 1
+        if k in seen or by[p["author"]] > 3 or len(re.findall(r"\$[A-Za-z]{1,5}\b", p["text"])) > 6:
+            continue
+        seen.add(k)
+        kept.append(p)
+    today = [p for p in kept if p["at"][:10] >= str(cal.as_date(day) - timedelta(1))]
+    if not posts:
+        return None
+    mood = [p.get("label") if p.get("label") is not None else None for p in today]
+    tones = iter(reader.tone([p["text"] for p, m in zip(today, mood) if m is None]))
+    mood = [m if m is not None else next(tones) for m in mood]
+    return dict(posts=len(today), authors=len({p["author"] for p in today}), mood=float(np.mean(mood)) if mood else 0.0, copies=1 - len(kept) / len(posts))

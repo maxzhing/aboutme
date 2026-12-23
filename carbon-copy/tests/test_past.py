@@ -60,7 +60,7 @@ def test_price_analysts_match_the_starter_kit(cfg):
                  rev5=("trend", "week"), idio=("stability", "swings"), maxday=("stability", "jump"), beta1=("stability", "beta"))
     for k in range(5, len(b["W"]), 12):
         v = m.as_of(int(b["W"][k]) + 2400)
-        ok = v.eligible(cfg)
+        ok = v.eligible(cfg) & (v.raw[-1] > 5.5)             # the kit applies a price floor to split-adjusted prices; the engine doesn't
         assert np.array_equal(ok, b["ok"][k])
         _, zs, _ = score.analyst_scores(v, ok, only=("trend", "stability", "candles"))
         for q, (a, s) in names.items():
@@ -87,7 +87,7 @@ def test_no_peeking(cfg):
     spy[cut + 1:] *= r.uniform(.5, 2, len(spy) - cut - 1)
     spa[cut + 1:] *= 3
     twin = Market(m.days, m.syms, parts["o"], parts["h"], parts["l"], parts["c"], parts["v"], parts["raw"], parts["dv"], spy, spa,
-                  avg=parts["avg"], sector=m.sector, sectors=m.sectors, industry=m.industry, industries=m.industries, member=m.member, vix=m.vix)
+                  avg=parts["avg"], sector=m.sector, sectors=m.sectors, industry=m.industry, industries=m.industries, member=m.member, vix=m.vix, raw_known=False)
     for t in (2000, 3000, 3599, 3600):
         a, b = m.as_of(t), twin.as_of(t)
         x, y = score.score_all(a, cfg, votes), score.score_all(b, cfg, votes)
@@ -95,6 +95,13 @@ def test_no_peeking(cfg):
         assert rider.decide(a, x.ok, cfg) == rider.decide(b, y.ok, cfg)
     x, y = score.score_all(m.as_of(3650), cfg, votes), score.score_all(twin.as_of(3650), cfg, votes)
     assert not np.array_equal(x.score, y.score, equal_nan=True), "the scramble did nothing, so this test proves nothing"
+
+
+@needs_history
+def test_the_price_floor_does_not_peek_at_later_splits(cfg):
+    """Apple traded near $32 in 2004, but the free history shows $0.58 because of splits years later. It must still count."""
+    v = history.load("old").as_of("2004-06-30")
+    assert v.raw[-1][v.at["AAPL"]] < 1 and v.eligible(cfg)[v.at["AAPL"]]
 
 
 def test_deciding_code_never_imports_the_answer_key():

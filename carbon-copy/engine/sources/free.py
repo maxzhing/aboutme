@@ -1,0 +1,229 @@
+"""The smaller free sources. Each class is one adapter."""
+import csv
+import io
+from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote
+from xml.etree import ElementTree
+
+from .. import cal, config
+from .base import NotYet, Row, Source, SourceError, cache_name
+
+
+def _utc(ts):
+    return datetime.fromtimestamp(ts, timezone.utc).astimezone(cal.ET).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _et(iso):
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(cal.ET).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+class Finnhub(Source):
+    name, label, key = "finnhub", "Finnhub", "FINNHUB_API_KEY"
+    used_for = "Company news and earnings dates"
+    api = "https://finnhub.io/api/v1"
+
+    def headers(self):
+        return {"X-Finnhub-Token": config.secret(self.key) or ""}
+
+    def news(self, sym, since, until):
+        for r in self.get(f"{self.api}/company-news", {"symbol": sym, "from": str(since), "to": str(until)}):
+            if r.get("headline") and r.get("datetime"):
+                yield dict(id=f"fh-{r['id']}-{sym}", sym=sym, public_at=_utc(r["datetime"]), source=r.get("source") or "Finnhub", title=r["headline"], body=r.get("summary") or "")
+
+    def fetch(self, since, until=None):
+        """The earnings calendar, past and next 30 days."""
+        today = cal.now().date()
+        x = self.get(f"{self.api}/calendar/earnings", {"from": str(since), "to": str(until or today + timedelta(30))})
+        for r in x.get("earningsCalendar") or []:
+            yield Row("earnings", r["symbol"], dict(eps=r.get("epsActual"), estimate=r.get("epsEstimate")), r["date"], str(today) if r["date"] > str(today) else r["date"])
+
+
+class GDELT(Source):
+    name, label = "gdelt", "GDELT"
+    used_for = "Extra news coverage and volume"
+    api = "https://api.gdeltproject.org/api/v2/doc/doc"
+
+    def news(self, sym, name, since):
+        x = self.get(self.api, {"query": f'"{name}" sourcelang:english sourcecountry:US', "mode": "artlist", "format": "json", "maxrecords": 50, "sort": "datedesc",
+                                "startdatetime": str(since).replace("-", "") + "000000"})
+        for r in x.get("articles") or []:
+            d = datetime.strptime(r["seendate"], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc).astimezone(cal.ET)
+            yield dict(id=f"gd-{cache_name(r['url'], sym)}", sym=sym, public_at=d.strftime("%Y-%m-%dT%H:%M:%S"), source=r.get("domain") or "GDELT", title=r["title"], body="")
+
+    def volume(self, phrase, start, end):
+        """Share of all news that mentions a phrase, averaged over a period."""
+        x = self.get(self.api, {"query": f'"{phrase}"', "mode": "timelinevol", "format": "json", "startdatetime": str(start).replace("-", "") + "000000",
+                                "enddatetime": str(end).replace("-", "") + "000000"})
+        pts = [p["value"] for t in x.get("timeline") or [] for p in t["data"]]
+        return sum(pts) / len(pts) if pts else 0.0
+
+    def fetch(self, since):
+        return iter(())
+
+
+class FRED(Source):
+    name, label, key = "fred", "FRED", "FRED_API_KEY"
+    used_for = "Interest rates, bond spread and VIX"
+    want = {"BAMLH0A0HYM2": "HY", "VIXCLS": "VIX", "DGS10": "TEN_YEAR"}
+
+    def fetch(self, since):
+        for code, name in self.want.items():
+            x = self.get("https://api.stlouisfed.org/fred/series/observations", {"series_id": code, "observation_start": str(since), "file_type": "json", "api_key": config.secret(self.key)})
+            for r in x["observations"]:
+                if r["value"] != ".":
+                    yield Row("series", name, dict(value=float(r["value"])), r["date"], str(cal.next_day(r["date"])))      # FRED posts a day's value the next morning
+
+
+class FINRA(Source):
+    name, label = "finra", "FINRA short interest"
+    used_for = "Shares sold short, twice a month"
+
+    def dates(self, since, until):
+        """Settlement days: the 15th and the last day of each month, or the trading day before."""
+        d, out = cal.as_date(since).replace(day=1), []
+        while d <= cal.as_date(until):
+            nxt = (d + timedelta(32)).replace(day=1)
+            for x in (d.replace(day=15), nxt - timedelta(1)):
+                out.append(x if cal.is_open(x) else cal.prev_day(x))
+            d = nxt
+        return out
+
+    def fetch(self, since, until=None):
+        until = until or cal.now().date()
+        for d in self.dates(since, until):
+            out_on = cal.add_days(d, 9)                         # published on the 7th business day after settlement, counted here with a margin
+            if d < cal.as_date(since) or out_on > cal.as_date(until):
+                continue
+            try:
+                raw = self.get(f"https://cdn.finra.org/equity/otcmarket/biweekly/shrt{d:%Y%m%d}.csv", cache=f"short-{d}", raw=True).decode("utf-8", "replace")
+            except SourceError:
+                continue
+            for r in csv.DictReader(io.StringIO(raw), delimiter="|"):
+                sym, n = r.get("symbolCode"), r.get("currentShortPositionQuantity")
+                if sym and n:
+                    yield Row("short", sym, dict(shares=float(n)), str(d), str(out_on))
+
+
+class Bluesky(Source):
+    name, label = "bluesky", "Bluesky"
+    used_for = "Posts about a stock"
+
+    def posts(self, sym):
+        x = self.get("https://api.bsky.app/xrpc/app.bsky.feed.searchPosts", {"q": f"${sym}", "sort": "latest", "limit": 100, "lang": "en"})
+        for p in x.get("posts") or []:
+            yield dict(id=p["uri"], author=p["author"]["did"], text=p["record"].get("text", ""), at=_et(p["indexedAt"]))
+
+    def fetch(self, since):
+        return iter(())
+
+
+class Stocktwits(Source):
+    name, label = "stocktwits", "Stocktwits"
+    used_for = "Posts with bull or bear labels"
+
+    def ready(self):
+        return None if self.cfg["sources"]["stocktwits_on"] else "Off, because it often blocks scripts"
+
+    def posts(self, sym):
+        x = self.get(f"https://api.stocktwits.com/api/2/streams/symbol/{quote(sym)}.json")
+        for m in x.get("messages") or []:
+            label = ((m.get("entities") or {}).get("sentiment") or {}).get("basic")
+            yield dict(id=f"st-{m['id']}", author=str(m["user"]["id"]), text=m["body"], at=_et(m["created_at"]), label={"Bullish": 1, "Bearish": -1}.get(label))
+
+    def fetch(self, since):
+        return iter(())
+
+
+class Wikipedia(Source):
+    name, label = "wikipedia", "Wikipedia page views"
+    used_for = "Boom radar: how many people look a theme up"
+
+    def views(self, title, start, end):
+        a, b = str(start).replace("-", ""), str(end).replace("-", "")
+        x = self.get(f"https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/{quote(title.replace(' ', '_'), safe='')}/monthly/{a}00/{b}00")
+        return [(i["timestamp"][:6], i["views"]) for i in x["items"]]
+
+    def fetch(self, since):
+        return iter(())
+
+
+class HackerNews(Source):
+    name, label = "hackernews", "Hacker News"
+    used_for = "Boom radar: developer talk"
+
+    def count(self, phrase, start, end):
+        a, b = (int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp()) for d in map(cal.as_date, (start, end)))
+        return self.get("https://hn.algolia.com/api/v1/search_by_date", {"query": f'"{phrase}"', "tags": "story", "hitsPerPage": 0, "numericFilters": f"created_at_i>{a},created_at_i<{b}"})["nbHits"]
+
+    def fetch(self, since):
+        return iter(())
+
+
+class ArXiv(Source):
+    name, label = "arxiv", "arXiv"
+    used_for = "Boom radar: research papers"
+
+    def count(self, phrase, start, end):
+        a, b = str(start).replace("-", ""), str(end).replace("-", "")
+        raw = self.get("https://export.arxiv.org/api/query", {"search_query": f'abs:"{phrase}" AND submittedDate:[{a}0000 TO {b}0000]', "max_results": 1}, raw=True)
+        n = ElementTree.fromstring(raw).findtext("{http://a9.com/-/spec/opensearch/1.1/}totalResults")
+        return int(n or 0)
+
+    def fetch(self, since):
+        return iter(())
+
+
+class USAspending(Source):
+    name, label = "usaspending", "USAspending"
+    used_for = "Boom radar: government contracts"
+
+    def dollars(self, phrases, start, end):
+        x = self.get("https://api.usaspending.gov/api/v2/search/spending_over_time/", method="POST", body={
+            "group": "fiscal_year", "filters": {"keywords": list(phrases), "award_type_codes": ["A", "B", "C", "D"], "time_period": [{"start_date": str(start), "end_date": str(end)}]}})
+        return sum(r.get("aggregated_amount") or 0 for r in x["results"])
+
+    def fetch(self, since):
+        return iter(())
+
+
+class X(Source):
+    """Tweets. Paid, so it is off until x_monthly_usd is above 0, and every post read is counted before it is paid for."""
+    name, label, key = "x", "X (tweets)", "X_BEARER_TOKEN"
+    used_for = "Posts from people who matter, and crowd chatter"
+
+    def __init__(self, cfg, store=None, **kw):
+        super().__init__(cfg, **kw)
+        self.store = store
+
+    def headers(self):
+        return {"Authorization": f"Bearer {config.secret(self.key)}"}
+
+    def ready(self):
+        return "Off. It costs money, and x_monthly_usd is 0" if self.cfg["paid"]["x_monthly_usd"] <= 0 else super().ready()
+
+    def left(self, month=None):
+        """Posts that can still be read this month."""
+        month = month or cal.now().strftime("%Y-%m")
+        cap = int(self.cfg["paid"]["x_monthly_usd"] / self.cfg["paid"]["x_post_usd"] + 1e-9)
+        used = self.store.rows("SELECT COALESCE(SUM(posts),0) FROM spending WHERE month=? AND what='x'", (month,))[0][0]
+        return max(0, cap - used)
+
+    def posts(self, query, want, month=None):
+        """At most `want` posts, and never one over the cap. The money is written down first and corrected after."""
+        month = month or cal.now().strftime("%Y-%m")
+        n = min(want, self.left(month), 100)
+        if self.ready() or n < 10:                         # X never sends fewer than 10, so under 10 left means stop
+            return []
+        cur = self.store.db.execute("INSERT INTO spending(month, at, what, posts, usd) VALUES(?,?,'x',?,?)", (month, cal.now().isoformat(), n, n * self.cfg["paid"]["x_post_usd"]))
+        self.store.commit()
+        x = self.get("https://api.x.com/2/tweets/search/recent", {"query": query, "max_results": n, "tweet.fields": "created_at,author_id"}, tries=1)
+        data = (x.get("data") or [])[:n]
+        self.store.db.execute("UPDATE spending SET posts=?, usd=? WHERE id=?", (len(data), len(data) * self.cfg["paid"]["x_post_usd"], cur.lastrowid))
+        self.store.commit()
+        return [dict(id=f"x-{p['id']}", author=p["author_id"], text=p["text"], at=_et(p["created_at"])) for p in data]
+
+    def fetch(self, since):
+        return iter(())
+
+
+__all__ = ["ArXiv", "Bluesky", "FINRA", "FRED", "Finnhub", "GDELT", "HackerNews", "NotYet", "Stocktwits", "USAspending", "Wikipedia", "X", "date"]

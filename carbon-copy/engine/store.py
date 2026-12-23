@@ -5,7 +5,7 @@ import sqlite3
 from . import config
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS prices(sym TEXT, day TEXT, o REAL, h REAL, l REAL, c REAL, v REAL, vw REAL, src TEXT, PRIMARY KEY(sym, day)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS prices(sym TEXT, day TEXT, o REAL, h REAL, l REAL, c REAL, v REAL, vw REAL, src TEXT, PRIMARY KEY(sym, src, day)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS prices_day ON prices(day);
 CREATE TABLE IF NOT EXISTS actions(sym TEXT, day TEXT, kind TEXT, value REAL, src TEXT, PRIMARY KEY(sym, day, kind)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS companies(sym TEXT PRIMARY KEY, cik INTEGER, name TEXT, type TEXT, sic INTEGER, sector TEXT, industry TEXT, joined TEXT, gone TEXT);

@@ -28,7 +28,7 @@ def review(v, scores, i, cfg, chatter=None):
         halves += kind == "half"
     if scores.data_score[i] < k["data_score"]:
         hit("block", "data", f"Only {scores.data_score[i]:.0%} of the votes had data")
-    if not v.raw[-1][i] >= cfg["universe"]["min_price"]:
+    if v.raw_known and not v.raw[-1][i] >= cfg["universe"]["min_price"]:
         hit("block", "price", "The price is under $5.50")
     ten = v.move(10)[i]
     reported = False

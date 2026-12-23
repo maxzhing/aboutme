@@ -12,6 +12,7 @@ min_change        = 0.03      # ignore smaller changes to a stock already held
 kelly_fraction    = 0.25      # how boldly to size: a quarter of what the textbook formula says
 cost_per_side     = 0.0010    # 0.10% for spread and slippage
 fund_cost         = 0.0001    # 0.01% for the S&P 500 fund
+gone_days         = 5         # a stock without a price for this many trading days is cashed out at its last price
 skip_move_cap     = 0.04      # a buy is skipped if the price ran up more than its usual daily move, never more than 4%
 
 [decisions]
@@ -105,3 +106,22 @@ research_t        = 4.0       # lowest t an idea needs on data with dead compani
 [paid]
 x_monthly_usd     = 0         # 0 = tweets from X are off
 x_post_usd        = 0.005     # price of one post read
+
+[sources]                     # seconds to wait between two calls, kept a little slower than each site's limit
+massive           = 12.5      # 5 calls a minute
+sec               = 0.13      # at most 8 a second
+finnhub           = 1.05      # 60 calls a minute
+gdelt             = 5.5       # one call every 5 seconds
+fred              = 0.6
+bluesky           = 0.5
+stocktwits        = 1.0
+x                 = 1.0
+wikipedia         = 0.3
+hackernews        = 0.3
+arxiv             = 3.2       # they ask for 3 seconds
+usaspending       = 0.5
+finra             = 1.0
+usdata            = 1.0
+first_load_days   = 500       # trading days of prices to load the first time
+stocktwits_on     = false     # it often blocks scripts, so it starts off
+gdelt_top         = 30        # how many stocks get the slow extra news search

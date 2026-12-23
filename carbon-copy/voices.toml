@@ -1,0 +1,30 @@
+# People and offices whose posts count as news. trust: how much one post counts (0.6 to 0.9).
+# These are only read when X is switched on, because reading posts there costs money.
+[[voice]]
+name = "Federal Reserve"
+x = "federalreserve"
+trust = 0.9
+[[voice]]
+name = "SEC"
+x = "SECGov"
+trust = 0.9
+[[voice]]
+name = "White House"
+x = "WhiteHouse"
+trust = 0.8
+[[voice]]
+name = "FDA"
+x = "US_FDA"
+trust = 0.9
+[[voice]]
+name = "Nvidia"
+x = "nvidia"
+trust = 0.8
+[[voice]]
+name = "Apple CEO"
+x = "tim_cook"
+trust = 0.7
+[[voice]]
+name = "Microsoft CEO"
+x = "satyanadella"
+trust = 0.7

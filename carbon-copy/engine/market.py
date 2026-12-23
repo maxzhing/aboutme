@@ -17,7 +17,8 @@ class Market:
     """Days x stocks. Optional parts (filings, news, crowd...) are missing when the data is missing, never filled in."""
 
     def __init__(self, days, syms, o, h, l, c, v, raw, dv, spy_close, spy_avg, avg=None, names=None, sector=None, sectors=(),
-                 industry=None, industries=(), member=None, vix=None, hy=None, book=None, themes=None):
+                 industry=None, industries=(), member=None, vix=None, hy=None, book=None, themes=None,
+                 raw_known=True):
         self.days = np.asarray(days)
         self.syms = [str(s) for s in syms]
         self.o, self.h, self.l, self.c, self.v, self.raw, self.dv = o, h, l, c, v, raw, dv
@@ -30,6 +31,7 @@ class Market:
         self.industry = np.full(n, -1) if industry is None else np.asarray(industry)
         self.industries = list(industries)
         self.member = member
+        self.raw_known = raw_known             # False when old prices were already changed for later splits, so a price floor would peek
         self.vix, self.hy = vix, hy
         self.book = book                       # book.Book: filings, news, posts, each with the time it became public
         self.themes = themes or {}             # name -> {sym: how much of its business is in the theme}
@@ -39,6 +41,17 @@ class Market:
 
     def index(self, day):
         return bisect.bisect_right(list(self.days), str(day)) - 1
+
+    def until(self, day):
+        """The same market with everything after `day` cut off."""
+        import copy
+        e = self.index(day) + 1
+        m = copy.copy(self)
+        T = len(self.days)
+        for k, x in list(vars(self).items()):
+            if isinstance(x, np.ndarray) and x.ndim and len(x) == T and k not in ("sector", "industry"):
+                setattr(m, k, x[:e])
+        return m
 
     def as_of(self, day, cutoff=None):
         """What was known by the end of `day`. A live run may pass the morning it runs on as the cutoff for filings and news."""
@@ -59,7 +72,7 @@ class View:
             setattr(self, k, x)
         self.syms, self.names, self.sector, self.sectors = m.syms, m.names, m.sector, m.sectors
         self.industry, self.industries, self.themes, self.at = m.industry, m.industries, m.themes, m.at
-        self.member = None if m.member is None else m.member[t]
+        self.member, self.raw_known = None if m.member is None else m.member[t], m.raw_known
         self.vix = None if m.vix is None else m.vix[:e]
         self.hy = None if m.hy is None else m.hy[:e]
         self.book = None if m.book is None else m.book.as_of(cutoff or self.day)
@@ -80,7 +93,8 @@ class View:
         if self.t < need:
             return np.zeros(self.n, bool)
         ok = self.live[-1] & self.live[self.t - need] & np.isfinite(self.f[self.t - need:]).all(0)
-        ok = ok & (np.nan_to_num(self.raw[-1]) > u["min_price"])
+        if self.raw_known:
+            ok = ok & (np.nan_to_num(self.raw[-1]) > u["min_price"])
         if self.member is not None:
             return ok & self.member
         return ok & (np.nan_to_num(self.dollar_volume) >= u["min_dollar_volume"])

@@ -53,7 +53,6 @@ def corporate(acc, orders, actions, px):
                 elif kind == "adjust":
                     h["fund"] *= x
                 elif kind == "dividend":
-                    h["cash"] += 0.0
                     h["fund"] *= 1 + x / px["SPY"]              # the fund's dividends go back into the fund
             if kind in ("split", "adjust"):
                 acc["bench"] *= x
@@ -142,15 +141,14 @@ def fill(acc, orders, plan, avg, last, cfg, day):
         if o.get("skip") and p > o["skip"]:
             out.append((o, "above the skip price", p, 0.0))
             continue
-        usd = min(o["weight"] * base, h["cash"] + h["fund"] * spy)
+        usd = min(o["weight"] * base, h["cash"] + h["fund"] * spy * (1 - fcost))
         if usd < 1:
             out.append((o, "no money left", p, 0.0))
             continue
         if h["cash"] < usd:
-            sold = usd - h["cash"]
+            sold = min((usd - h["cash"]) / (1 - fcost), h["fund"] * spy)      # sell just enough of the fund, its own cost included
             h["fund"] -= sold / spy
-            h["cash"] -= sold * fcost
-            h["cash"] += sold
+            h["cash"] += sold * (1 - fcost)
         h["cash"] -= usd
         n = usd / (p * (1 + cost))
         q = h["pos"].get(o["sym"])

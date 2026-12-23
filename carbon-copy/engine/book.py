@@ -39,22 +39,25 @@ class Book:
         if not self._ready:
             for kind in self.lines.values():
                 for line in kind.values():
-                    line.sort(key=lambda r: r[0])
+                    line.sort(key=lambda r: r[0] if "T" in r[0] else r[0] + "T98")
             for line in self.stage_line.values():
                 line.sort()
             self._ready = True
-        return BookView(self, str(day)[:10])
+        return BookView(self, str(day))
 
 
 class BookView:
-    def __init__(self, book, day):
+    def __init__(self, book, cutoff):
+        """cutoff: a day (everything stamped on it counts as public) or an exact time, like the morning a run starts."""
         self.__book = book
-        self.day = day
-        self.end = day + "T99"                        # anything stamped during the day itself counts as public
+        self.day = cutoff[:10]
+        self.end = cutoff if "T" in cutoff else cutoff + "T99"
+        # Numbers with a date but no time count from the end of that day, so an early run can't use today's.
+        self.full = self.day if "T" not in cutoff else (date.fromisoformat(self.day) - timedelta(1)).isoformat()
 
     def _line(self, kind, sym, days=None):
         line = self.__book.lines[kind].get(sym, ())
-        hi = bisect.bisect_right(line, self.end, key=lambda r: r[0])
+        hi = bisect.bisect_right(line, self.end, key=lambda r: r[0] if "T" in r[0] else r[0] + "T98")
         lo = 0 if days is None else bisect.bisect_left(line, self.back(days), key=lambda r: r[0])
         return line[lo:hi]
 
@@ -69,7 +72,7 @@ class BookView:
         if sym not in self.__book.fund:
             return None
         filed, table = self.__book.fund[sym]
-        i = bisect.bisect_right(filed, self.day) - 1
+        i = bisect.bisect_right(filed, self.full) - 1
         if i < 0 or filed[i] < self.back(STALE):
             return None
         return table[i]
@@ -92,10 +95,10 @@ class BookView:
     def _since_filed(self, sym):
         """Splits after the last filing, so a share count matches today's price."""
         filed, _ = self.__book.fund[sym]
-        i = bisect.bisect_right(filed, self.day) - 1
+        i = bisect.bisect_right(filed, self.full) - 1
         x = 1.0
         for d, r in self.__book.splits.get(sym, ()):
-            if filed[i] < d <= self.day:
+            if filed[i] < d <= self.full:
                 x *= r
         return x
 
@@ -181,15 +184,15 @@ class BookView:
         return out
 
     def trouble(self, sym, days):
-        """Late filing, auditor quit, or withdrawn financials. Returns the reason, or None."""
+        """Late filing, auditor quit, withdrawn financials, or anything that would be an emergency for a held stock. Returns the reason, or None."""
         for r in reversed(self._line("filings", sym, days)):
             if r[1] in TROUBLE_FORMS:
                 return "Filed its report late"
             if r[1].startswith("8-K") and "4.02" in r[2]:
                 return "Said its old financials can't be relied on"
             if r[1].startswith("8-K") and "4.01" in r[2] and (len(r) < 4 or r[3] != "dismissed"):
-                return "Its auditor changed or quit"
-        return None
+                return "Its auditor quit"
+        return self.emergency(sym, days)
 
     def buyout(self, sym):
         for r in reversed(self._line("filings", sym, 400)):

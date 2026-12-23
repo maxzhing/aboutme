@@ -22,15 +22,15 @@ RULES = [      # the first rule that fits wins
     ("recall", r"\brecall(s|ed|ing)?\b(?!.*\bearnings call)"),
     ("insider trade", r"\b(ceo|cfo|director|insider|chairman|officer|founder)s?\b.* (buys|bought|sells|sold|purchases?d?|unloads?) .*(shares|stock|stake)|insider (buying|selling)|form 4\b"),
     ("share offering", r"(public|secondary|stock|share|equity|follow-on|at-the-market) offering|(prices|announces|launches) .*offering of .*(shares|stock|convertible)|convertible (senior )?notes|sell .*new shares|dilut"),
+    ("analyst rating", r"(upgrad|downgrad|initiat|reiterat)\w*|price target|\b(buy|sell|hold|outperform|underperform|overweight|underweight) rating|analysts? (at|from) "),
     ("buyout", r"\b(to (acquire|buy|merge with)|acquires?|acquisition of|buyout|takeover|merger agreement|to be (acquired|bought)|go(es|ing)? private|agreed to (be )?(buy|bought|acquire))\b"),
     ("guidance up", r"(rais|lift|boost|hik|increas|up)\w* .*(guidance|outlook|forecast|full-year|profit view|targets?\b(?! price))|(guidance|outlook|forecast) (is )?(raised|lifted|above|tops)|guides? (above|higher)|sees .* above (estimates|consensus)"),
     ("guidance down", r"(cut|lower|slash|trim|reduc|withdraw|suspend|pull)\w* .*(guidance|outlook|forecast|full-year|profit view)|(guidance|outlook|forecast) (is )?(cut|lowered|below|disappoint\w*|falls short|weak)|weak (guidance|outlook|forecast)|profit warning|warns (on|of) .*(profit|sales|revenue|earnings|quarter)|guides? (below|lower)"),
-    ("analyst rating", r"(upgrad|downgrad|initiat|reiterat)\w*|price target|\b(buy|sell|hold|outperform|underperform|overweight|underweight) rating|analysts? (at|from) "),
     ("earnings miss", r"(miss(es|ed)?|below|fall(s)? short|short of|disappoint\w*) .*(earnings|estimates?|expectations?|consensus|revenue|profit|eps|quarter)|(earnings|profit|revenue|sales|eps|results|quarter\w*) .*(miss(es|ed)?|below|fall(s)? short|disappoint\w*|plunge[sd]?|slump\w*|drop\w*|falls?|decline\w*)|(swings|widens) .*loss|wider(-than-expected)? loss"),
     ("earnings beat", r"(beat|top|exceed|surpass|crush|smash)\w* .*(earnings|estimates?|expectations?|consensus|revenue|profit|eps|forecasts?|street)|(earnings|profit|revenue|sales|eps|results|quarter\w*) .*(beats?|tops?|exceed\w*|surpass\w*|jump\w*|soar\w*|surge\w*|rises?|climb\w*|record|better than)|record (quarter\w*|revenue|profit|sales|earnings)|narrower(-than-expected)? loss"),
     ("trial or regulator decision", r"\bfda\b|phase (1|2|3|i|ii|iii)\b|clinical|trial (data|results|met|fail)|late-stage|ema (approv|recommend)|(approv|clear|reject)\w* .*(drug|device|therapy|vaccine|treatment)|breakthrough (therapy|device)|regulatory approval"),
     ("lawsuit or probe", r"lawsuit|\bsue[sd]?\b|\bsuing\b|probe|investigat\w*|subpoena|\bdoj\b|antitrust|class action|settle[sd]?\b|settlement|\bfine[sd]?\b|charged|indict|fraud|court|jury|patent infring"),
-    ("leadership change", r"\b(ceo|cfo|coo|chief \w+( \w+)? officer|chairman|president)\b.*(step|resign|depart|retire|leav|replac|oust|fire|named|appoint|hire|succeed|join)\w*|(names|appoints|hires|taps|ousts|fires) .*(ceo|cfo|coo|chief|chairman|president)|new (ceo|cfo|chief executive)"),
+    ("leadership change", r"\b(ceo|cfo|coo|chief \w+( \w+)? officer|chairman|president)\b.*(step|resign|depart|retire|leav|replac|oust|fire|named|appoint|hire|succeed|join)\w*|(names|appoints|hires|taps|ousts|fires) .*(ceo|cfo|coo|chief|chairman|president)|names .*new chief|new (ceo|cfo|chief executive)"),
     ("contract", r"(wins?|won|award\w*|secur\w*|sign\w*|land\w*|receiv\w*) .*(contract|deal|order|agreement|award)|\$[\d.,]+ ?(billion|million|bn|m|b)\b.*(contract|order|deal)|(contract|order) (from|with|worth)|partner(s|ship|ed)? with|supply agreement|(expands|extends) .*(deal|partnership|agreement)"),
     ("economy or policy", r"\bfed\b|federal reserve|interest rates?|rate (cut|hike)|inflation|\bcpi\b|jobs report|payrolls|tariffs?|\bgdp\b|recession|white house|congress|treasury yields?|trade war|government shutdown|executive order"),
     ("new product", r"(launch|unveil|introduc|debut|releas|reveal|roll)\w* .*|new (product|chip|phone|model|platform|drug|service|device|software|robot)\b"),
@@ -91,7 +91,7 @@ def short_name(name):
     old = None
     n = (name or "").strip()
     while n != old:
-        old, n = n, SUFFIX.sub("", n).strip(" ,.&")
+        old, n = n, re.sub(r"\s+and$", "", SUFFIX.sub("", n).strip(" ,.&"))
     return n
 
 
@@ -109,7 +109,7 @@ def about(title, body, sym, name, event=None, keyword_only=False):
     if not (by_ticker or named):
         return .3 if in_body else 0.0
     others = len(re.findall(r"\$[A-Z]{1,5}\b|\b(?:NYSE|NASDAQ)\s?:\s?[A-Z]+", title)) + title.count(",")
-    listed = others >= 2 or re.search(r"\b(stocks|shares of|movers|names|etfs?|sector|peers|and others|among)\b", low) and event not in ("share offering", "insider trade")
+    listed = others >= 2 or re.search(r"\b(stocks|shares of|movers|names|etfs?|sector|peers|and others|among)\b", low) and event not in ("share offering", "insider trade", "leadership change")
     x = .3 if listed else 1.0
     if event in ("industry rule or standard", "economy or policy"):
         x = min(x, .3)                               # a rule for everyone is never mainly about one company
@@ -168,7 +168,7 @@ def impulse(about_, tone, size, new, trust, move_already_made):
 
 def word_tone(text):
     """A rough stand-in used only when FinBERT isn't installed. The app says so when it is in use."""
-    w = tokens(text)
+    w = tokens(re.sub(r"profit (warning|falls?|drops?)", "warning", (text or "").lower()))
     a, b = sum(x in UP for x in w), sum(x in DOWN for x in w)
     return 0.0 if a + b == 0 else .8 * (a - b) / (a + b)
 

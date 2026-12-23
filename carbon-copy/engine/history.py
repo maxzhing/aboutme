@@ -80,4 +80,4 @@ def load(which="old", book=None):
     return Market(days, [s.upper() for s in syms], cut(z["o"]), cut(z["h"]), cut(z["l"]), cut(z["c"]), cut(v), cut(raw), cut(z["dv"]),
                   cut(spc), cut(spa), names=[lab.get(s, (s.upper(),))[0] for s in syms], sector=sector, sectors=[str(x) for x in sectors],
                   industry=industry, industries=industries, member=cut(z["inn"]) & np.isfinite(cut(z["c"])),
-                  vix=np.array([vix.get(str(d), np.nan) for d in days]), book=book)
+                  vix=np.array([vix.get(str(d), np.nan) for d in days]), book=book, raw_known=False)

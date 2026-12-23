@@ -81,6 +81,131 @@ class World:
         return out
 
 
+    # ---- filings, news, posts --------------------------------------------------------------------------
+    def quarter_ends(self):
+        a, out = dt.date.fromisoformat(self.days[0]) - dt.timedelta(900), []
+        y, q = a.year, 1
+        while True:
+            e = dt.date(y + (q == 4), q * 3 % 12 + 1, 1) - dt.timedelta(1)
+            if str(e) > self.days[-1]:
+                return out
+            out.append(e)
+            y, q = (y, q + 1) if q < 4 else (y + 1, 1)
+
+    def facts(self):
+        """Made-up financials in the SEC's own shape: quarters in 10-Qs, and only full years in 10-Ks."""
+        r = np.random.default_rng(5)
+        ends = self.quarter_ends()
+        at = {d: i for i, d in enumerate(self.days)}
+        for i in range(self.n):
+            cik = 9000000 + i
+            growth, margin, shares = r.uniform(-.02, .07), r.uniform(-.05, .28), self.usd[0, i] / self.price[0, i] * r.uniform(20, 60)
+            sales0 = self.price[0, i] * shares / r.uniform(4, 40)
+            shrink, assets = r.uniform(-.012, .01), sales0 * r.uniform(4, 12)
+            year = dict(sales=0., gross=0., income=0., cfo=0., capex=0., buy=0., eps=0.)
+            for k, e in enumerate(ends):
+                near = next((at[str(e - dt.timedelta(x))] for x in range(5) if str(e - dt.timedelta(x)) in at), 0)
+                sk = self.skill[near, i]
+                n = shares * (1 + shrink) ** k
+                sales = sales0 * (1 + growth) ** k * (1 + .06 * np.sin(np.pi * e.month / 6)) * (1 + .03 * sk)
+                income = sales * (margin + .02 * sk + .01 * r.normal())
+                q = dict(sales=sales, gross=sales * (.35 + margin / 2), income=income, cfo=income * r.uniform(.8, 1.5), capex=sales * .04, buy=max(0, -shrink) * n * 40, eps=income / n)
+                if e.month == 3:
+                    year = dict.fromkeys(year, 0.)
+                year = {a: b + q[a] for a, b in year.items()}
+                filed = str(e + dt.timedelta(33 + i % 9))
+                start_q, start_y = str((e.replace(day=1) - dt.timedelta(62)).replace(day=1)), f"{e.year}-01-01"
+                last = e.month == 12
+                form = "10-K" if last else "10-Q"
+
+                def row(tag, val, start):
+                    return dict(cik=cik, concept=tag, start=start, end=str(e), value=float(val), filed=filed, form=form)
+                for tag, key in (("Revenues", "sales"), ("GrossProfit", "gross"), ("NetIncomeLoss", "income"), ("OperatingIncomeLoss", "income"), ("EarningsPerShareDiluted", "eps")):
+                    yield row(tag, year[key] if last else q[key], start_y if last else start_q)
+                for tag, key in (("NetCashProvidedByUsedInOperatingActivities", "cfo"), ("PaymentsToAcquirePropertyPlantAndEquipment", "capex"), ("PaymentsForRepurchaseOfCommonStock", "buy")):
+                    yield row(tag, year[key], start_y)                       # cash flows are filed as the year so far
+                debt = sales0 * (i % 5)
+                for tag, val in (("Assets", assets), ("StockholdersEquity", assets * .45), ("CashAndCashEquivalentsAtCarryingValue", sales0 * 1.5), ("LongTermDebtNoncurrent", debt)):
+                    yield row(tag, val, "")
+                split = self.split.get(i)
+                yield row("EntityCommonStockSharesOutstanding", n / split[1] if split and str(e) < self.days[split[0]] else n, "")
+                assets *= 1.01
+
+    HEADLINES = [("{n} beats profit estimates as orders jump", 1), ("{n} raises its full-year guidance", 1), ("{n} wins $40 million contract", 1), ("{n} misses revenue estimates", -1),
+                 ("{n} cuts its full-year outlook", -1), ("{n} unveils new product line", 1), ("Regulators open probe into {n}", -1), ("Analyst raises price target on {n}", 1)]
+
+    def fill(self, store):
+        """Put the whole world into a database, with real publishing times. The engine still only sees one day at a time."""
+        from . import text
+        r = np.random.default_rng(8)
+        store.put("companies", [dict(sym=s, cik=9000000 + i, name=self.names[i], type="CS", sic=None, sector=SECTORS[self.sector[i]], industry=self.industry[i], joined=None,
+                                     gone=self.days[self.dead[i][0]] if i in self.dead else None) for i, s in enumerate(self.syms)], replace=True)
+        store.put("prices", [dict(sym=s, day=d, o=x[0], h=x[1], l=x[2], c=x[3], v=x[4], vw=x[5], src="demo") for t, d in enumerate(self.days) for s, x in self.row(t).items()])
+        store.put("actions", [dict(sym=s, day=d, kind=k, value=float(x), src="demo") for t, d in enumerate(self.days) for s, k, x in self.actions(t)])
+        store.put("facts", self.facts())
+        filings, insiders, stories, crowd, calendar = [], [], [], [], []
+        ends = self.quarter_ends()
+        for i, s in enumerate(self.syms):
+            cik = 9000000 + i
+            for e in ends:
+                d = str(e + dt.timedelta(24 + i % 9))
+                if d > self.days[0]:
+                    filings.append(dict(id=f"d-{cik}-{d}-8K", cik=cik, form="8-K", items="2.02,9.01", public_at=d + "T16:05:00", url=None, text="", read=1))
+                    calendar.append(dict(sym=s, day=d, eps=None, estimate=None, public_at=str(e)))
+                    filings.append(dict(id=f"d-{cik}-{d}-10", cik=cik, form="10-K" if e.month == 12 else "10-Q", items="", public_at=str(e + dt.timedelta(33 + i % 9)), url=None, text="", read=1))
+            for t in np.where(r.random(self.T) < .012)[0]:
+                for w in range(r.integers(1, 4)):
+                    insiders.append(dict(id=f"d4-{cik}-{t}-{w}", cik=cik, person=f"p{w}", officer=int(w > 0), code="P" if self.skill[t, i] > r.normal() else "S", plan=int(r.random() < .4), usd=2e5, public_at=self.days[t]))
+            for t in np.where(r.random(self.T) < .05)[0]:
+                line, sign = self.HEADLINES[int(r.integers(0, 8))]
+                title = line.format(n=self.names[i])
+                kind = text.event(title)
+                tone = sign * float(r.uniform(.5, .95))
+                z = text.size_of(title, kind, None)
+                stories.append(dict(id=f"s-{cik}-{t}", sym=s, public_at=self.days[t] + "T10:00:00", source="Sample News", kind="news", title=title, body="", outlets=int(r.integers(1, 6)), event=kind, about=1.0, tone=tone,
+                                    size=z, fresh=1.0, trust=.6, priced=0.0, impulse=text.impulse(1.0, tone, z, 1.0, .6, 0.0)))
+            if i % 4 == 0:
+                for t in range(self.T - 330, self.T):
+                    crowd.append(dict(sym=s, day=self.days[t], posts=int(r.poisson(12 + i % 30) * (6 if r.random() < .01 else 1)), authors=9, mood=float(np.clip(r.normal(.1, .3), -1, 1)), copies=.1, src="demo"))
+        for i, (t, why) in self.dead.items():
+            if why == "buyout":
+                filings.append(dict(id=f"d-{i}-merger", cik=9000000 + i, form="DEFM14A", items="", public_at=self.days[t - 40], url=None, text="buyout", read=1))
+            else:
+                filings.append(dict(id=f"d-{i}-late", cik=9000000 + i, form="NT 10-Q", items="", public_at=self.days[t - 55], url=None, text="", read=1))
+                filings.append(dict(id=f"d-{i}-broke", cik=9000000 + i, form="8-K", items="1.03", public_at=self.days[t - 5], url=None, text="", read=1))
+        filings.append(dict(id="d-offer", cik=9000003, form="424B5", items="", public_at=self.days[-12], url=None, text="", read=1))
+        for name, rows in (("filings", filings), ("insiders", insiders), ("stories", stories), ("crowd", crowd), ("earnings", calendar)):
+            store.put(name, rows)
+        store.put("shorts", [dict(sym=s, day=self.days[t], shares=float(self.usd[0, i] / self.price[0, i] * r.uniform(.2, 9)), public_at=self.days[t + 8]) for i, s in enumerate(self.syms) for t in range(0, self.T - 9, 11)])
+        x = 16 + 5 * np.sin(np.arange(self.T) / 60) + r.normal(0, 1.2, self.T)
+        store.put("series", [dict(name="VIX", day=d, value=float(v), public_at=d) for d, v in zip(self.days, x)])
+        store.put("series", [dict(name="HY", day=d, value=float(3.4 + .5 * np.sin(k / 90)), public_at=d) for k, d in enumerate(self.days)])
+        store.set("covers", {k: self.days[0] for k in ("filings", "insiders", "shorts", "guidance", "news")} | {"crowd": self.days[-300]})
+        store.set("news_read", {s: self.days[::5] + [self.days[-1]] for s in self.syms})
+        store.set("theme_parts", self.themes())
+        self.radar(store)
+        store.commit()
+
+    def themes(self):
+        """The real theme names, with made-up companies in them."""
+        from . import themes
+        r = np.random.default_rng(3)
+        return {t["name"]: {self.syms[int(k)]: round(float(r.uniform(.2, 1)), 2) for k in r.choice(self.n, 6, replace=False)} for t in themes.load()}
+
+    def radar(self, store):
+        from . import radar, themes
+        r = np.random.default_rng(21)
+        names, base = [t["name"] for t in themes.load()], {}
+        months = sorted({str(cal.last_first_saturday(d)) for d in self.days[-300:]})
+        for k, mth in enumerate(months):
+            raw = {}
+            for j, n in enumerate(names):
+                b = base.setdefault((n), {q: r.normal(0, .35) for q in themes.LABELS})
+                raw[n] = {q: float(b[q] + .05 * np.sin(k / 3 + j) + r.normal(0, .03)) for q in themes.LABELS}
+            radar.save(store, raw, {}, dt.date.fromisoformat(mth))
+        store.set("suggested_themes", [dict(phrase="liquid cooling loops", companies=9, before=2), dict(phrase="synthetic aviation fuel", companies=6, before=1)])
+
+
 def small_market(**kw):
     """The made-up world as a Market with adjusted prices, no filings or news."""
     w = World(**{**dict(n=90, years=2.4), **kw})
@@ -93,3 +218,46 @@ def small_market(**kw):
     return Market(w.days, w.syms, o, np.maximum(o, c) * 1.004, np.minimum(o, c) * .996, c, w.usd / c, c, np.where(np.isfinite(c), w.usd, np.nan),
                   w.spy, w.spy * .9995, avg=avg, names=w.names, sector=w.sector, sectors=SECTORS,
                   industry=[ind.index(x) for x in w.industry], industries=ind)
+
+
+class DemoGather:
+    """Stands in for the real sources. Everything is already in the database, with the time it became public."""
+    demo = True
+
+    def __init__(self, store=None):
+        self.store = store
+
+    def prices(self, until):
+        pass
+
+
+def morning(d):
+    """6:15 AM Eastern on a given day."""
+    d = cal.as_date(d)
+    return dt.datetime(d.year, d.month, d.day, 6, 15, tzinfo=cal.ET)
+
+
+def mornings(first, last):
+    """Every Tuesday to Saturday that follows a trading day."""
+    d, out = cal.as_date(first), []
+    while d <= cal.as_date(last):
+        if cal.is_open(d - dt.timedelta(1)):
+            out.append(morning(d))
+        d += dt.timedelta(1)
+    return out
+
+
+def play(store, cfg, days=252, say=lambda *a: None, world=None, market=None):
+    """Run the real engine once for every morning of the last year of the made-up world."""
+    from . import load
+    from .run import Engine
+    w = world or World()
+    if not store.rows("SELECT 1 FROM prices LIMIT 1"):
+        w.fill(store)
+    m = market or load.market(store, cfg, w.days[-1], keep=w.syms, rows=5000)
+    runs = mornings(w.days[-days - 1], cal.as_date(w.days[-1]) + dt.timedelta(1))
+    for k, now in enumerate(runs):
+        Engine(store, cfg, now, DemoGather(store), say=lambda *a: None, market=m).run()
+        if k % 50 == 0:
+            say(f"  demo: day {k} of {len(runs)}")
+    return w, m
