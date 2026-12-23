@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';font-src data:;img-src data: 'self';connect-src 'self';worker-src 'self';manifest-src 'self';base-uri 'none';form-action 'none'">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carbon Copy">
+<meta name="theme-color" content="#DCE3E8" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#121735" media="(prefers-color-scheme:dark)">
+<title>Carbon Copy</title>
+<!--LINKS-->
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="app"><noscript><p style="padding:20px">This page needs JavaScript. It runs on your device and sends nothing out.</p></noscript></div>
+<dialog id="dlg"></dialog>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+/*SCRIPT*/
+(() => {
+  const X = JSON.parse(document.getElementById("data").textContent), web = location.protocol.startsWith("http");
+  const start = D => App(D, D.demo ? "carbon-copy-demo" : "carbon-copy", () => D.demo ? new Date(D.made_at) : new Date(), !!X.lock && web);
+  X.lock ? gate(X.lock, start) : start(X);
+  if (X.lock && web && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>

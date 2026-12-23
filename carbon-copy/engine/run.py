@@ -5,7 +5,7 @@ from datetime import datetime, time, timedelta
 
 import numpy as np
 
-from . import VERSION, account, cal, challenger, config, learn, ledger, load, picks, reasons, review, rider, short, skeptic
+from . import VERSION, account, cal, challenger, config, ideas, learn, ledger, load, picks, reasons, review, rider, short, skeptic
 from .odds import TooGoodToBeTrue
 from .score import score_all
 from .sizing import how_sure
@@ -17,6 +17,8 @@ class Engine:
         self.fixed = market                       # the demo hands over one market for the whole year
         self.brain = config.brain()
         self.events = []
+        self.odds_now = {}                        # stock number -> its buy, hold and sell chances today
+        self.show = True                          # work out the app's list of ideas after this run
 
     # ---- saved state -------------------------------------------------------------------------------------
     def accounts(self):
@@ -52,12 +54,14 @@ class Engine:
         until = cal.last_unlocked(self.now)
         self.g.prices(until)
         m = self.market(until)
-        if m is None:
-            s.set("status", dict(state="no_data", at=self.stamp()))
-            s.commit()
-            self.say("There are no prices for the S&P 500 fund yet, so nothing can be decided.")
-            return "no_data"
         last = s.get("last_day")
+        if m is None or last is None and len(cal.range_days(m.days[-1], until)) > 4:        # the record starts on fresh prices or not at all
+            why = "There are no prices for the S&P 500 fund yet" if m is None else f"The free backup's prices for the S&P 500 fund stop on {m.days[-1]}"
+            why += ", so nothing can be decided. Put a free Massive key in .env."
+            s.set("status", dict(state="no_data", at=self.stamp(), text=why))
+            s.commit()
+            self.say(why)
+            return "no_data"
         new = [str(d) for d in m.days if last is None and str(d) == str(m.days[-1]) or last is not None and str(d) > last]
         fresh = str(m.days[-1]) == str(until)
         week, month = str(cal.last_saturday(self.now.date())), str(cal.last_first_saturday(self.now.date()))
@@ -78,6 +82,7 @@ class Engine:
             entry["grades"] = self.grade(m, new)
             scores = self.look(m, new, entry)
             v, sc = scores
+            self.odds_now = self.chances(sc)
             orders = self.emergencies(m, v, accs)
             if monthly:
                 self.learn(m, v, accs, month)
@@ -95,6 +100,8 @@ class Engine:
             s.commit()
             raise
         self.write(orders, m, v)
+        if self.show:
+            s.set("ideas", ideas.build(self, m, v, sc))
         entry["orders"] = orders
         entry["events"] = self.events
         s.set("accounts", accs)
@@ -246,6 +253,13 @@ class Engine:
                     rows={v.syms[k]: [round(float(sc.score[k]), 4), round(float(sc.vol[k]), 4), round(float(ratio[main][0][k]), 4), round(float(ratio[main][2][k]), 4),
                                       round(float(sc.data_score[k]), 3)] for k in i if np.isfinite(sc.score[k])})
 
+    def chances(self, sc):
+        """The 63-day ratio for every scored stock, for the tickets."""
+        t = self.trust()[self.cfg["decisions"]["main_horizon"]]["trust"]
+        h = self.cfg["decisions"]["main_horizon"]
+        b, k, x = picks.ratios(sc.score, {h: t}, self.brain["normal_odds"], self.cfg)[h]
+        return {int(i): [round(float(b[i]), 4), round(float(k[i]), 4), round(float(x[i]), 4)] for i in np.where(np.isfinite(b))[0]}
+
     def challenger(self):
         b = dict(self.brain["challenger"])
         path = config.home() / "data" / "models" / "challenger.pkl"
@@ -259,7 +273,13 @@ class Engine:
 
     # ---- orders ----------------------------------------------------------------------------------------------
     def order(self, m, v, mode, half, sym, side, weight, part, acc, why, worry=(), **more):
+        """One line of the order book. `total` is how much of the whole account the stock had, both halves together."""
         px = self.closes(m, len(m.days) - 1)
+        more["total"] = round(account.weights(acc, px, px["SPY"]).get(sym, 0.0), 6) if acc["opened"] else 0.0
+        if v.at.get(sym) is not None and v.at[sym] in self.odds_now:
+            more["odds"] = self.odds_now[v.at[sym]]
+        if v.book is not None:
+            more["facts"] = [list(x) for x in v.book.what_is_known(sym)[:5]]
         value = account.value(acc, px, px["SPY"]) if acc["opened"] else acc["start"]
         i = v.at.get(sym)
         o = dict(id=f"{m.days[-1]}-{mode}-{half}-{side}-{sym}", mode=mode, half=half, sym=sym, name=v.names[i] if i is not None else sym, side=side, weight=weight, part=part,
@@ -382,7 +402,7 @@ class Engine:
         votes, _ = learn.votes(grades, self.votes(), start, cfg)
         s.set("votes", votes)
         line = s.get("votes_line") or [dict(month=str(self.now.date())[:7], votes=start)]
-        s.set("votes_line", (line + [dict(month=month[:7], votes=votes)])[-120:])
+        s.set("votes_line", ([x for x in line if x["month"] != month[:7] or x is line[0]] + [dict(month=month[:7], votes=votes)])[-120:])
         n = accs["long"].get("days", 0)
         if n >= cfg["learning"]["share_after"] and int(month[5:7]) % 3 == 1:
             r = json.loads(s.rows("SELECT body FROM marks WHERE mode='long' ORDER BY day DESC LIMIT 1")[0][0])

@@ -1,0 +1,229 @@
+/* Opens the finished app in a real browser, in every state it can be in. Run `carbon demo --no-open` once, then `node tests/app_check.mjs`.
+   Pictures go to data/app_check/. Every picture is also measured: cut-off text, sideways scrolling, contrast, letter size, touch size, names for screen readers.
+   One word after the file name runs only the states with that word in their name. */
+import {createRequire} from "module";
+import {execFileSync, spawnSync} from "child_process";
+import fs from "fs";
+import http from "http";
+import os from "os";
+import path from "path";
+const HERE = path.dirname(path.dirname(new URL(import.meta.url).pathname)), need = createRequire(import.meta.url);
+let chromium;
+try { ({chromium} = need("playwright")); } catch { ({chromium} = need(path.join(execFileSync("npm", ["root", "-g"]).toString().trim(), "playwright"))); }
+const DEMO = process.env.CARBON_PAGE || path.join(HERE, "data/demo/out/carbon-copy.html"), OUT = path.join(HERE, "data/app_check"), only = process.argv[2] || "";
+if (!fs.existsSync(DEMO)) { console.log("There is no demo page yet. Run: carbon demo --no-open"); process.exit(1); }
+fs.mkdirSync(OUT, {recursive: true});
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "carbon-")), HTML = fs.readFileSync(DEMO, "utf8"), CUT = /(<script id="data" type="application\/json">)([\s\S]*?)(<\/script>)/;
+const BASE = JSON.parse(HTML.match(CUT)[2]), PHRASE = "a long sentence for the test only";
+const page = (name, D) => { const f = path.join(TMP, name + ".html"); fs.writeFileSync(f, HTML.replace(CUT, (_, a, b, c) => a + JSON.stringify(D).replace(/</g, "\\u003c") + c)); return "file://" + f; };
+const real = change => { const D = structuredClone(BASE); D.demo = false; change?.(D); return D; };
+const plus = (d, n) => { const t = new Date(d.slice(0, 10) + "T15:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString(); };
+const NOW = new Date(BASE.made_at).toISOString(), bad = [], fail = (n, t) => { bad.push(`${n}: ${t}`); };
+
+/* ---- the online copy, on a small server of our own ---- */
+const site = path.join(TMP, "site");
+fs.mkdirSync(site);
+fs.writeFileSync(path.join(TMP, "d.json"), JSON.stringify(real()));
+const py = path.join(HERE, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+const made = spawnSync(py, ["-c", `import json,sys\nfrom engine import page\npage.build(json.load(open(sys.argv[1])), sys.argv[2])`, path.join(TMP, "d.json"), PHRASE], {cwd: HERE, env: {...process.env, CARBON_HOME: site}});
+if (made.status) { console.log(made.stderr.toString()); process.exit(1); }
+const KIND = {html: "text/html", json: "application/json", js: "text/javascript", png: "image/png", txt: "text/plain"};
+const server = http.createServer((q, r) => { const f = path.join(site, "out", path.basename(q.url.split("?")[0]) || "index.html"); fs.existsSync(f) ? (r.setHeader("content-type", KIND[f.split(".").pop()]), r.end(fs.readFileSync(f))) : (r.statusCode = 404, r.end()); });
+await new Promise(ok => server.listen(0, "127.0.0.1", ok));
+const WEB = `http://127.0.0.1:${server.address().port}/`;
+
+/* ---- measured on every picture ---- */
+const measure = () => {
+  const out = [], seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && !e.closest(".vh"); };
+  const say = e => (e.id ? "#" + e.id : e.className?.baseVal ?? e.className ?? e.tagName) + " '" + (e.textContent || "").trim().slice(0, 30) + "'";
+  const W = document.documentElement.clientWidth, dlg = document.querySelector("dialog[open]"), root = dlg || document.body;
+  if (document.documentElement.scrollWidth > W) out.push(`sideways scroll, ${document.documentElement.scrollWidth}px wide`);
+  const rgb = c => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; }, lum = c => c.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((x, v, i) => x + v * [.2126, .7152, .0722][i], 0);
+  const back = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > .5) return c; } return [255, 255, 255, 1]; };
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; n = walk.nextNode();) {
+    const e = n.parentElement;
+    if (!n.data.trim() || !seen(e) || e.closest("script,style,noscript,dialog:not([open])")) continue;
+    const s = getComputedStyle(e), size = parseFloat(s.fontSize), r = document.createRange();
+    r.selectNodeContents(n);
+    const b = r.getBoundingClientRect();
+    if (!b.width) continue;
+    if (size < 13) out.push(`${size}px letters in ${say(e)}`);
+    if (!e.closest(".scroll") && (b.left < -1 || b.right > W + 1)) out.push(`text runs off the screen in ${say(e)}`);
+    for (let p = e; p && p !== root; p = p.parentElement) { const q = getComputedStyle(p); if (q.overflowX !== "visible" && !p.matches(".scroll,.dlg,dialog,svg")) { const z = p.getBoundingClientRect(); if (b.right > z.right + 1 || b.left < z.left - 1) out.push(`cut-off text in ${say(e)}`); } }
+    const ink = rgb(e.closest("svg") ? s.fill : s.color), a = lum(ink), c = lum(back(e)), k = (Math.max(a, c) + .05) / (Math.min(a, c) + .05);
+    if (k < 4.5 && !e.closest("[disabled]")) out.push(`contrast ${k.toFixed(1)} in ${say(e)}`);
+  }
+  for (const e of root.querySelectorAll("button,input,summary,a,label.btn")) {
+    if (!seen(e)) continue;
+    const b = e.getBoundingClientRect(), box = e.type === "checkbox" ? e.closest("label").getBoundingClientRect() : b;
+    if (box.height < 43.5 || box.width < 30) out.push(`small target ${Math.round(box.width)}x${Math.round(box.height)} ${say(e)}`);
+    if (!(e.textContent.trim() || e.getAttribute("aria-label") || e.labels?.length)) out.push(`no name for screen readers: ${e.outerHTML.slice(0, 60)}`);
+  }
+  return [...new Set(out)];
+};
+
+const browser = await chromium.launch();
+const SIZES = [[390, 844, "phone"], [1280, 800, "desk"]];
+async function open(name, url, {w = 390, h = 844, dark = false, now = NOW, seed, ua, scale = 1} = {}) {
+  const c = await browser.newContext({viewport: {width: w, height: h}, colorScheme: dark ? "dark" : "light", timezoneId: "America/New_York", userAgent: ua, deviceScaleFactor: scale, reducedMotion: "reduce"});
+  const p = await c.newPage();
+  p.setDefaultTimeout(8000);
+  p.on("pageerror", e => fail(name, "error " + e.message));
+  p.on("console", m => m.type() === "error" && !m.text().includes("ERR_INTERNET_DISCONNECTED") && fail(name, "console " + m.text()));
+  p.on("request", q => /^(file|data|blob):/.test(q.url()) || q.url().startsWith(WEB) || fail(name, "outside request " + q.url()));
+  await p.clock.setFixedTime(new Date(now));
+  if (seed) await p.addInitScript(s => { for (const k of ["carbon-copy", "carbon-copy-demo"]) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s)); }, seed);
+  await p.goto(url);
+  await p.waitForSelector("body[data-ready]");
+  return p;
+}
+const L = {v: 1, mode: "long", budget: 100}, S = {v: 1, mode: "short", budget: 100}, tab = t => p => p.click(`[data-go=${t}]:visible`);
+const copyAll = async (p, side = "") => { for (let i = 0; i < 20; i++) { const b = p.locator(`${side} [data-copy]`).first(); if (!await b.count()) break; await b.click(); await p.click(".ask .main"); } };
+const START = BASE.modes.short.days_line[0], fresh = plus(BASE.status.data_day, 1);
+
+/* ---- every state in the spec ---- */
+const first = D => { for (const m of Object.values(D.modes)) Object.assign(m, {opened: null, days: 0, tickets: [], holdings: [], days_line: [], ai: [], fund: [], random: [], brakes: []}); D.ideas = null; D.booms = {month: null, themes: [], suggested: []}; D.status = {state: "no_data", text: "The free backup's prices for the S&P 500 fund stop on Nov 20."}; D.report.votes_line = []; };
+const states = {
+  "choose-a-mode": [real()], "first-run": [real(first)], "first-load": [real(D => { first(D); D.loading = {done: 140, total: 500}; })],
+  "tickets-long": [real(), L], "tickets-short": [real(), S], "loading": [real(D => { D.loading = {done: 312, total: 500}; }), L],
+  "price-form": [real(), L, async p => { await p.click("[data-copy]"); }],
+  "copied-and-skipped": [real(), L, async p => { await p.click("[data-copy]"); await p.click(".ask .main"); await p.click("[data-skip]"); }],
+  "round-started": [real(), S, async p => { await p.click('[data-round="3"]'); }],
+  "round-odds": [real(), S, async p => { await p.click("details summary"); }],
+  "no-trades": [real(D => { D.modes.long.tickets = D.modes.long.tickets.filter(t => t.fill < D.status.data_day); }), L],
+  "old-data": [real(D => { D.status.data_day = "2026-11-24"; }), L], "waiting": [real(D => { D.status.state = "waiting"; D.status.wanted = "2026-12-04"; D.status.data_day = "2026-12-03"; }), L],
+  "source-down": [real(D => { Object.assign(D.health[2], {status: "down", note: "It didn't answer: HTTP 503"}); }), L],
+  "brake": [real(D => { D.modes.long.brakes = [{half: "rider", text: "The Rider fell more than 25% behind the fund, so it sold everything. It's in the fund until you type: carbon resume rider"}]; }), L],
+  "alarm": [real(D => { Object.assign(D.status, {state: "alarm", text: "A 63-day signal came out above 0.12, which is too good to be true. Something is probably peeking at the future."}); }), L],
+  "paused": [real(D => { D.paused = true; }), L], "demo": [structuredClone(BASE), L],
+  "scoreboard": [real(), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
+  "stock": [real(), L, async p => { await tab("ideas")(p); await p.click("[data-stock]"); }], "facts": [real(), L, async p => { await p.click("[data-facts]"); }],
+  "booms": [real(), L, async p => { await tab("booms")(p); await p.locator("details").first().locator("summary").click(); }],
+  "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],
+  "settings": [real(), L, tab("settings")], "newer-page": [null, L], "locked": [null], "wrong-passphrase": [null, null, async p => { await p.fill("#pw", "not it"); await p.click("form .main"); await p.getByText("didn't work").waitFor(); }],
+  "unlocked": [null, L, async p => { await p.fill("#pw", PHRASE); await p.click("form .main"); await p.waitForSelector("nav.tabs"); }],
+  "backup-reminder": [real(), {...L, first: "2026-10-01", marks: {x: {id: "x", mode: "long", sym: BASE.modes.long.holdings[0].sym, name: BASE.modes.long.holdings[0].name, side: "buy", status: "copied", at: "2026-10-01T15:00:00Z", day: "2026-10-01", decided: "2026-09-30", price: 50, usd: 5}}}],
+};
+delete states["newer-page"];
+async function endRound(p, url) {                       /* copy all 5, then move the clock to the last Saturday before the end */
+  await p.click('[data-round="1"]');
+  await copyAll(p, "section[aria-label='To buy']");
+}
+const END = plus("2027-01-05", -3);                     /* the round starts on Dec 5, ends on Jan 5, and the last Saturday before that is Jan 2 */
+states["round-selling"] = [real(), S, async p => { await endRound(p); await p.clock.setFixedTime(new Date(END)); await p.reload(); await p.waitForSelector("body[data-ready]"); }];
+states["round-over"] = [real(), S, async p => { await endRound(p); await p.clock.setFixedTime(new Date(END)); await p.reload(); await p.waitForSelector("body[data-ready]"); await copyAll(p, "section[aria-label='To sell']"); }];
+
+const jobs = [];
+for (const [name, [D, seed, steps]] of Object.entries(states)) {
+  if (!name.includes(only)) continue;
+  const url = D ? page(name, D) : WEB;
+  for (const [w, h, size] of SIZES) for (const dark of [false, true]) jobs.push(async () => {
+    const id = `${name}-${size}-${dark ? "dark" : "light"}`, p = await open(id, url, {w, h, dark, seed});
+    try { await steps?.(p); } catch (e) { fail(id, e.message.split("\n")[0]); }
+    await p.waitForTimeout(60);
+    for (const x of await p.evaluate(measure)) fail(id, x);
+    await p.screenshot({path: path.join(OUT, id + ".png"), fullPage: !await p.locator("dialog[open]").count()});
+    await p.context().close();
+  });
+}
+
+/* ---- what it does ---- */
+const say = (n, ok, more = "") => { ok ? console.log(`  ok  ${n}`) : fail(n, "FAILED " + more); };
+const sells = p => p.locator("section[aria-label='To sell'] li").evaluateAll(x => x.map(e => e.dataset.stack));
+const LIVE = page("live", real());
+const acts = {
+  async "switching 100 times changes nothing"() {
+    const p = await open("switch", LIVE, {seed: S});
+    await p.click('[data-round="0"]'); await copyAll(p, "section[aria-label='To buy']");
+    const look = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem("carbon-copy")); delete s.mode; return JSON.stringify(s) + [...document.querySelectorAll("section[aria-label='To sell'] li")].map(e => e.outerHTML) + document.getElementById("data").textContent.length; });
+    const a = await look();
+    for (let i = 0; i < 50; i++) { await p.click("[data-mode=long]"); await p.click("[data-mode=short]"); }
+    say("switching 100 times changes nothing", a === await look());
+    await p.context().close();
+  },
+  async "a round that ends sells what I copied in it and nothing else"() {
+    const p = await open("round", LIVE, {seed: L});
+    await p.click("section[aria-label='To buy'] [data-copy]"); await p.click(".ask .main");
+    await p.click("[data-mode=short]"); await p.click('[data-round="1"]');
+    const want = [];
+    for (let i = 0; i < 3; i++) { want.push((await p.locator("section[aria-label='To buy'] .t1 b").first().textContent()).slice(4)); await p.click("section[aria-label='To buy'] [data-copy]"); await p.click(".ask .main"); }
+    await p.clock.setFixedTime(new Date(plus(END, -1))); await p.reload(); await p.waitForSelector("body[data-ready]");
+    const early = (await sells(p)).filter(x => x.startsWith("end|"));
+    await p.clock.setFixedTime(new Date(END)); await p.reload(); await p.waitForSelector("body[data-ready]");
+    const got = (await sells(p)).filter(x => x.startsWith("end|")).map(x => x.split("|")[2]), buys = await p.locator("section[aria-label='To buy']").count();
+    say("a round that ends sells what I copied in it and nothing else", !early.length && got.sort().join() === want.sort().join() && !buys, `${want} / ${got} / early ${early} / buys ${buys}`);
+    await copyAll(p, "section[aria-label='To sell']");
+    say("the result shows when all of it is sold", await p.getByText("Your round is over").count() === 1);
+    await p.context().close();
+  },
+  async "a skipped or copied ticket can be undone"() {
+    const p = await open("undo", LIVE, {seed: L}), marks = () => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("carbon-copy")).marks).length);
+    const n = await p.locator("[data-copy]").count();
+    await p.click("[data-copy]"); await p.fill("#price", "12.34"); await p.click(".ask .main");
+    const saved = await marks(), text = await p.locator(".sheet").first().textContent();
+    await p.click(".sheet [data-undo]");
+    await p.click("[data-skip]"); await p.click(".sheet [data-undo]");
+    say("a skipped or copied ticket can be undone", saved === 1 && text.includes("$12.34") && await marks() === 0 && await p.locator("[data-copy]").count() === n);
+    await p.context().close();
+  },
+  async "it works with only a keyboard"() {
+    const p = await open("keys", LIVE), where = () => p.evaluate(() => { const e = document.activeElement; return {t: e.textContent.trim(), d: {...e.dataset}, ring: getComputedStyle(e).outlineStyle !== "none" && parseFloat(getComputedStyle(e).outlineWidth) >= 2, tag: e.tagName, id: e.id}; });
+    const to = async (f, back) => { for (let i = 0; i < 150; i++) { await p.keyboard.press(back ? "Shift+Tab" : "Tab"); const x = await where(); if (f(x)) { if (!x.ring) throw new Error("no visible focus on " + x.t); return x; } } throw new Error("never reached " + f); };
+    await to(x => x.d.pick === "long"); await p.keyboard.press("Enter");
+    await to(x => x.d.copy); await p.keyboard.press("Enter");
+    if ((await where()).id !== "price") throw new Error("the price box isn't focused");
+    await p.keyboard.type("20"); await p.keyboard.press("Enter");
+    if (!(await where()).d.undo) throw new Error("focus is lost after copying");
+    await to(x => x.d.go === "ideas", true); await p.keyboard.press("Space");
+    await to(x => x.id === "q"); await p.keyboard.type("a");
+    await to(x => x.d.stock); await p.keyboard.press("Enter");
+    const inside = await p.evaluate(() => !!document.activeElement.closest("dialog"));
+    await p.keyboard.press("Escape");
+    say("it works with only a keyboard", inside && !await p.locator("dialog[open]").count() && !!(await where()).d.stock);
+    await p.context().close();
+  },
+  async "a backup brings everything back"() {
+    const p = await open("backup", LIVE, {seed: L});
+    await p.click("[data-copy]"); await p.click(".ask .main"); await tab("settings")(p);
+    const [d] = await Promise.all([p.waitForEvent("download"), p.click("[data-act=backup]")]), f = path.join(TMP, "b.json");
+    await d.saveAs(f);
+    const q = await open("restore", LIVE, {seed: S});
+    await tab("settings")(q); await q.setInputFiles("#restore", f); await q.getByText("Restored 1 marked ticket").waitFor();
+    const a = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("carbon-copy")).marks)), b = await q.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("carbon-copy")).marks));
+    fs.writeFileSync(f, '{"app":"other"}'); await q.setInputFiles("#restore", f); await q.getByText("isn't a Carbon Copy backup").waitFor();
+    say("a backup brings everything back", a === b && b === await q.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("carbon-copy")).marks)));
+    await p.context().close(); await q.context().close();
+  },
+  async "the locked page opens with the right passphrase only"() {
+    const html = fs.readFileSync(path.join(site, "out/index.html"), "utf8"), names = BASE.ideas.rows.slice(0, 40).map(r => r.n).filter(n => html.includes(n));
+    say("the locked file shows nothing", !names.length && !html.includes(PHRASE) && !html.includes("holdings\":") && /noindex/.test(html), names.join());
+    const p = await open("lock", WEB, {seed: L});
+    await p.fill("#pw", PHRASE); await p.check("#keep"); await p.click("form .main"); await p.waitForSelector("nav.tabs");
+    await p.reload(); await p.waitForSelector("nav.tabs");
+    fs.writeFileSync(path.join(site, "out/version.json"), JSON.stringify({made_at: "2099-01-01T00:00:00"}));
+    await p.reload(); await p.getByText("A newer page is ready").waitFor();
+    await p.context().setOffline(true); await p.reload(); await p.waitForSelector("nav.tabs"); await p.context().setOffline(false);
+    await tab("settings")(p); await p.click("[data-act=forget]"); await p.waitForSelector("#pw");
+    say("the locked page opens with the right passphrase only", true);
+    await p.context().close();
+  },
+  async "the iPhone reminder"() {
+    const p = await open("ios", WEB, {seed: L, ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"});
+    await p.fill("#pw", PHRASE); await p.click("form .main");
+    await p.getByText("Add to Home Screen").waitFor(); say("the iPhone reminder", true); await p.context().close();
+  },
+  async "an evil company name does nothing"() {
+    const D = real(d => { for (const t of d.modes.long.tickets) { t.name = "<img src=x onerror=\"document.title='bad'\">"; t.why = ["</script><script>document.title='bad'</script>"]; } });
+    const p = await open("evil", page("evil", D), {seed: L}); await p.waitForTimeout(150);
+    say("an evil company name does nothing", await p.title() === "Carbon Copy"); await p.context().close();
+  },
+};
+for (const [n, f] of Object.entries(acts)) if (n.includes(only)) jobs.unshift(() => f().catch(e => fail(n, e.message.split("\n")[0])));
+const width = Math.max(2, Math.min(8, os.cpus().length + 1));
+await Promise.all(Array.from({length: width}, async () => { for (let j; j = jobs.shift();) await j().catch(e => fail("?", e.message)); }));
+await browser.close(); server.close(); fs.rmSync(TMP, {recursive: true});
+const size = fs.statSync(DEMO).size;
+if (size > 3e6) fail("size", `${size} bytes`);
+console.log(bad.length ? `\n${bad.length} problems:\n` + [...new Set(bad)].join("\n") : `\nEvery state looks right. ${Object.keys(states).length} states, 4 pictures each, in data/app_check/. The page is ${Math.round(size / 1000)} KB.`);
+process.exit(bad.length ? 1 : 0);

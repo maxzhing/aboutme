@@ -1,5 +1,5 @@
 """One small adapter per data source."""
-from .base import NotYet, Row, Source, SourceError, save  # noqa: F401
+from .base import Down, NotYet, Row, Source, SourceError, save  # noqa: F401
 from .free import FINRA, FRED, GDELT, ArXiv, Bluesky, Finnhub, HackerNews, Stocktwits, USAspending, Wikipedia, X
 from .massive import Massive
 from .sec import SEC

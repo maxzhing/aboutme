@@ -15,7 +15,7 @@ SECOND = {"Technology": ["Robotics", "Software", "Circuits"], "Health Care": ["M
 class World:
     """N made-up companies over T trading days, with a real split, a dividend payer, a buyout, a failure and a stock that stops trading."""
 
-    def __init__(self, n=120, years=3.6, end="2026-12-18", seed=11):
+    def __init__(self, n=120, years=3.6, end="2026-12-04", seed=11):
         r = self.r = np.random.default_rng(seed)
         self.days = [str(d) for d in cal.range_days(cal.as_date(end) - dt.timedelta(int(365.25 * years)), end)]
         T = self.T = len(self.days)
@@ -257,7 +257,9 @@ def play(store, cfg, days=252, say=lambda *a: None, world=None, market=None):
     m = market or load.market(store, cfg, w.days[-1], keep=w.syms, rows=5000)
     runs = mornings(w.days[-days - 1], cal.as_date(w.days[-1]) + dt.timedelta(1))
     for k, now in enumerate(runs):
-        Engine(store, cfg, now, DemoGather(store), say=lambda *a: None, market=m).run()
+        e = Engine(store, cfg, now, DemoGather(store), say=lambda *a: None, market=m)
+        e.show = k == len(runs) - 1                               # the list of ideas is only needed for the last day
+        e.run()
         if k % 50 == 0:
             say(f"  demo: day {k} of {len(runs)}")
     return w, m

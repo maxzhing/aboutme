@@ -6,7 +6,7 @@ from urllib.parse import quote
 from xml.etree import ElementTree
 
 from .. import cal, config
-from .base import NotYet, Row, Source, SourceError, cache_name
+from .base import Down, NotYet, Row, Source, SourceError, cache_name
 
 
 def _utc(ts):
@@ -94,8 +94,10 @@ class FINRA(Source):
             out_on = cal.add_days(d, 9)                         # published on the 7th business day after settlement, counted here with a margin
             if d < cal.as_date(since) or out_on > cal.as_date(until):
                 continue
-            try:
+            try:                                                # a missing file is skipped. No answer at all is passed on, so the app shows it
                 raw = self.get(f"https://cdn.finra.org/equity/otcmarket/biweekly/shrt{d:%Y%m%d}.csv", cache=f"short-{d}", raw=True).decode("utf-8", "replace")
+            except Down:
+                raise
             except SourceError:
                 continue
             for r in csv.DictReader(io.StringIO(raw), delimiter="|"):

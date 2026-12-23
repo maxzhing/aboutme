@@ -1,0 +1,20 @@
+{
+  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
+  "tried_before": 22000,
+  "rows": [
+    {"group": "Can it fool itself?", "name": "No skill planted", "result": "Ahead of the fund after 3 years in 32% of 200 made-up markets. Average lead −3%. Trust ended at 0.012", "verdict": "good", "say": "As it should be: with no skill, it doesn't look good"},
+    {"group": "Can it fool itself?", "name": "A little skill planted (0.02)", "result": "Ahead after 3 years in 46% of runs. Average lead +5%", "verdict": "mixed", "say": "A little skill is hard to see, even after 3 years"},
+    {"group": "Can it fool itself?", "name": "Strong skill planted (0.04)", "result": "Ahead after 3 years in 65% of runs. Average lead +16%. Trust ended at 0.028", "verdict": "good", "say": "Passed"},
+    {"group": "This engine on old prices", "name": "Long term, 2001 to 2012", "result": "$20,000 became $41,474. The fund made $27,112 and a typical random picker $38,517. Beat 71% of random pickers", "verdict": "mixed", "say": "Only 74% of the old index has prices. Failed companies are missing, so everyone looks good"},
+    {"group": "This engine on old prices", "name": "Long term, 2013 to November 2020", "result": "$20,000 became $58,319. The fund made $56,522 and a typical random picker $44,761", "verdict": "mixed", "say": "Close to a tie with the fund"},
+    {"group": "This engine on old prices", "name": "Long term, 2021 to November 2026", "result": "$20,000 became $42,152. The fund made $40,245 and a typical random picker $36,479", "verdict": "mixed", "say": "Close to a tie with the fund. The analysts' scores were slightly worse than chance here (−0.015)"},
+    {"group": "This engine on old prices", "name": "Short term, 2001 to 2012", "result": "$20,000 became $33,572. The fund made $27,112 and a typical random picker $33,521. Worst drop 60%", "verdict": "bad", "say": "No better than a random picker"},
+    {"group": "This engine on old prices", "name": "Short term, 2013 to November 2020", "result": "$20,000 became $115,587. The fund made $56,522. Worst drop 35%", "verdict": "good", "say": "Most of the lead came from 2 or 3 giant winners"},
+    {"group": "This engine on old prices", "name": "Short term, 2021 to November 2026", "result": "$20,000 became $53,251. The fund made $40,245. It was up to 40% behind at its worst point", "verdict": "mixed", "say": "Not a clean exam: this mode was changed after an earlier version failed on these years"},
+    {"group": "Starter kit", "name": "Blind run with real stocks, 2001 to 2020", "result": "$113,045 against the fund's $80,267. A typical random picker made $115,765", "verdict": "bad", "say": "It beat only 44% of random pickers"},
+    {"group": "Starter kit", "name": "Trained with extra clues, sealed years", "result": "Score 0.042 on the practice years, then −0.003 on the sealed years", "verdict": "bad", "say": "What it had learned was luck"},
+    {"group": "Starter kit", "name": "Riding winners, 2013 to September 2026, failed companies included", "result": "$160,942 against the market's $133,839", "verdict": "good", "say": "About 1.6 points a year ahead, small enough to be luck"},
+    {"group": "Starter kit", "name": "Riding winners from July 2008", "result": "$154,081 against $168,634", "verdict": "bad", "say": "Still behind after 18 years"}
+  ],
+  "worst_drop": {"short": 61, "long": 53, "fund": 55}
+}

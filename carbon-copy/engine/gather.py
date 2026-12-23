@@ -6,7 +6,7 @@ from datetime import timedelta
 import numpy as np
 
 from . import cal, history, text
-from .sources import EVERY, NotYet, SourceError, X, save
+from .sources import EVERY, Down, NotYet, SourceError, X, save
 
 
 class Gather:
@@ -88,6 +88,7 @@ class Gather:
             self.store.db.execute("DELETE FROM prices WHERE src='backup'")      # this file restates its own past after every dividend
             n = save(self.store, rows)
             return n + save(self.store, s.fund()) + save(self.store, s.vix())
+        self.say("  backup prices")
         self.safe("usdata", backup)
         self.labels()
 
@@ -123,6 +124,7 @@ class Gather:
     def company_math(self, syms):
         """Financials, filings, insider trades, short interest and the economy's numbers."""
         until = self.now.date()
+        self.say(f"  company numbers for {len(syms)} stocks")
 
         def sec(s):
             n = 0
@@ -141,7 +143,9 @@ class Gather:
                 for k, c in enumerate(new, 1):
                     try:
                         n += save(self.store, s.facts(c))
-                    except SourceError:
+                    except Down:
+                        raise
+                    except SourceError:                            # some companies have no numbers on file
                         pass
                     if k % 100 == 0:
                         self.say(f"  company history: {k} of {len(new)}")
@@ -192,6 +196,7 @@ class Gather:
     # ---- stage 2: news and filing text ---------------------------------------------------------------
     def news(self, v, syms):
         self.reader = self.reader or text.Reader()
+        self.say(f"  news for {len(syms)} stocks")
         since = self.now.date() - timedelta(30)
         found = defaultdict(list)
         done = self.store.get("news_read", {})
@@ -278,6 +283,7 @@ class Gather:
     # ---- stage 3: posts and tweets ---------------------------------------------------------------------
     def crowd(self, v, syms, held):
         self.reader = self.reader or text.Reader()
+        self.say(f"  posts for {len(syms)} stocks")
         day = str(self.now.date())
         posts = defaultdict(list)
 

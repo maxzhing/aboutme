@@ -8,7 +8,7 @@ import tarfile
 import numpy as np
 
 from .. import cal, config, history
-from .base import NotYet, Row, Source, SourceError
+from .base import Down, NotYet, Row, Source, SourceError
 
 URL = "https://github.com/akane-cooo/us-stock-data/releases/download/{0}/us_stock-{0}.tar.gz"
 FUND = "https://raw.githubusercontent.com/Racuden28/30-quant-research-projects/HEAD/10-market-terminal/data/etf_daily_log_returns.csv"
@@ -28,6 +28,8 @@ class USData(Source):
                 return d, path
             try:
                 raw = self.get(URL.format(d), raw=True)
+            except Down:
+                raise
             except SourceError:
                 d = cal.prev_day(d)
                 continue
@@ -58,7 +60,8 @@ class USData(Source):
                 modes.clean()
             finally:
                 modes.p = old_p
-        return d, np.load(done), root
+        with np.load(done) as z:
+            return d, {k: z[k] for k in z.files}, root              # read each table once. The file object would unzip it again on every use
 
     def fetch(self, since, until=None):
         """Prices with every split and dividend already inside them, so they come with no separate actions."""

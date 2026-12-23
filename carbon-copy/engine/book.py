@@ -12,6 +12,9 @@ COL = {k: i for i, k in enumerate(FEATURES)}
 STALE = 270                      # days after which the last filed numbers no longer count
 TROUBLE_FORMS = ("NT 10-K", "NT 10-Q")
 OFFER_FORMS = ("424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "S-1", "S-3", "S-3ASR", "F-3")
+FORMS = {"8-K": "Announced something important (form 8-K)", "10-K": "Filed its yearly report", "10-Q": "Filed its quarterly report", "NT 10-K": "Said its yearly report will be late",
+         "NT 10-Q": "Said its quarterly report will be late", "SC 13D": "An investor who wants changes bought a big stake", "SCHEDULE 13D": "An investor who wants changes bought a big stake",
+         "424B5": "Offered new shares or bonds", "DEFM14A": "Asked shareholders to vote on a buyout"}
 SLOW_NEWS = {"guidance up", "guidance down", "contract"}
 
 
@@ -221,8 +224,30 @@ class BookView:
         days = [r[1] for r in self._line("calendar", sym, 120) if r[1] > self.day]
         return min(days) if days else None
 
-    def filing_count(self, sym, days):
-        return len(self._line("filings", sym, days))
+    def filed(self, sym):
+        """The day its newest financial numbers were filed."""
+        if self._row(sym) is None:
+            return None
+        filed, _ = self.__book.fund[sym]
+        return filed[bisect.bisect_right(filed, self.full) - 1]
+
+    def what_is_known(self, sym):
+        """The facts behind a stock's score, each with the time it became public: [(text, public_at)], newest first."""
+        out = []
+        if self.filed(sym):
+            out.append(("Financial numbers from its newest report", self.filed(sym)))
+        for r in self._line("stories", sym, 30)[-3:]:
+            out.append((f"{r[3]} ({'SEC filing' if r[4] == 'sec' else r[4]})", r[0]))
+        for r in self._line("filings", sym, 120)[-4:]:
+            out.append((FORMS.get(r[1], f"Filed form {r[1]}") if not (r[1].startswith("8-K") and "2.02" in r[2]) else "Reported its earnings", r[0]))
+        buys = [r for r in self._line("insiders", sym, 90) if r[2] == "P"]
+        if buys:
+            n = len({r[1] for r in buys})
+            out.append((f"{n} insider{'s' if n > 1 else ''} bought shares in the last 90 days", buys[-1][0]))
+        short = self._line("shorts", sym, 60)
+        if short:
+            out.append(("Newest count of shares sold short", short[-1][0]))
+        return sorted(out, key=lambda x: x[1], reverse=True)
 
     # ---- news and posts ----------------------------------------------------------------------------
     def stories(self, sym, days=30):

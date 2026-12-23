@@ -5,7 +5,7 @@ from . import analysts
 
 
 def pct(x, sign=False):
-    return f"{x:+.0%}" if sign else f"{abs(x):.0%}"
+    return f"{x:+.0%}".replace("-", "−") if sign else f"{abs(x):.0%}"
 
 
 ORD = ["", "", "2nd ", "3rd ", "4th ", "5th "]
@@ -25,8 +25,8 @@ UP = {("trend", "year"): lambda x: f"Up {pct(x)} in the year to last month" if x
       ("quality", "accruals"): lambda x: "Its profit is backed by real cash",
       ("quality", "margin"): lambda x: "Its profit margin grew over the year" if x > 0 else None,
       ("quality", "debt"): lambda x: "It owes little compared with what it earns",
-      ("value", "earnings"): lambda x: f"Cheap for its profit: {x:.1%} a year of its price" if x > 0 else None,
-      ("value", "cash"): lambda x: f"Cheap for its spare cash: {x:.1%} a year of its price" if x > 0 else None,
+      ("value", "earnings"): lambda x: f"Cheap for its profit: {x:.1%} a year of its price" if x > .03 else None,
+      ("value", "cash"): lambda x: f"Cheap for its spare cash: {x:.1%} a year of its price" if x > .03 else None,
       ("value", "sales"): lambda x: "Cheap for how much it sells",
       ("value", "history"): lambda x: "Cheaper than it usually is",
       ("owners", "insiders"): lambda x: f"{int(x)} insider{'s' if x > 1 else ''} bought shares in 90 days" if x >= 1 else None,

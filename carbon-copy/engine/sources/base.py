@@ -22,6 +22,10 @@ class NotYet(SourceError):
     """The data isn't out yet. That is normal and not a fault."""
 
 
+class Down(SourceError):
+    """No answer at all, which is different from "there is no such file"."""
+
+
 class Source:
     name = ""
     label = ""                    # shown in the app
@@ -34,7 +38,7 @@ class Source:
         self.client = client or httpx.Client(timeout=60, follow_redirects=True, headers={"User-Agent": self.agent})
         self.gap = cfg["sources"].get(self.name, 1.0)
         self.sleep, self.clock, self.last = sleep, clock, -1e9
-        self.calls = 0
+        self.calls, self.dead = 0, 0
 
     def ready(self):
         """None if it can run, or the reason why it can't."""
@@ -51,6 +55,8 @@ class Source:
         if path and path.exists():
             data = gzip.decompress(path.read_bytes())
             return data if raw else json.loads(data)
+        if self.dead >= 2:                                 # it failed twice in a row, so don't wait for it again this run
+            raise Down(f"{self.label} didn't answer")
         err = None
         for k in range(tries):
             wait = self.gap - (self.clock() - self.last)
@@ -63,6 +69,8 @@ class Source:
             except httpx.HTTPError as e:
                 err = f"{type(e).__name__}"
             else:
+                if r.status_code < 500 and r.status_code != 429:
+                    self.dead = 0
                 if r.status_code == 200:
                     if path:
                         path.write_bytes(gzip.compress(r.content, mtime=0))
@@ -75,8 +83,10 @@ class Source:
                 err = f"HTTP {r.status_code}"
                 if r.status_code in (401, 403, 404) or r.status_code == 400:
                     raise self.refused(r)
-            self.sleep(min(60, 2 ** k * max(1.0, self.gap)))
-        raise SourceError(f"{self.label} didn't answer: {err}")
+            if k + 1 < tries:
+                self.sleep(min(60, 2 ** k * max(1.0, self.gap)))
+        self.dead += 1
+        raise Down(f"{self.label} didn't answer: {err}")
 
     def refused(self, r):
         # The address may hold a key, so it never goes into the message.
