@@ -6,7 +6,7 @@ on:
     - cron: "7 10 * * 2-6"
     - cron: "37 11 * * 2-6"
     - cron: "13 13 * * 2-6"
-    - cron: "23 15 * * 2-6"
+    - cron: "23 17 * * 2-6"
   workflow_dispatch:
     inputs:
       do:
