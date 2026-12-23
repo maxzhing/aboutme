@@ -125,3 +125,7 @@ usdata            = 1.0
 first_load_days   = 500       # trading days of prices to load the first time
 stocktwits_on     = false     # it often blocks scripts, so it starts off
 gdelt_top         = 30        # how many stocks get the slow extra news search
+
+[old_sec_numbers]             # companies whose SEC number changed. Moves that happen while this runs are followed by themselves
+XOM               = 34088     # Exxon Mobil, July 2026
+BLK               = 1364742   # BlackRock, October 2024

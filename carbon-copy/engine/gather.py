@@ -122,6 +122,13 @@ class Gather:
         self.store.set("labels_done", self.store.rows("SELECT COUNT(DISTINCT sym) FROM prices WHERE day>=?", (str(cal.add_days(self.now.date(), -10)),))[0][0])
         self.store.commit()
 
+    def moved(self, old, new):
+        """A company that reorganizes can get a new SEC number. Its history comes along, so its numbers don't start from zero."""
+        if old:
+            self.store.db.execute("INSERT OR IGNORE INTO facts(cik, concept, start, end, value, filed, form) SELECT ?, concept, start, end, value, filed, form FROM facts WHERE cik=?", (new, old))
+            self.store.db.execute("UPDATE filings SET cik=? WHERE cik=?", (new, old))
+            self.store.db.execute("UPDATE OR IGNORE insiders SET cik=? WHERE cik=?", (new, old))
+
     def company_math(self, syms):
         """Financials, filings, insider trades, short interest and the economy's numbers."""
         until = self.now.date()
@@ -130,11 +137,13 @@ class Gather:
         def sec(s):
             n = 0
             ciks = {r["sym"]: r["cik"] for r in self.store.dicts("SELECT sym, cik FROM companies")}
-            if any(not ciks.get(x) for x in syms):
+            if any(not ciks.get(x) for x in syms) or self.store.get("ciks_month") != str(until)[:7]:
                 for t, c, _ in s.tickers():
-                    if t in ciks and not ciks[t]:
+                    if t in ciks and ciks[t] != c:
+                        self.moved(ciks[t], c)
                         ciks[t] = c
                         self.store.db.execute("UPDATE companies SET cik=? WHERE sym=?", (c, t))
+                self.store.set("ciks_month", str(until)[:7])
             want = [ciks[x] for x in syms if ciks.get(x)]
             loaded = {r[0] for r in self.store.rows("SELECT DISTINCT cik FROM facts")}
             new = [c for c in want if c not in loaded]
@@ -151,6 +160,10 @@ class Gather:
                     if k % 100 == 0:
                         self.say(f"  company history: {k} of {len(new)}")
                         self.store.commit()
+            for x, old in self.cfg["old_sec_numbers"].items():
+                if ciks.get(x) in new and ciks[x] != old:
+                    n += save(self.store, s.facts(old))
+                    self.moved(old, ciks[x])
             checked = self.store.get("filings_checked", {})
             for x in syms:
                 c = ciks.get(x)

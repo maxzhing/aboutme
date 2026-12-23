@@ -190,6 +190,23 @@ def test_every_source_down_is_written_down_and_nothing_stops(cfg, home, monkeypa
     assert state["massive"] == state["finra"] == state["fred"] == state["finnhub"] == "down"
 
 
+def test_a_company_with_a_new_sec_number_keeps_its_history(cfg, home, monkeypatch):
+    monkeypatch.setenv("CONTACT_EMAIL", "someone@example.com")
+    cfg["old_sec_numbers"] = {"EXMP": 5}
+    st = Store()
+    st.put("companies", [dict(sym="EXMP", cik=None), dict(sym="MOVD", cik=None)])
+    g, names = Gather(st, cfg, NOW, say=lambda *a: None), {"0": {"ticker": "EXMP", "cik_str": 6, "title": "E"}, "1": {"ticker": "MOVD", "cik_str": 7, "title": "M"}}
+    empty = {"facts": {}}
+    g.src["sec"] = make(SEC, cfg, {"company_tickers": lambda q: names, "CIK0000000005.json": FACTS, "companyfacts/CIK0000000007": FACTS, "companyfacts": empty, "submissions": SUBS, "f4.xml": FORM4})[0]
+    count = lambda c: st.rows("SELECT COUNT(*) FROM facts WHERE cik=?", (c,))[0][0]
+    g.company_math(["EXMP", "MOVD"])
+    assert count(6) == 2 and count(7) == 2                                                                # the listed move
+    names["1"]["cik_str"] = 8
+    st.set("ciks_month", "2026-11")
+    g.company_math(["EXMP", "MOVD"])
+    assert count(8) == 2 and st.rows("SELECT cik FROM companies WHERE sym='MOVD'") == [(8,)]              # a move that happens later
+
+
 def test_saved_facts_are_never_overwritten(cfg, home):
     from engine.sources import Row
     st = Store()

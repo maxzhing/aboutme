@@ -6,7 +6,9 @@ def market_value(v):
     """Price people really saw x shares outstanding, with splits since the count put right."""
     if v.book is None:
         return np.full(v.n, np.nan)
-    return v.raw_last * v.book.shares_now(v.syms)
+    mv = v.raw_last * v.book.shares_now(v.syms)
+    with np.errstate(all="ignore"):                           # a company worth under 1.5% of its sales is really a price and a share count of different kinds, like Berkshire's
+        return np.where(mv < .015 * v.book.fact(v.syms, "sales_ttm"), np.nan, mv)
 
 
 def signals(v, ok):

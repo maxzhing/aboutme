@@ -8,7 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.stats import norm, rankdata
 
-from . import answers, backtest, cal, challenger, config, core, history, learn, research
+from . import answers, backtest, cal, challenger, config, core, history, learn, pastfacts, research
 from .score import score_all
 
 H = 63
@@ -23,8 +23,11 @@ def weight(year):
 
 def part(args):
     """One stretch of history: the sums for the regression, the weekly scores of each price analyst, and the odds."""
-    which, first, last = args
+    which, first, last, filed = args
     m, cfg, brain = history.load(which), config.load(), config.kit()
+    only = backtest.PRICE_ONLY
+    if filed:
+        m.book, only = pastfacts.book(m)[0], backtest.WITH_FILINGS
     names = list(brain["challenger"]["weights"])
     G, b, n = np.zeros((len(names),) * 2), np.zeros(len(names)), 0
     ics, odds = [], []
@@ -35,7 +38,7 @@ def part(args):
             continue                                              # the last trading day of each week
         v = m.as_of(t)
         ok = v.eligible(cfg)
-        sc = score_all(v, cfg, brain["votes"], ok, backtest.PRICE_ONLY)
+        sc = score_all(v, cfg, brain["votes"], ok, only)
         w = weight(days[t][:4])
         for h in (21, 63, 252):
             y = answers.forward(m, t, h)
@@ -47,7 +50,7 @@ def part(args):
                 continue
             odds.append((h, w, float((r[q] > .5).mean()), float((r[q] < -.5).mean())))
             if h == H:
-                ics.append((w, {k: answers.ic(x, r, ok) for k, x in sc.by.items()}))
+                ics.append((w, {k: answers.ic(x, r, ok) for k, x in sc.by.items() if k in backtest.PRICE_ONLY or days[t] >= "2010-07-01"}))
                 c = challenger.clues(v, ok, sc.z)
                 X = np.nan_to_num(np.stack([c[k][q] for k in names], 1))
                 Y = norm.ppf((rankdata(r[q]) - .5) / q.sum())
@@ -57,9 +60,9 @@ def part(args):
     return G, b, n, ics, odds
 
 
-def fit(brain, cfg, jobs=4):
+def fit(brain, cfg, filed=False, jobs=4):
     with ProcessPoolExecutor(jobs) as pool:
-        got = list(pool.map(part, PARTS))
+        got = list(pool.map(part, [(*p, filed) for p in PARTS]))
     G, b, n = sum(g[0] for g in got), sum(g[1] for g in got), sum(g[2] for g in got)
     names = list(brain["challenger"]["weights"])
     coef = np.linalg.solve(G + RIDGE * np.eye(len(G)), b)
@@ -70,7 +73,7 @@ def fit(brain, cfg, jobs=4):
     for a, x in votes.items():
         prior = cfg["learning"]["vote_prior"] * x / 100
         share[a] = prior
-        if a in backtest.PRICE_ONLY:
+        if a in backtest.PRICE_ONLY or filed and a in backtest.WITH_FILINGS:
             y = np.array([q[1].get(a, np.nan) for q in ics])
             k = np.isfinite(y)
             mean = float(np.average(y[k], weights=w[k]))
@@ -94,11 +97,12 @@ def main(path=None):
         backtest.main()
         done = [e for e in backtest.exams() if "result" in e]
     cfg, brain = config.load(), config.kit()
-    r = fit(brain, cfg)
+    filed = pastfacts.here([history.load("old"), history.load("new")])
+    r = fit(brain, cfg, filed)
     keep = ("ai", "fund", "random", "beats", "drop", "fund_drop", "behind", "ic", "dead_shown")
     ideas = research.tried(Store())
     new = dict(brain, made_from=f"carbon train on {cal.now().date()}: {r['snapshots']:,} weekly snapshots of S&P 500 companies, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
-               votes=r["votes"], votes_start=brain["votes"], votes_note="Trend, stability and candles moved by their own past scores, with past days at half weight. The others can't be tested on old prices, so only their share changed.",
+               votes=r["votes"], votes_start=brain["votes"], votes_note=("Every analyst that old data can test" if filed else "Trend, stability and candles") + " moved by its own past scores, with past days at half weight. For the others, only their share changed.",
                price_analysts=r["seen"], normal_odds=brain["normal_odds"], normal_odds_measured=r["normal"],
                challenger=dict(brain["challenger"], weights=r["weights"], trained_on=r["snapshots"]),
                exams=dict(recipes_tried=research.BEFORE + len({e["key"] for e in done}) + ideas, results=[dict(name=e["name"], sealed=e["sealed"], **{m: {k: e["result"][m][k] for k in keep} for m in ("long", "short")}) for e in done]))

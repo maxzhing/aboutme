@@ -177,12 +177,15 @@ class Replay:
         ics = np.array([g["ic"] for g in self.grades])
         ics = ics[np.isfinite(ics)]
         years = len(r) / 252
+        by = [json.loads(g["by_analyst"]) for g in self.grades]
+        by = {a: np.array([x[a] for x in by if x.get(a) is not None and np.isfinite(x[a])]) for a in self.v0}
         return dict(first=r[0]["day"], last=r[-1]["day"], ai=round(start * ai[-1]), fund=round(start * fund[-1]), random=round(start * float(np.median(self.rand[k]))),
                     beats=round(float((self.rand[k] < ai[-1]).mean()), 3), random_beat_fund=round(float((self.rand[k] > fund[-1]).mean()), 3),
                     drop=round(float((1 - ai / np.maximum.accumulate(ai)).max()), 3), fund_drop=round(float((1 - fund / np.maximum.accumulate(fund)).max()), 3),
                     behind=round(float((1 - rel / np.maximum.accumulate(rel)).max()), 3), trades_a_month=round(self.turns[k] / (years * 12), 1),
                     lead_a_year=round(float(ai[-1] ** (1 / years) - fund[-1] ** (1 / years)), 4), sides={a: round(x, 1) for a, x in r[-1]["sides"].items()},
                     ic=round(float(ics.mean()), 4) if len(ics) else None, ic_t=round(float(ics.mean() / ics.std() * np.sqrt(len(ics) * 5 / 63)), 2) if len(ics) > 20 else None,
+                    by={a: [round(float(x.mean()), 4), round(float(x.mean() / x.std() * np.sqrt(len(x) * 5 / 63)), 1)] for a, x in by.items() if len(x) > 20},
                     dead_shown=round(float(np.mean([COVER[y] for y in range(int(r[0]["day"][:4]), int(r[-1]["day"][:4]) + 1)])), 2))
 
 
@@ -192,6 +195,11 @@ def too_good(r):
 
 
 ERAS = (("2001 to 2012", "old", "2001-01-02", "2012-12-31"), ("2013 to Nov 2020", "old", "2013-01-04", "2020-11-10"), ("2021 to Nov 2026", "new", "2021-01-04", "2026-11-20"))
+
+
+# The company clues need SEC filings that a computer can read, and those start in 2009.
+WITH_FILINGS = PRICE_ONLY + ("quality", "value", "growth", "owners", "ripple")
+FILED_ERAS = (("2010 to 2016", "old", "2010-01-04", "2016-12-30", "practice"), ("2017 to Nov 2020", "old", "2017-01-03", "2020-11-10", "sealed"), ("2021 to Nov 2026", "new", "2021-01-04", "2026-11-20", "second exam"))
 
 
 def log_path():
@@ -233,6 +241,39 @@ def _one(args):
     return name, exam(name, history.load(which), cfg, config.kit()["votes"], PRICE_ONLY, a, b, sealed="already looked at by the starter kit")
 
 
+def _filed(args):
+    from . import pastfacts
+    name, which, a, b, sealed = args
+    m, cfg = history.load(which), config.load()
+    m.book, missing = pastfacts.book(m)
+    days = np.array([str(d) for d in m.days])
+    inn = m.member[(days >= a) & (days <= b)].any(0)
+    return name, exam(name + ", with filings", m, cfg, config.kit()["votes"], WITH_FILINGS, a, b, sealed=sealed), 1 - float(np.mean([s in set(missing) for s in np.array(m.syms)[inn]]))
+
+
+def with_filings():
+    """The company clues, on what each company had really filed by each day."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    from . import pastfacts
+    from .sources import SEC
+    markets = [history.load("old"), history.load("new")]
+    if not pastfacts.here(markets):
+        sec = SEC(config.load())
+        if sec.ready():
+            print("  The company clues weren't tested. " + sec.ready())
+            return
+        print("  Loading old SEC filings, about 10 minutes, once")
+        pastfacts.download(sec, markets)
+    for m in markets:
+        pastfacts.book(m)                                                        # worked out once, then read from disk
+    print("With company clues too, from SEC filings as they stood on each day. $20,000 became:")
+    with ProcessPoolExecutor(3) as pool:
+        for (name, (r, again), cover), era in zip(pool.map(_filed, FILED_ERAS), FILED_ERAS):
+            show(name, r)
+            print(f"  {'':<24} {era[4]}, filings for {cover:.0%} of members | " + ", ".join(f"{a} {x[0]:+.3f} (t {x[1]:+.1f})" for a, x in r["long"]["by"].items()))
+
+
 def main():
     from concurrent.futures import ProcessPoolExecutor
     history.prepare()
@@ -240,6 +281,7 @@ def main():
     with ProcessPoolExecutor(3) as pool:
         for name, (r, again) in pool.map(_one, ERAS):
             show(name, r)
+    with_filings()
     n = len({e["key"] for e in exams()})
     print(f"  Recipes tried: {n} here, and more than {TRIED_BEFORE:,} in the starter kit. The best of many tries is usually luck.")
 
