@@ -37,7 +37,7 @@ The first run takes up to 2 hours, because the free price plan allows 5 calls a 
 1. Open the app with `carbon open`.
 2. Read the new tickets and pick the ones you want.
 3. Place each one yourself in your brokerage app.
-4. Tap **I copied this** and type the price you got. Tap **Skip** for the others.
+4. Tap **I copied it** and type the price you got. Tap **Skip** for the others.
 5. Once a month, save a backup in Settings. Your marks live only in that browser.
 
 ## On and off
@@ -58,7 +58,7 @@ The first run takes up to 2 hours, because the free price plan allows 5 calls a 
 | `carbon backtest` | Both accounts on real old prices, next to 1,000 random pickers. Always labeled "past-data test" |
 | `carbon research` | Tries a few new ideas on 60 years of data. Every try is written down |
 | `carbon train` | Refits the starting brain on all past data, after the exams |
-| `uv run pytest` | About 170 tests, in about a minute |
+| `uv run pytest` | About 190 tests, in about a minute |
 | `node tests/app_check.mjs` | Every screen, on phone and desktop, light and dark. It needs `carbon demo --no-open` and Playwright first |
 
 ## Where things are
