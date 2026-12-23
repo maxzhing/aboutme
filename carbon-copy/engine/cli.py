@@ -101,6 +101,9 @@ def cmd_day(a):
         if got and os.environ.get("GITHUB_OUTPUT"):                  # tells GitHub to save the memory. A look alone isn't saved
             with open(os.environ["GITHUB_OUTPUT"], "a") as f:
                 f.write("bought=yes\n")
+        if not why and os.environ.get("GITHUB_REPOSITORY"):
+            from . import cloud
+            cloud.today(up=True)
         if got or not why:
             app(s, cfg, now)
 

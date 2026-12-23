@@ -77,6 +77,16 @@ def test_the_memory_survives_from_morning_to_morning(github, tmp_path, monkeypat
     assert len(record(github)) == 10
 
 
+def test_todays_line_travels_without_the_memory(github, tmp_path, monkeypatch):
+    from engine import daytime
+    morning(monkeypatch, tmp_path, 1)
+    daytime.line_file().write_text(json.dumps(dict(day="2026-12-02", points=[dict(m=16)])))
+    cloud.today(up=True)
+    monkeypatch.setenv("CARBON_HOME", str(tmp_path / "later"))
+    cloud.start(lambda *a: None)
+    assert daytime.line("2026-12-02") == [dict(m=16)] and cloud.saved() == sorted(cloud.saved()) and all(n.startswith("state-") for n in cloud.saved())
+
+
 def test_what_is_saved(github, tmp_path, monkeypatch):
     monkeypatch.setenv("CARBON_HOME", str(tmp_path / "x"))
     Store().set("a", 1)

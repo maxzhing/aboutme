@@ -1,6 +1,7 @@
 """Puts the newest data inside the app: a plain file for this computer, and a locked one for online."""
 import base64
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -70,13 +71,14 @@ def slim(data):
 def build(data, phrase=None):
     """Returns the files written. Without a passphrase there is no online file at all."""
     data = slim(data)
+    data["code"] = hashlib.sha256(fill({}).encode()).hexdigest()[:12]       # an open page takes over new numbers by itself, but only from the same code
     out = [write(config.out_dir("carbon-copy.html"), fill(data))]
     online = config.out_dir("index.html")
     if phrase:
         import unicodedata
         links = '<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">'
         out.append(write(online, fill(lock(data, unicodedata.normalize("NFC", phrase)), links)))
-        write(config.out_dir("version.json"), json.dumps(dict(made_at=data["made_at"])))
+        write(config.out_dir("version.json"), json.dumps(dict(made_at=data["made_at"], code=data["code"])))
         write(config.out_dir("sw.js"), SW)
         write(config.out_dir("manifest.json"), json.dumps(dict(name="StockPrediction", short_name="StockPrediction", start_url="./", display="standalone", background_color="#3B5C50", theme_color="#3B5C50",
                                                               icons=[dict(src="icon.png", sizes="512x512", type="image/png")])))

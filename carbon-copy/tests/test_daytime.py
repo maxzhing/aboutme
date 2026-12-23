@@ -21,8 +21,8 @@ quiet = lambda *a: None
 class Quotes:
     """moves: {stock: change since yesterday's close}. The closes are 100, 50, 400 and 20."""
 
-    def __init__(self, moves, at=NOW, why=None):
-        self.moves, self.at, self.why, self.asked = moves, at, why, []
+    def __init__(self, moves, at=NOW, why=None, mids={}):
+        self.moves, self.at, self.why, self.mids, self.asked = moves, at, why, mids, []
 
     def ready(self):
         return self.why
@@ -31,7 +31,8 @@ class Quotes:
         self.asked.append(q)
         if q == "DOWN":
             raise Down("no answer")
-        return dict(price=round(CLOSE[q] * (1 + self.moves[q]), 4), move=self.moves[q], at=self.at) if q in self.moves else None
+        p = round(CLOSE[q] * (1 + self.moves[q]), 4) if q in self.moves else None
+        return dict(price=p, mid=self.mids.get(q, p), move=self.moves[q], at=self.at) if q in self.moves else None
 
 
 CLOSE = dict(AAA=100., BBB=50., SPY=400., CCC=20., DDD=10.)
@@ -88,7 +89,7 @@ def test_the_sum_is_right_and_missing_stays_missing(held, cfg):
     assert m["change"] == pytest.approx(h["pos"]["AAA"]["n"] * 100 * .05 + h["fund"] * 400 * .01, abs=.01)
     assert m["fund"] == pytest.approx(acc["bench"] * 400 * .01, abs=.01) and m["missing"] == ["BBB"]
     assert [(r["sym"], r["move"], r["got"]) for r in m["buying"]] == [("CCC", -.02, None)] and x["at"] == "2026-01-06T10:05"
-    assert not x["modes"]["long"]["opened"] and x["modes"]["long"]["change"] is None and "DDD" not in q.asked and len(q.asked) == len(set(q.asked))
+    assert not x["modes"]["long"]["opened"] and "change" not in x["modes"]["long"] and "DDD" not in q.asked and len(q.asked) == len(set(q.asked))
 
 
 def test_a_look_changes_nothing_but_the_picture(held, cfg):
@@ -109,9 +110,11 @@ def test_it_buys_once_at_the_price_of_that_minute_and_writes_it_down(held, cfg):
     assert line["bought"] == [dict(order="CCC", mode="short", sym="CCC", **want)] and not ledger.verify(s)
     later = NOW + timedelta(hours=1)
     assert go(s, cfg, Quotes({"SPY": .03, "CCC": -.05}), later) == (None, []) and body(s, "CCC")["timed"] == want and len(ledger.files()) == 1
-    r = s.get("today")["modes"]["short"]
+    r, h = s.get("today")["modes"]["short"], s.get("accounts")["short"]["halves"]["short"]
     assert r["buying"][0]["since"] == pytest.approx(19 / 20.3 - 1, abs=1e-6)
-    assert r["change"] == pytest.approx(s.get("accounts")["short"]["halves"]["short"]["fund"] * 400 * .03 + 4000 * ((19 / 20.3 - 1) - (412 / 404 - 1)), abs=.02)
+    usd = .2 * total(s.get("accounts")["short"], dict(AAA=100., BBB=50., SPY=400.))                    # a fifth of the account left the fund at 404 and went into CCC at 20.30
+    want = (h["fund"] - (usd - h["cash"]) / .9999 / 404) * 412 + usd / (20.3 * 1.001) * 19 - h["cash"] - h["fund"] * 400
+    assert r["change"] == pytest.approx(want, abs=.02) and [p[0] for p in r["line"]] == [191, 251]
 
 
 def test_a_missing_or_old_price_buys_nothing(held, cfg):
@@ -123,7 +126,7 @@ def test_a_missing_or_old_price_buys_nothing(held, cfg):
 
 
 @pytest.mark.parametrize("now, last, quotes, word", [
-    (NOW.replace(hour=9, minute=31), "2026-01-05", Quotes({"SPY": .01}), "isn't open"), (NOW.replace(hour=16), "2026-01-05", Quotes({"SPY": .01}), "isn't open"),
+    (NOW.replace(hour=9, minute=31), "2026-01-05", Quotes({"SPY": .01}), "isn't open"), (NOW.replace(hour=21), "2026-01-05", Quotes({"SPY": .01}), "isn't open"),
     (NOW.replace(day=10), "2026-01-09", Quotes({"SPY": .01}), "isn't open"), (NOW, "2026-01-02", Quotes({"SPY": .01}), "isn't in the record"), (NOW, "2026-01-05", Quotes({}), "no price"),
     (NOW, "2026-01-05", Quotes({"SPY": .01}, at=NOW.replace(day=5)), "no price"), (NOW, "2026-01-05", Quotes({"SPY": .01}, why="No key yet"), "No key")])
 def test_when_it_cannot_know_it_says_so(held, cfg, now, last, quotes, word):
@@ -131,6 +134,42 @@ def test_when_it_cannot_know_it_says_so(held, cfg, now, last, quotes, word):
     s.set("last_day", last)
     why, got = go(s, cfg, quotes, now)
     assert word in why and got == [] and s.get("today") is None
+
+
+def test_the_first_day_is_a_rough_guess_until_the_real_average_is_out(cfg, home):
+    """The same sum as the official morning, with a guess of the day's average as the price paid."""
+    s, cost = Store(), cfg["account"]["cost_per_side"]
+    cfg["daytime"]["starts"] = "2026-01-07"
+    s.set("accounts", {k: account.new_account(k, 20000) for k in ("long", "short")})
+    s.set("quotes", {q: dict(c=x) for q, x in CLOSE.items()})
+    s.set("last_day", "2026-01-05")
+    s.set("plan:short", dict(fill_day=DAY, cash={}, share=None))
+    s.put("orders", [an_order("AAA"), an_order("BBB"), dict(an_order("CCC"), mode="long", body=an_order("CCC")["body"].replace("short", "long"))])
+    before = dump(s)
+    go(s, cfg, Quotes({"SPY": .01, "AAA": .05, "BBB": -.02}, mids=dict(SPY=402., AAA=101.)))
+    m, x = s.get("today")["modes"]["short"], s.get("today")["modes"]["long"]
+    want = 4000 / (101 * (1 + cost)) * 105 + 4000 / (49 * (1 + cost)) * 49 + 12000 * .9999 / 402 * 404 - 20000
+    assert m["change"] == pytest.approx(want, abs=.02) and m["fund"] == pytest.approx(20000 * .9999 / 402 * 404 - 20000, abs=.02) and m["guess"] == 2 and not m["opened"]
+    assert "change" not in x and x["line"] == []                               # the long account has no plan for today, so it doesn't start
+    s.db.execute("DELETE FROM state WHERE key='today'")
+    assert dump(s) == before and not ledger.files()
+
+
+def test_the_line_grows_all_day_and_ends_at_the_close(held, cfg):
+    s, _ = held
+    for h, m, move in ((9, 46, .001), (10, 46, .002), (15, 46, .003), (16, 46, .004), (17, 46, .005)):
+        t = NOW.replace(hour=h, minute=m)
+        go(s, cfg, Quotes({"SPY": move, "CCC": .5}, at=min(t, NOW.replace(hour=16, minute=0))), t)
+    x = s.get("today")
+    assert [p[0] for p in x["modes"]["short"]["line"]] == [16, 76, 376, 390] and x["closed"] and x["spy"] == .004               # one look after the close, and no more
+    assert "already on the page" in go(s, cfg, Quotes({"SPY": .01}), NOW.replace(hour=18))[0]
+    assert daytime.line("2026-01-06") and daytime.line("2026-01-07") == []
+
+
+def test_nothing_is_bought_after_the_close(held, cfg):
+    s, _ = held
+    t = NOW.replace(hour=16, minute=30)
+    assert go(s, cfg, Quotes({"SPY": .01, "CCC": .01}, at=NOW.replace(hour=16, minute=0)), t)[1] == [] and "timed" not in body(s, "CCC") and s.get("today")["modes"]["short"]["guess"] == 1
 
 
 def test_the_morning_replaces_it(held, cfg):

@@ -18,6 +18,7 @@ skip_move_cap     = 0.04      # a buy is skipped if the price ran up more than i
 [daytime]                     # while the market is open, New York time
 starts            = "2026-12-24"   # orders due before this day were placed under the older rule, the day's average price
 first_look        = "09:45"   # prices jump around too much before this
+last_look         = "20:00"   # one look after the close shows how the whole day went
 buy_from          = "10:45"   # orders due today are bought at the first visit from here on
 oldest_price      = 20        # minutes. An older price is no price
 off_range         = 0.005     # a price paid must fit the day's real lowest and highest price this well, or the day's average is used
