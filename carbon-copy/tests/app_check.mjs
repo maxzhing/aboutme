@@ -88,6 +88,8 @@ const START = BASE.modes.short.days_line[0], fresh = plus(BASE.status.data_day, 
 
 /* ---- every state in the spec ---- */
 const first = D => { for (const m of Object.values(D.modes)) Object.assign(m, {opened: null, days: 0, tickets: [], holdings: [], days_line: [], ai: [], fund: [], random: [], brakes: []}); D.ideas = null; D.booms = {month: null, themes: [], suggested: []}; D.status = {state: "no_data", text: "The free backup's prices for the S&P 500 fund stop on Nov 20."}; D.report.votes_line = []; };
+const before = D => { const fill = plus(BASE.status.data_day, 3).slice(0, 10), keep = k => BASE.modes[k].tickets.filter(t => t.side === "buy").slice(-9).map(t => ({...t, fill})), t = keep("long"), s = keep("short"); first(D); D.modes.long.tickets = t; D.modes.short.tickets = s; D.status = {...BASE.status}; D.ideas = structuredClone(BASE.ideas); };
+const dayOne = D => { for (const m of Object.values(D.modes)) { for (const k of ["days_line", "ai", "fund", "random"]) m[k] = m[k].slice(-1); m.ai = [99.31]; m.fund = [100.12]; for (const h in m.halves) m.halves[h] = [99.5]; m.opened = m.days_line[0]; m.days = 1; } };
 const states = {
   "choose-a-mode": [real()], "first-run": [real(first)], "first-load": [real(D => { first(D); D.loading = {done: 140, total: 500}; })],
   "tickets-long": [real(), L], "tickets-short": [real(), S], "loading": [real(D => { D.loading = {done: 312, total: 500}; }), L],
@@ -101,7 +103,7 @@ const states = {
   "brake": [real(D => { D.modes.long.brakes = [{half: "rider", text: "The Rider fell more than 25% behind the fund, so it sold everything. It's in the fund until you type: carbon resume rider"}]; }), L],
   "alarm": [real(D => { Object.assign(D.status, {state: "alarm", text: "A 63-day signal came out above 0.12, which is too good to be true. Something is probably peeking at the future."}); }), L],
   "paused": [real(D => { D.paused = true; }), L], "demo": [structuredClone(BASE), L],
-  "scoreboard": [real(), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
+  "scoreboard": [real(), L, tab("board")], "scoreboard-waiting": [real(before), L, tab("board")], "scoreboard-first-day": [real(dayOne), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
   "stock": [real(), L, async p => { await tab("ideas")(p); await p.click("[data-stock]"); }], "facts": [real(), L, async p => { await p.click("[data-facts]"); }],
   "booms": [real(), L, async p => { await tab("booms")(p); await p.locator("details").first().locator("summary").click(); }],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],

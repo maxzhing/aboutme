@@ -151,9 +151,12 @@ details>summary::before{content:"";width:9px;height:9px;border:solid currentColo
 details[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
 
 /* the recorder strip */
+.earned{display:flex;flex-direction:column;margin:12px 0 4px}
+.earned span{font-size:14px;color:var(--quiet)}
+.earned b{font-weight:800;font-stretch:100%;font-size:clamp(44px,13vw,64px);line-height:1.05}
 .reads{display:flex;flex-wrap:wrap;gap:10px 30px;margin:12px 0 4px}
 .reads dt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--quiet)}
-.reads dd{font-weight:800;font-stretch:66%;font-size:46px;line-height:1}
+.reads dd{font-weight:800;font-stretch:66%;font-size:34px;line-height:1}
 .reads small{display:block;font-size:14px;font-weight:400;font-stretch:90%;line-height:1.4;color:var(--quiet)}
 .stages .lines{margin-bottom:24px}.stages .lines:last-child{margin:0}
 .cells .more{display:none;font-weight:400}

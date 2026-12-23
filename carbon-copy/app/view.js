@@ -188,22 +188,38 @@ ${old.length ? `<section><h2>Past tickets</h2>${old.some(x => x.status === "none
       days = days.slice(k); ai = ai.slice(k).map(x => x / a * 100); fund = fund.slice(k).map(x => x / f * 100);
       const by = new Map(me.days.map((d, i) => [d, me.line[i]])); line = days.map(d => by.get(d) ?? null);
     }
+    else { days = ["start", ...days]; ai = [100, ...ai]; fund = [100, ...fund]; line = null; }      /* the point where everyone began, so the first day already draws a line */
     return {days, ai, fund, me: line, mine, has: !!me && me.days.length > 1};
   }
+  const z = x => x[x.length - 1];
   const drop = x => { let top = -1e9, d = 0; for (const v of x) if (v != null) { top = Math.max(top, v); d = Math.max(d, 1 - v / top); } return d; };
+  const point = d => d === "start" ? "Start" : nice(d, 1);
+  function earned(m) {
+    const from = D.limits.start, now = from * z(m.ai) / 100, fund = from * z(m.fund) / 100, up = Math.round(now) - from;
+    return `<p class="earned"><span>${up < 0 ? "Lost so far" : "Earned so far"}</span><b class="${tone(up)}">${up > 0 ? "+" : up < 0 ? "−" : ""}${usd(Math.abs(up), 0)}</b></p><p>The AI's ${usd(from, 0)} of practice money is now <b>${usd(now, 0)}</b>. In the S&amp;P 500 fund it would be ${usd(fund, 0)}.</p>`;
+  }
+  /* before the first closing prices: what is ordered, and when the pen starts */
+  function waiting(m, side) {
+    const all = m.tickets.filter(t => t.side === "buy"), fill = all.map(t => t.fill).sort()[0], buys = all.filter(t => t.fill === fill).sort((a, b) => b.usd - a.usd);
+    const lines = x => `<ul class="lines">${x.map(t => `<li><button class="idea" data-stock="${esc(t.sym)}"><span><b>${esc(t.sym)}</b> ${esc(t.name)}</span><span class="num">${usd(t.usd, 0)}</span></button></li>`).join("")}</ul>`;
+    const strip = `<div class="chart" data-chart="board"></div>`, title = side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[S().mode]}</h2>`;
+    if (!fill) return `<section class="panel">${title}<p>The practice account opens with its first trades. The score starts then, at 100 for everyone.</p>${strip}</section>`;
+    return `<section class="panel">${title}<p>The AI starts with <b>${usd(D.limits.start, 0)}</b> of practice money. Its first orders buy on ${nice(fill, 1)}, at that day's average price.</p><p style="margin-top:8px"><b>The line starts on the morning of ${nice(plus(fill, 1))}.</b> The free prices come out after midnight, so each day is added the next morning.</p>${strip}</section>
+<section class="panel"><h2>What it ordered</h2>${lines(buys.slice(0, 6))}${buys.length > 6 ? `<details><summary>See the other ${buys.length - 6}</summary>${lines(buys.slice(6))}</details>` : ""}<p class="small quiet" style="margin-top:8px">The rest goes into the S&amp;P 500 fund.</p></section>`;
+  }
   const gap = x => Math.abs(x) < .05 ? "The AI and the fund are level." : `The AI is <b>${Math.abs(x).toFixed(1)} points ${x > 0 ? "ahead of" : "behind"}</b> the fund.`;
   function boardBody(side) {
     const m = D.modes[S().mode], k = S().mode;
-    if (!m.opened) return `<section class="panel">${side ? "<h2>Scoreboard</h2>" : ""}<p>The practice account opens with its first trades. The score starts then, at 100 for everyone.</p></section>`;
-    const b = boardData(), z = x => x[x.length - 1];
+    if (!m.opened) return waiting(m, side);
+    const b = boardData();
         const halves = Object.entries(m.halves).map(([h, x]) => [h === "rider" ? "The Rider's half" : h === "analysts" ? "The analysts' half" : null, x]).filter(x => x[0]);
     const parts = [...halves, ["A typical random picker", m.random], ["S&amp;P 500 fund", m.fund]], far = Math.max(10, ...parts.map(x => Math.abs(z(x[1]) - 100)));
     const pick = ([n, v], i) => { const g = z(v) - 100; return `<div class="half" style="--i:${i * 3}"><span>${n}</span><b>${z(v).toFixed(1)}</b><span class="small quiet">fell ${(drop(v) * 100).toFixed(0)}% at worst</span><span class="track" aria-hidden="true"><i class="${g < 0 ? "neg" : ""}" style="${g < 0 ? "right" : "left"}:50%;width:${Math.abs(g) / far * 50}%"></i></span></div>`; };
-    return `<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.days[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
-<dl class="reads">${[["The AI", b.ai, "ai"], ...(b.me ? [["You", b.me, "me"]] : []), ["S&amp;P 500 fund", b.fund, "fund"]].map(([n, v, c]) => `<div><dt><svg width="26" height="8" aria-hidden="true"><path class="ln ${c}" d="M1 4H25"/></svg>${n}</dt><dd>${z(v) == null ? "–" : z(v).toFixed(1)}<small>fell ${(drop(v) * 100).toFixed(0)}% at worst</small></dd></div>`).join("")}</dl><p>${gap(z(b.ai) - z(b.fund))}</p>
+    return `<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.mine ? b.days[0] : m.days_line[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
+${earned(m)}<dl class="reads">${[["The AI", b.ai, "ai"], ...(b.me ? [["You", b.me, "me"]] : []), ["S&amp;P 500 fund", b.fund, "fund"]].map(([n, v, c]) => `<div><dt><svg width="26" height="8" aria-hidden="true"><path class="ln ${c}" d="M1 4H25"/></svg>${n}</dt><dd>${z(v) == null ? "–" : z(v).toFixed(1)}<small>fell ${(drop(v) * 100).toFixed(0)}% at worst</small></dd></div>`).join("")}</dl><p>${gap(z(b.ai) - z(b.fund))}</p>
 ${b.has ? `<div class="seg" style="margin:10px 0" role="group" aria-label="Start of the chart"><button data-since="auto" aria-pressed="${ui.since !== "ai"}">Since my first copy</button><button data-since="ai" aria-pressed="${ui.since === "ai"}">Since the AI started</button></div>` : ""}
 <div class="chart" data-chart="board"></div>
-<details><summary>See the numbers behind the chart</summary><div class="scroll" tabindex="0" role="region" aria-label="Scores by date"><table><thead><tr><th scope="col">Date</th><th scope="col">AI</th>${b.me ? "<th scope=col>You</th>" : ""}<th scope="col">Fund</th></tr></thead><tbody>${b.days.map((d, i) => (b.days.length - 1 - i) % 5 ? "" : `<tr><th scope="row">${nice(d, 1)}</th><td>${b.ai[i].toFixed(1)}</td>${b.me ? `<td>${b.me[i] == null ? "" : b.me[i].toFixed(1)}</td>` : ""}<td>${b.fund[i].toFixed(1)}</td></tr>`).reverse().join("")}</tbody></table></div></details></section>
+<details><summary>See the numbers behind the chart</summary><div class="scroll" tabindex="0" role="region" aria-label="Scores by date"><table><thead><tr><th scope="col">Date</th><th scope="col">AI</th>${b.me ? "<th scope=col>You</th>" : ""}<th scope="col">Fund</th></tr></thead><tbody>${b.days.map((d, i) => (b.days.length - 1 - i) % 5 ? "" : `<tr><th scope="row">${point(d)}</th><td>${b.ai[i].toFixed(1)}</td>${b.me ? `<td>${b.me[i] == null ? "" : b.me[i].toFixed(1)}</td>` : ""}<td>${b.fund[i].toFixed(1)}</td></tr>`).reverse().join("")}</tbody></table></div></details></section>
 <div class="${side ? "" : "cols"}"><section class="panel"><h2>Which part is working</h2><p class="small quiet">Since the AI started. The middle line is 100, where everyone began.</p>${parts.map(pick).join("")}
 <p class="small quiet" style="margin-top:8px">Random pickers make the same trades on the same days with random stocks. The AI is ahead of ${pct(m.beats)} of them.</p></section>
 ${holdings(m, k)}</div>`;
@@ -345,8 +361,8 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     for (let v = lo; v <= hi + 1e-9; v += step / 5) { const big = Math.abs(v / step - Math.round(v / step)) < 1e-6; grid += `<line class="${big ? "major" : "minor"}" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"${Math.abs(v - 100) < 1e-6 ? ' style="stroke:var(--quiet)"' : ""}/>${big ? `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>` : ""}`; }
     for (let q = 0; q <= 24; q++) grid = `<line class="minor" x1="${L + q * (W - L - R) / 24}" x2="${L + q * (W - L - R) / 24}" y1="${T}" y2="${H - B}"/>` + grid;
     for (let q = 10; q < W; q += 20) grid += `<circle class="hole" cx="${q}" cy="6" r="3.5"/><circle class="hole" cx="${q}" cy="${H - 6}" r="3.5"/>`;
-    b.days.forEach((d, i) => { const m = d.slice(0, 7); if (m !== seen) { if (seen && x(i) - lastX > 64 && x(i) < W - R - 20) { months += `<text x="${x(i)}" y="${H - 23}">${MONTHS[+m.slice(5) - 1]}${m.endsWith("-01") ? " " + m.slice(0, 4) : ""}</text>`; lastX = x(i); } seen = m; } });
-    el.innerHTML = `<p class="read quiet" aria-live="off"></p><svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="Scores from ${nice(b.days[0], 1)} to ${nice(b.days[n - 1], 1)}. ${ends.map(e => `${esc(e.name)} ${e.v?.toFixed(1)}`).join(", ")}. The left and right arrow keys read one day at a time.">${grid}${months}
+    b.days.forEach((d, i) => { if (d === "start") return; const m = d.slice(0, 7); if (m !== seen) { if (seen && x(i) - lastX > 64 && x(i) < W - R - 20) { months += `<text x="${x(i)}" y="${H - 23}">${MONTHS[+m.slice(5) - 1]}${m.endsWith("-01") ? " " + m.slice(0, 4) : ""}</text>`; lastX = x(i); } seen = m; } });
+    el.innerHTML = `<p class="read quiet" aria-live="off"></p><svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="Scores from ${point(b.days[0])} to ${point(b.days[n - 1])}. ${ends.map(e => `${esc(e.name)} ${e.v?.toFixed(1)}`).join(", ")}. The left and right arrow keys read one day at a time.">${grid}${months}
 <defs><clipPath id="sofar"><rect x="0" y="0" width="${W - R + 5}" height="${H}"/></clipPath></defs><g clip-path="url(#sofar)">${[...series].reverse().map(([, v, c]) => `${c === "ai" ? `<path class="halo" d="${path(v)}"/>` : ""}<path class="ln ${c}" d="${path(v)}"/>`).join("")}</g><circle class="nib" r="5" cx="0" cy="0" transform="translate(${x(n - 1)} ${y(b.ai[n - 1])})"/>${ends.map(e => `<text class="end" x="${W - R + 7}" y="${e.y + 5}">${esc(e.name)}</text>`).join("")}<g class="cross" hidden><line y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1"/></g></svg>`;
     if (/\bgo\b/.test(app.className) && n > 2) {             /* the pen draws the line once, when the strip comes onto the desk */
       const k = Math.min(90, n), pts = Array.from({length: k}, (_, q) => Math.round(q * (n - 1) / (k - 1))), o = {duration: 1300, delay: 160, easing: "cubic-bezier(.35,.1,.3,1)", fill: "backwards"};
@@ -355,7 +371,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     }
     const svg = el.querySelector("svg"), read = el.querySelector(".read"), cross = el.querySelector(".cross");
     let i = n - 1;
-    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); read.innerHTML = !on ? "<span>Slide along the strip to read any day.</span>" : `<span>${nice(b.days[i], 1)}</span>${series.map(([a, v]) => v[i] == null ? "" : `<span>${esc(a)} <b style="color:var(--text)">${v[i].toFixed(1)}</b></span>`).join("")}`;
+    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); read.innerHTML = !on ? n < 2 ? "" : "<span>Slide along the strip to read any day.</span>" : `<span>${point(b.days[i])}</span>${series.map(([a, v]) => v[i] == null ? "" : `<span>${esc(a)} <b style="color:var(--text)">${v[i].toFixed(1)}</b></span>`).join("")}`;
       cross.toggleAttribute("hidden", !on); cross.firstChild.setAttribute("x1", x(i)); cross.firstChild.setAttribute("x2", x(i)); };
     show(n - 1, false);
     svg.addEventListener("pointermove", e => { const q = svg.getBoundingClientRect(); show(Math.round(((e.clientX - q.left) * W / q.width - L) / (W - L - R) * (n - 1))); });
