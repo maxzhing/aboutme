@@ -26,21 +26,21 @@
   {
    "group": "This engine on old prices",
    "name": "Long term, 2001 to 2012",
-   "result": "$20,000 became $41,474. The fund made $27,112 and a typical random picker $38,517. Beat 71% of random pickers",
+   "result": "$20,000 became $41,552. The fund made $27,112 and a typical random picker $38,466. Beat 71% of random pickers",
    "verdict": "mixed",
    "say": "Only 74% of the old index has prices. Failed companies are missing, so everyone looks good"
   },
   {
    "group": "This engine on old prices",
    "name": "Long term, 2013 to November 2020",
-   "result": "$20,000 became $58,319. The fund made $56,522 and a typical random picker $44,761",
+   "result": "$20,000 became $55,550. The fund made $56,522 and a typical random picker $42,622",
    "verdict": "mixed",
    "say": "Close to a tie with the fund"
   },
   {
    "group": "This engine on old prices",
    "name": "Long term, 2021 to November 2026",
-   "result": "$20,000 became $42,152. The fund made $40,245 and a typical random picker $36,479",
+   "result": "$20,000 became $42,151. The fund made $40,245 and a typical random picker $36,479",
    "verdict": "mixed",
    "say": "Close to a tie with the fund. The analysts' scores were slightly worse than chance here (−0.015)"
   },
@@ -54,56 +54,56 @@
   {
    "group": "This engine on old prices",
    "name": "Short term, 2013 to November 2020",
-   "result": "$20,000 became $115,587. The fund made $56,522. Worst drop 35%",
-   "verdict": "good",
+   "result": "$20,000 became $115,586. The fund made $56,522. Worst drop 35%",
+   "verdict": "mixed",
    "say": "Most of the lead came from 2 or 3 giant winners"
   },
   {
    "group": "This engine on old prices",
    "name": "Short term, 2021 to November 2026",
-   "result": "$20,000 became $53,251. The fund made $40,245. It was up to 40% behind at its worst point",
+   "result": "$20,000 became $53,250. The fund made $40,245. It was up to 40% behind at its worst point",
    "verdict": "mixed",
    "say": "Not a clean exam: this mode was changed after an earlier version failed on these years"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2010 to 2016 (practice)",
-   "result": "$20,000 became $41,614. The fund made $45,504 and a typical random picker $42,316",
+   "result": "$20,000 became $43,891. The fund made $45,504 and a typical random picker $42,661",
    "verdict": "bad",
-   "say": "Behind the fund, and behind most random pickers"
+   "say": "Behind the fund"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2017 to November 2020 (sealed)",
-   "result": "$20,000 became $31,459. The fund made $33,615 and a typical random picker $28,956",
+   "result": "$20,000 became $30,945. The fund made $33,615 and a typical random picker $28,478",
    "verdict": "bad",
    "say": "Behind the fund. Value was the worst analyst"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2021 to November 2026 (second exam)",
-   "result": "$20,000 became $33,867. The fund made $40,245 and a typical random picker $35,124. It was up to 30% behind",
-   "verdict": "bad",
-   "say": "Behind the fund, and behind most random pickers"
+   "result": "$20,000 became $42,693. The fund made $40,245 and a typical random picker $35,504",
+   "verdict": "mixed",
+   "say": "Slightly ahead, but don't lean on it: before the last bug fixes the same years gave $33,867"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Short term, 2010 to 2016",
-   "result": "$20,000 became $48,600. The fund made $45,504. It was up to 29% behind",
+   "result": "$20,000 became $50,234. The fund made $45,504. It was up to 29% behind",
    "verdict": "mixed",
    "say": "Slightly ahead, small enough to be luck"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Short term, 2017 to November 2020",
-   "result": "$20,000 became $59,885. The fund made $33,615",
+   "result": "$20,000 became $59,439. The fund made $33,615",
    "verdict": "mixed",
    "say": "Too good, so it was checked for peeking at the future. None was found. Five hot stocks can do this by luck"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Short term, 2021 to November 2026",
-   "result": "$20,000 became $50,098. The fund made $40,245. It was up to 42% behind at its worst point",
+   "result": "$20,000 became $54,205. The fund made $40,245. It was up to 40% behind at its worst point",
    "verdict": "mixed",
    "say": "Ahead at the end, after a long time far behind"
   },

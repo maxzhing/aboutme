@@ -3,10 +3,10 @@ import io
 import json
 import re
 import zipfile
-from datetime import date
+from datetime import date, datetime
 from xml.etree import ElementTree
 
-from .. import config
+from .. import cal, config
 from ..fundamentals import CONCEPT
 from .base import Row, Source, SourceError
 
@@ -41,8 +41,10 @@ def sector_of(sic):
 
 
 def public_time(accepted, filed):
-    """When a filing reached the public. The SEC gives New York time with a Z on the end."""
-    return (accepted or "").replace(".000Z", "").replace("Z", "") or filed
+    """When a filing reached the public, in New York time. The SEC's data service gives UTC: Apple's 4:30 PM releases say 21:30 in winter and 20:30 in summer."""
+    if not accepted:
+        return filed
+    return datetime.fromisoformat(accepted.replace("Z", "+00:00")).astimezone(cal.ET).strftime("%Y-%m-%dT%H:%M:%S")
 
 
 def facts_from(cik, data):
@@ -196,8 +198,8 @@ class SECSearch(SEC):
     name, label = "sec", "SEC full-text search"
     used_for = "How many filings mention a theme"
 
-    def count(self, phrase, start, end):
+    def count(self, phrase, start, end, also="", forms="10-K,10-Q,8-K"):
         """How many companies used a phrase in their filings between two dates."""
-        x = self.get("https://efts.sec.gov/LatestSearch/rest/search-index", {"q": f'"{phrase}"', "dateRange": "custom", "startdt": str(start), "enddt": str(end), "forms": "10-K,10-Q,8-K"})
+        x = self.get("https://efts.sec.gov/LatestSearch/rest/search-index", {"q": f'"{phrase}"' + (f' "{also}"' if also else ""), "dateRange": "custom", "startdt": str(start), "enddt": str(end), "forms": forms})
         names = (x.get("aggregations", {}).get("entity_filter", {}) or {}).get("buckets") or []
         return dict(filings=int(x["hits"]["total"]["value"]), companies=len(names))

@@ -115,7 +115,8 @@ def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
 
 def theme_parts(store):
     from . import themes
-    return store.get("theme_parts") or themes.exposures(themes.load())
+    read = store.get("theme_parts") or {}                 # what the 10-Ks say, for companies that are still in themes.toml
+    return {name: {s: read.get(name, {}).get(s, p) for s, p in parts.items()} for name, parts in themes.exposures(themes.load()).items()}
 
 
 def _fund_table(store, cik, splits):
@@ -149,12 +150,13 @@ def book(store, m):
             f = _fund_table(store, cik, b.splits[s])
             if f:
                 b.fund[s] = f
-    for r in store.dicts("SELECT cik, form, items, public_at, text FROM filings"):
+    for r in store.dicts("SELECT cik, form, items, public_at, text, read FROM filings"):
         if r["cik"] in by_cik:
-            b.add("filings", by_cik[r["cik"]], r["public_at"], r["form"], r["items"] or "", r["text"] or "")
+            b.add("filings", by_cik[r["cik"]], r["public_at"], r["form"], r["items"] or "", (r["text"] or "") if r["read"] else None)
     for r in store.dicts("SELECT * FROM insiders"):
         if r["cik"] in by_cik:
             b.add("insiders", by_cik[r["cik"]], r["public_at"], r["person"], r["code"], r["officer"], r["plan"], r["usd"])
+    b.form4, b.form4_all = store.get("form4_read", {}), store.get("insiders_until", "9999")
     for r in store.dicts("SELECT sym, public_at, shares FROM shorts"):
         b.add("shorts", r["sym"], r["public_at"], r["shares"])
     for r in store.dicts("SELECT * FROM stories ORDER BY public_at"):
@@ -162,14 +164,14 @@ def book(store, m):
         if r["event"] in ("guidance up", "guidance down") and r["about"] >= 1:
             b.add("guidance", r["sym"], r["public_at"], 1 if r["event"] == "guidance up" else -1)
     for r in store.dicts("SELECT * FROM crowd"):
-        b.add("crowd", r["sym"], r["day"], r["posts"], r["mood"])
+        b.add("crowd", r["sym"], r["day"] + "T00:00:00", r["posts"], r["mood"])          # read by that morning's run, so that run may use it
     for r in store.dicts("SELECT * FROM links"):
         b.add("links", r["sym"], r["public_at"], r["customer"], r["share"])
     for r in store.dicts("SELECT sym, day, public_at FROM earnings"):
         b.add("calendar", r["sym"], r["public_at"], r["day"])
     for s, line in (store.get("news_read") or {}).items():
         for d in line:
-            b.add("news_read", s, d)
+            b.add("news_read", s, d + "T00:00:00")
     for r in store.dicts("SELECT name, month, stage FROM themes ORDER BY month"):
         b.stage_line[r["name"]].append((r["month"], r["stage"]))
     for kind, day in (store.get("covers") or {}).items():

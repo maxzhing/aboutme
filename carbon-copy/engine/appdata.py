@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import numpy as np
 
-from . import VERSION, analysts, cal, config, learn, themes
+from . import VERSION, analysts, cal, config, learn, load, themes
 from .sources import EVERY
 
 KEEP = 500                         # trading days of tickets and prices to carry
@@ -157,7 +157,7 @@ def prices(s, syms, since):
 def booms(s):
     month = s.rows("SELECT MAX(month) FROM themes")[0][0]
     info = {t["name"]: t for t in themes.load()}
-    parts = s.get("theme_parts") or {k: {q: float(p) for q, p in t["companies"].items()} for k, t in info.items()}
+    parts = load.theme_parts(s)
     names = dict(s.rows("SELECT sym, name FROM companies"))
     out = []
     now = {r["name"]: r for r in s.dicts("SELECT * FROM themes WHERE month=?", (month,))} if month else {}

@@ -11,8 +11,8 @@ GROUPS = {"early": ("papers", "developers"), "build": ("contracts", "filings", "
           "hype": ("news", "wikipedia", "crowd", "stock_return", "price_to_sales"), "supply": ("offerings", "insider_selling", "funds")}
 LABELS = {"papers": "research papers", "developers": "developer posts", "contracts": "government contracts", "filings": "companies naming it in filings",
           "sales": "sales growth of its companies", "news": "news stories", "wikipedia": "Wikipedia views", "crowd": "posts",
-          "stock_return": "6-month return beyond the market", "price_to_sales": "price-to-sales against history", "offerings": "new share offerings",
-          "insider_selling": "insider selling", "funds": "new theme funds"}
+          "stock_return": "6-month return beyond the market", "price_to_sales": "price-to-sales against history", "offerings": "companies that sold new shares",
+          "insider_selling": "officers who sold shares", "funds": "new theme funds"}
 
 
 def load():
@@ -23,6 +23,14 @@ def load():
 
 def exposures(themes):
     return {t["name"]: {s: float(p) for s, p in t["companies"].items()} for t in themes}
+
+
+def mentions(body, theme):
+    """0 to 1: how much of a 10-K is about a theme. 1 mention in every 1,000 words counts as all of it."""
+    t = body.lower()
+    for x in theme["exclude"]:
+        t = t.replace(x.lower(), " ")
+    return min(1.0, 1000 * sum(t.count(p.lower()) for p in theme["phrases"]) / max(len(t.split()), 1))
 
 
 def growth(now, before):
@@ -77,7 +85,10 @@ def evidence(raw, z):
         how = "well above" if s > 1 else "above" if s > .25 else "well below" if s < -1 else "below" if s < -.25 else "close to"
         if k in ("stock_return", "sales", "price_to_sales"):
             text = f"{LABELS[k][0].upper() + LABELS[k][1:]}: {v:+.0%}, {how} the other themes"
+        elif k in ("offerings", "insider_selling"):
+            text = f"{LABELS[k][0].upper() + LABELS[k][1:]}: {round(math.expm1(v))} in 6 months, {how} the other themes"
         else:
-            text = f"{LABELS[k][0].upper() + LABELS[k][1:]}: {math.expm1(v):+.0%} in a year, {how} the other themes"
+            grew = "more than 10 times as many as a year before" if v > math.log(10) else f"{math.expm1(v):+.0%} in a year"
+            text = f"{LABELS[k][0].upper() + LABELS[k][1:]}: {grew}, {how} the other themes"
         out.append(dict(signal=k, z=round(s, 2), text=text.replace(": -", ": −")))
     return out

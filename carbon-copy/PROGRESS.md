@@ -11,10 +11,10 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | 4 Accounts, brakes, ledger | Built | A demo year runs in 50 seconds, and changing one old byte is detected |
 | 5 App | Built | 33 states, each on phone and desktop, light and dark: `node tests/app_check.mjs` |
 | 6 News, Ripple, Crowd, Candles, X | Built | 48 hand-labeled headlines. FinBERT gets the tone right on 20 of 21 clear ones. X stops exactly at its cap, and spends nothing at 0 |
-| 7 Boom radar | Built, tested on hand-written answers | Every theme gets a stage with evidence. arXiv, Hacker News and USAspending answered for real |
+| 7 Boom radar | Built, and run for real once | All 12 themes got a stage with evidence in 10 minutes. arXiv, Hacker News, Bluesky and USAspending answered |
 | 8 Learning | Built | A made-up year matches the trust formula. `engine/starter_brain.json` lists every exam |
 | 9 Schedule, locked page | Built. No real morning run yet | It needs your computer and your keys |
-| 10 Review | See the end | |
+| 10 Review | Done | A second reviewer found 14 gaps. All are fixed or listed below, with a test for each fix in `tests/test_review.py` |
 
 ## Skill test (200 runs at each level)
 
@@ -33,28 +33,29 @@ Price clues only:
 
 | Period | Long term | Short term | S&P 500 fund | Typical random picker (long, short) |
 |---|---|---|---|---|
-| 2001 to 2012 | $41,474 | $33,572 | $27,112 | $38,517, $33,521 |
-| 2013 to Nov 2020 | $58,319 | $115,587 | $56,522 | $44,761, $43,999 |
-| 2021 to Nov 2026 | $42,152 | $53,251 | $40,245 | $36,479, $34,700 |
+| 2001 to 2012 | $41,552 | $33,572 | $27,112 | $38,466, $33,521 |
+| 2013 to Nov 2020 | $55,550 | $115,586 | $56,522 | $42,622, $43,998 |
+| 2021 to Nov 2026 | $42,151 | $53,250 | $40,245 | $36,479, $34,700 |
 
 With company clues from real SEC filings:
 
 | Period | Long term | Short term | S&P 500 fund | Typical random picker (long, short) |
 |---|---|---|---|---|
-| 2010 to 2016, practice | $41,614 | $48,600 | $45,504 | $42,316, $42,908 |
-| 2017 to Nov 2020, sealed | $31,459 | $59,885 | $33,615 | $28,956, $27,296 |
-| 2021 to Nov 2026, second exam | $33,867 | $50,098 | $40,245 | $35,124, $35,305 |
+| 2010 to 2016, practice | $43,891 | $50,234 | $45,504 | $42,661, $42,844 |
+| 2017 to Nov 2020, sealed | $30,945 | $59,439 | $33,615 | $28,478, $27,629 |
+| 2021 to Nov 2026, second exam | $42,693 | $54,205 | $40,245 | $35,504, $35,349 |
 
 What this says, good and bad:
 
-- **Long term with company clues trailed the fund in all three periods.** In two of them it also trailed a typical random picker.
-- **The analysts have no proven skill.** Their scores were +0.000, +0.030 and +0.018 on a scale where 0 is a coin flip. None is far enough from 0 to rule out luck.
+- **Long term with company clues trailed the fund in two of three periods,** and beat it by 6% over 6 years in the third.
+- **Don't lean on that third one.** Before the review's fixes, the same years gave $33,867. The old code wrongly blocked stocks for routine filings. Undoing the fixes in different mixes gave $38,208 to $46,914, so small rules move the result more than any skill does. Six other start days all ended $2,900 to $7,600 ahead, and scrambled later prices changed no earlier day, so it isn't a leak. These periods have now been looked at more than once, so they are no longer clean exams.
+- **The analysts have no proven skill.** Their scores were +0.000, +0.031 and +0.018 on a scale where 0 is a coin flip. None is far enough from 0 to rule out luck.
 - **Short term did better, with wild swings.** Its worst fall was 60%, and it was up to 42% behind the fund. Five stocks at a time is mostly luck.
 - **The 2017 to 2020 short-term result is "too good",** so it was treated as a leak. Replacing every price after a day changed nothing before it. Week-old information gave $66,180 and two-week-old $47,497. So it isn't a leak.
 - Dead companies are missing from the old prices: 74% of the index has prices in 2001 to 2012, 84% in 2010 to 2016, and 92% or more later. That flatters every result.
-- Recipes tried: 9 here and more than 22,000 in the starter kit. The best of many tries is usually luck.
+- Recipes tried: 15 here, about 20 more reruns to explain the results, and more than 22,000 in the starter kit. The best of many tries is usually luck.
 
-Final training after the exams moved the votes: Quality 13 to 21.6, Growth 12 to 16.1, Ripple 5 to 12.2, Owners 25 to 20.9, Trend 18 to 16.7, and Value 18 to 0.5. Value did badly in 2017 to 2020. That's what the formula says, and it's a big move on weak evidence.
+Final training after the exams moved the votes: Quality 13 to 21.6, Growth 12 to 15.9, Ripple 5 to 12.3, Owners 25 to 20.9, Trend 18 to 16.7, and Value 18 to 0.5. Value did badly in 2017 to 2020. That's what the formula says, and it's a big move on weak evidence.
 
 ## Sources, tried on December 23, 2026
 
@@ -76,10 +77,36 @@ Sources without a real answer yet are tested with small answers written by hand 
 ## Choices I made
 
 - A price-fall emergency only sells the analysts' half. The Rider keeps its own rules.
-- A stock sold after a 25% fall can be bought back if it qualifies again.
+- A stock sold after a 25% fall can be bought back on a later Saturday if it qualifies again, but never in the same run.
+- A form that only registers shares for some later sale (S-3) doesn't count as a share offering. A real sale does.
 - The Rider's and short term's brakes stay on until you type `carbon resume`.
 - "Me" on the scoreboard starts at 100 on your first copy. Money you haven't used counts as the fund, or as cash if you change that in Settings.
 - If you hold a stock that the AI doesn't, you get a sell ticket, because nobody is watching it for you.
 - Tickets for a new round stay open for 5 trading days.
 - If the shadow brain takes over, the voting analysts become the shadow.
 - 36 of 594 past index members have no filings here, because their old symbol or number couldn't be traced.
+
+## The final review
+
+A second reviewer compared the code with `SPEC.md`. Fixed, each with a test:
+
+1. If the computer died in the middle of a run, that day's trades could be lost. Now everything is saved in one step at the end.
+2. Auditor, delisting, merger and fraud filings are read for every stock. Before, only for the top 150.
+3. Moving to another stock exchange no longer counts as a delisting.
+4. A company that buys another one is no longer marked as being bought. A lawsuit by shareholders is no longer a fraud charge.
+5. A stock sold in an emergency can't be bought back in the same run.
+6. What blocks a new buy, or pauses buying, now also stops adding to a stock already held.
+7. Bank notes no longer count as share offerings.
+8. Insider trades since the last quarter are read for the best ideas and everything held. Other stocks show them as missing.
+9. Posts and news read this morning count this morning.
+10. For news after 4 PM, "already priced in" starts at that day's close.
+11. SEC times are UTC, and are now turned into New York time.
+12. The radar shows share offerings and insider sales as counts, not as growth.
+13. Banks and landlords get a true reason about return on their owners' money.
+14. Emergency money goes into the fund at once. The economy reader is only judged on cash it asked for. Sell tickets show the practice period too. The radar now counts posts and new theme funds, skips the excluded phrases, and learns each company's share of a theme from its yearly report.
+
+Still open:
+
+- When two companies merge, the buyer sometimes files a DEFM14A too. The skeptic then blocks the buyer as well. That's too careful, and never causes a buy.
+- Theme shares are half my starting estimate and half how often the yearly report names the theme. That's a rough guess.
+- How much of a filing search counts a phrase next to an excluded phrase is an estimate, because search sites only give totals.

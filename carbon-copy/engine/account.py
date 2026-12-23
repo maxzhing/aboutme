@@ -112,7 +112,10 @@ def fill(acc, orders, plan, avg, last, cfg, day):
             continue
         n = p["n"] * o["part"]
         usd = n * avg[o["sym"]] * (1 - cost)
-        h["cash"] += usd
+        if o.get("reason") in ("emergency", "brake"):            # this money goes into the fund at once, and doesn't wait for Saturday
+            h["fund"] += usd * (1 - fcost) / spy
+        else:
+            h["cash"] += usd
         p["n"] -= n
         if o["part"] >= 1 - 1e-9:
             del h["pos"][o["sym"]]
@@ -161,7 +164,7 @@ def fill(acc, orders, plan, avg, last, cfg, day):
         out.append((o, "filled", p, usd))
     if plan or first:                                                      # what isn't picked goes to the fund, less the economy reader's cash
         for k, h in acc["halves"].items():
-            keep = plan.get("cash", {}).get(k, 0.0) * base
+            keep = h["keep"] = plan.get("cash", {}).get(k, 0.0) * base
             move = h["cash"] - keep
             if move > 0:
                 h["fund"] += move * (1 - fcost) / spy
@@ -218,7 +221,7 @@ def mark(acc, before, avg, close, prev, cfg, day, pool):
             h["index"] *= now / h["last"]
         h["last"] = now
         sides[k] = round(h["index"], 6)
-    econ = sum(acc["halves"][k]["cash"] for k in acc["halves"] if k == "analysts")
+    econ = _econ(acc)
     if prev.get("SPY"):
         acc["econ"] += -before.get("econ", 0.0) * (spy / prev["SPY"] - 1)
     acc["day"] = str(day)
@@ -228,12 +231,18 @@ def mark(acc, before, avg, close, prev, cfg, day, pool):
                 cash=round(econ / v, 6), econ=round(acc["econ"], 4))
 
 
+def _econ(acc):
+    """The cash that the economy reader asked for. Dividends and other money on its way to the fund aren't its doing."""
+    h = acc["halves"].get("analysts")
+    return min(h["cash"], h.get("keep", 0.0)) if h else 0.0
+
+
 def snapshot(acc, close):
     """The weights at tonight's close, needed tomorrow by the random pickers and the economy reader's own score."""
     px = {s: close[s] for h in acc["halves"].values() for s in h["pos"]}
     v = value(acc, px, close["SPY"])
     return dict(w=weights(acc, px, close["SPY"]), cash=sum(h["cash"] for h in acc["halves"].values()) / v,
-                econ=acc["halves"]["analysts"]["cash"] if "analysts" in acc["halves"] else 0.0)
+                econ=_econ(acc))
 
 
 # ---- brakes ------------------------------------------------------------------------------------------------

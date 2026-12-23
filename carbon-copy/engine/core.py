@@ -68,12 +68,15 @@ def pick(score, vol, held, allowed, shrink, sector, themes, other, trust, room, 
     for i in order:
         x = min(raw_size(trust, score[i], vol[i], kelly, horizon), max_position) * shrink[i]
         x = min(x, max_position - other[i], left)
+        kept = held[i] > 0 and (no_new or not allowed[i]) and x >= held[i]
+        if kept:
+            x = held[i]                                           # what stops a new buy also stops adding to an old one
         if sector[i] >= 0:
             x = min(x, max_sector - by_sector[sector[i]])
         for j in range(nt):
             if themes[i, j]:
                 x = min(x, max_theme - by_theme[j])
-        if x < min_position:
+        if x < min_position and not (kept and x >= held[i]):
             x = 0.0
         use = x
         if held[i] > 0 and x > 0 and abs(x - held[i]) < min_change:

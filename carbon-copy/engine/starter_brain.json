@@ -1,16 +1,16 @@
 {
  "made_from": "carbon train on 2026-12-22: 545,786 weekly snapshots of S&P 500 companies, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
  "votes": {
-  "quality": 21.608,
+  "quality": 21.64,
   "value": 0.529,
-  "trend": 16.698,
-  "owners": 20.862,
-  "stability": 1.105,
-  "growth": 16.06,
-  "ripple": 12.25,
-  "news": 6.05,
-  "boom": 3.63,
-  "crowd": 1.21,
+  "trend": 16.722,
+  "owners": 20.894,
+  "stability": 1.107,
+  "growth": 15.942,
+  "ripple": 12.26,
+  "news": 6.059,
+  "boom": 3.635,
+  "crowd": 1.212,
   "candles": 0.0
  },
  "learned_from": {
@@ -311,7 +311,7 @@
    "t": 0.4
   },
   "owners": {
-   "ic": 0.0096,
+   "ic": 0.0097,
    "swing": 0.078,
    "weeks": 830,
    "t": 0.9
@@ -323,14 +323,14 @@
    "t": 0.1
   },
   "growth": {
-   "ic": 0.0097,
+   "ic": 0.0096,
    "swing": 0.082,
    "weeks": 830,
    "t": 0.8
   },
   "ripple": {
    "ic": 0.0087,
-   "swing": 0.079,
+   "swing": 0.08,
    "weeks": 830,
    "t": 0.8
   },
@@ -359,7 +359,7 @@
   }
  },
  "exams": {
-  "recipes_tried": 22009,
+  "recipes_tried": 22012,
   "results": [
    {
     "name": "2021 to Nov 2026",
@@ -593,6 +593,84 @@
      "behind": 0.293,
      "ic": 0.0003,
      "dead_shown": 0.84
+    }
+   },
+   {
+    "name": "2021 to Nov 2026",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 42151,
+     "fund": 40245,
+     "random": 36479,
+     "beats": 0.918,
+     "drop": 0.25,
+     "fund_drop": 0.245,
+     "behind": 0.185,
+     "ic": -0.0148,
+     "dead_shown": 0.92
+    },
+    "short": {
+     "ai": 53250,
+     "fund": 40245,
+     "random": 34700,
+     "beats": 0.933,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": -0.0148,
+     "dead_shown": 0.92
+    }
+   },
+   {
+    "name": "2013 to Nov 2020",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 55550,
+     "fund": 56522,
+     "random": 42622,
+     "beats": 0.959,
+     "drop": 0.347,
+     "fund_drop": 0.337,
+     "behind": 0.164,
+     "ic": 0.0252,
+     "dead_shown": 0.93
+    },
+    "short": {
+     "ai": 115586,
+     "fund": 56522,
+     "random": 43998,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0252,
+     "dead_shown": 0.93
+    }
+   },
+   {
+    "name": "2001 to 2012",
+    "sealed": "already looked at by the starter kit",
+    "long": {
+     "ai": 41552,
+     "fund": 27112,
+     "random": 38466,
+     "beats": 0.714,
+     "drop": 0.444,
+     "fund_drop": 0.552,
+     "behind": 0.155,
+     "ic": 0.0005,
+     "dead_shown": 0.74
+    },
+    "short": {
+     "ai": 33572,
+     "fund": 27112,
+     "random": 33521,
+     "beats": 0.502,
+     "drop": 0.599,
+     "fund_drop": 0.552,
+     "behind": 0.425,
+     "ic": 0.0005,
+     "dead_shown": 0.74
     }
    }
   ]

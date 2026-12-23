@@ -115,6 +115,17 @@ class Bluesky(Source):
         for p in x.get("posts") or []:
             yield dict(id=p["uri"], author=p["author"]["did"], text=p["record"].get("text", ""), at=_et(p["indexedAt"]))
 
+    def count(self, phrase, start, end, also=""):
+        """How many posts used a phrase, from 3 days out of every 30, because the search stops counting at 10,000."""
+        day, n = cal.as_date(start), 0
+        while day + timedelta(3) <= cal.as_date(end):
+            x = self.get("https://api.bsky.app/xrpc/app.bsky.feed.searchPosts", {"q": f'"{phrase}"' + (f' "{also}"' if also else ""), "since": f"{day}T00:00:00Z", "until": f"{day + timedelta(3)}T00:00:00Z", "limit": 1})
+            if int(x["hitsTotal"]) >= 10000:
+                raise SourceError(f"Bluesky has too many posts about {phrase} to count")
+            n += int(x["hitsTotal"])
+            day += timedelta(30)
+        return n
+
     def fetch(self, since):
         return iter(())
 
@@ -153,9 +164,9 @@ class HackerNews(Source):
     name, label = "hackernews", "Hacker News"
     used_for = "Boom radar: developer talk"
 
-    def count(self, phrase, start, end):
+    def count(self, phrase, start, end, also=""):
         a, b = (int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp()) for d in map(cal.as_date, (start, end)))
-        return self.get("https://hn.algolia.com/api/v1/search_by_date", {"query": f'"{phrase}"', "tags": "story", "hitsPerPage": 0, "numericFilters": f"created_at_i>{a},created_at_i<{b}"})["nbHits"]
+        return self.get("https://hn.algolia.com/api/v1/search_by_date", {"query": f'"{phrase}"' + (f' "{also}"' if also else ""), "tags": "story", "hitsPerPage": 0, "numericFilters": f"created_at_i>{a},created_at_i<{b}"})["nbHits"]
 
     def fetch(self, since):
         return iter(())
@@ -165,9 +176,9 @@ class ArXiv(Source):
     name, label = "arxiv", "arXiv"
     used_for = "Boom radar: research papers"
 
-    def count(self, phrase, start, end):
+    def count(self, phrase, start, end, also=""):
         a, b = str(start).replace("-", ""), str(end).replace("-", "")
-        raw = self.get("https://export.arxiv.org/api/query", {"search_query": f'abs:"{phrase}" AND submittedDate:[{a}0000 TO {b}0000]', "max_results": 1}, raw=True)
+        raw = self.get("https://export.arxiv.org/api/query", {"search_query": f'abs:"{phrase}"' + (f' AND abs:"{also}"' if also else "") + f' AND submittedDate:[{a}0000 TO {b}0000]', "max_results": 1}, raw=True)
         n = ElementTree.fromstring(raw).findtext("{http://a9.com/-/spec/opensearch/1.1/}totalResults")
         return int(n or 0)
 

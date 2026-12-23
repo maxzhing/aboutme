@@ -164,7 +164,7 @@ class Gather:
                 if ciks.get(x) in new and ciks[x] != old:
                     n += save(self.store, s.facts(old))
                     self.moved(old, ciks[x])
-            checked = self.store.get("filings_checked", {})
+            checked, form4 = self.store.get("filings_checked", {}), self.store.get("form4_read", {})
             for x in syms:
                 c = ciks.get(x)
                 if not c or checked.get(x) == str(until):
@@ -175,25 +175,37 @@ class Gather:
                 self.store.db.execute("UPDATE companies SET sic=?, sector=COALESCE(?, sector) WHERE sym=?", (info["sic"], info["sector"], x))
                 if before and any(r.value["form"] in ("10-K", "10-Q") and r.value["id"] not in before for r in rows):
                     n += save(self.store, s.facts(c))              # new numbers were filed
-                since = checked.get(x) or str(until - timedelta(95))
-                for acc, doc, at in forms4:
-                    if at[:10] >= since and checked.get(x):
-                        n += save(self.store, s.form4(c, acc, doc, at))
+                if x in form4:                                     # its insider trades are followed one by one
+                    n += self.form4s(s, c, forms4, form4[x])
+                    form4[x] = str(until)
                 checked[x] = str(until)
             self.store.set("filings_checked", checked)
+            self.store.set("form4_read", form4)
             self.covers("filings", until - timedelta(400))
             return n
         self.safe("sec", sec)
-        if not self.store.get("insiders_loaded"):
+        have, want, y, q = self.store.get("insiders_quarters", []), [], until.year, (until.month - 1) // 3 + 1
+        for _ in range(3):
+            y, q = (y, q - 1) if q > 1 else (y - 1, 4)
+            want.append(f"{y}Q{q}")
+        if set(want) - set(have) and self.store.get("insiders_tried") != str(until):
             def quarters(s):
-                n, y, q = 0, until.year, (until.month - 1) // 3 + 1
-                for _ in range(3):
-                    q -= 1
-                    if q == 0:
-                        y, q = y - 1, 4
-                    n += save(self.store, s.insider_quarter(y, q))
-                self.store.set("insiders_loaded", True)
-                self.covers("insiders", until - timedelta(180))
+                n = 0
+                for k in reversed(want):
+                    if k not in have:
+                        try:
+                            n += save(self.store, s.insider_quarter(int(k[:4]), int(k[5])))
+                        except Down:
+                            raise
+                        except SourceError:                        # the newest quarter comes out a few weeks after it ends
+                            break
+                        have.append(k)
+                self.store.set("insiders_quarters", have)
+                self.store.set("insiders_tried", str(until))
+                if have:
+                    last, first = max(have), min(have)
+                    self.store.set("insiders_until", f"{last[:4]}-{('03-31', '06-30', '09-30', '12-31')[int(last[5]) - 1]}")
+                    self.covers("insiders", f"{first[:4]}-{('01', '04', '07', '10')[int(first[5]) - 1]}-01")
                 return n
             self.safe("sec", quarters)
         self.safe("fred", lambda s: save(self.store, s.fetch(until - timedelta(400))))
@@ -206,6 +218,28 @@ class Gather:
             return n
         self.safe("finra", shorts)
         self.safe("finnhub", lambda s: save(self.store, s.fetch(until - timedelta(7))))
+
+    def form4s(self, s, cik, forms4, since):
+        return sum(save(self.store, s.form4(cik, acc, doc, at)) for acc, doc, at in forms4 if at[:10] >= since)
+
+    def insiders(self, s, syms):
+        """The SEC's file of all insider trades ends with the last quarter. For the best ideas and everything held, read the ones since."""
+        read, n = self.store.get("form4_read", {}), 0
+        ciks = {r["sym"]: r["cik"] for r in self.store.dicts("SELECT sym, cik FROM companies")}
+        for x in syms:
+            if x not in read and ciks.get(x):
+                n += self.form4s(s, ciks[x], s.company(ciks[x])[2], self.store.get("insiders_until") or str(self.now.date() - timedelta(95)))
+                read[x] = str(self.now.date())
+                self.store.set("form4_read", read)
+        return n
+
+    def serious(self, v):
+        """Buyouts, auditors, delisting and fraud matter for every stock, because the Rider and short term can pick any of them."""
+        self.reader = self.reader or text.Reader()
+        found = defaultdict(list)
+        self.safe("sec", lambda s: self.filing_text(s, v, list(v.syms), found, "AND form LIKE '8-K%' AND (items LIKE '%1.01%' OR items LIKE '%3.01%' OR items LIKE '%4.01%' OR items LIKE '%8.01%')"))
+        self.read(v, found)
+        self.store.commit()
 
     # ---- stage 2: news and filing text ---------------------------------------------------------------
     def news(self, v, syms):
@@ -237,6 +271,7 @@ class Gather:
             return n
         self.safe("gdelt", gdelt)
         self.safe("sec", lambda s: self.filing_text(s, v, syms, found))
+        self.safe("sec", lambda s: self.insiders(s, syms))
         self.safe("x", lambda s: self.voices(s, v, syms[:10], found))
         self.read(v, found)
         self.store.set("news_read", done)
@@ -257,25 +292,30 @@ class Gather:
                     found[x].append(dict(id=f"{p['id']}-{x}", sym=x, public_at=p["at"], source="X", title=p["text"][:280], body="", trust=min(q["trust"] for q in people)))
         return len(got)
 
-    def filing_text(self, s, v, syms, found):
+    def filing_text(self, s, v, syms, found, only=""):
         """Read new 8-Ks and offerings once: what happened, and did it change its forecast? Read new 10-Ks for customers and themes."""
         n = 0
         names = {text.short_name(v.names[i]).lower(): x for x, i in v.at.items()}
         ciks = {r["sym"]: r["cik"] for r in self.store.dicts("SELECT sym, cik FROM companies")}
         for x in syms:
-            rows = self.store.dicts("SELECT * FROM filings WHERE cik=? AND read=0 AND public_at>=? ORDER BY public_at DESC LIMIT 12", (ciks.get(x) or -1, str(self.now.date() - timedelta(100))))
+            c, since = ciks.get(x) or -1, str(self.now.date() - timedelta(100))
+            notes = "FROM filings WHERE cik=? AND read=0 AND public_at>=? AND form IN ('424B2', '424B3')"
+            if not only and self.store.rows(f"SELECT COUNT(*) {notes}", (c, since))[0][0] > 12:      # a bank that sells notes every day isn't offering shares
+                self.store.db.execute(f"UPDATE filings SET read=1, text='debt' WHERE id IN (SELECT id {notes})", (c, since))
+            rows = self.store.dicts(f"SELECT * FROM filings WHERE cik=? AND read=0 AND public_at>=? {only} ORDER BY public_at DESC LIMIT 12", (c, since))
             for r in rows:
                 form, items = r["form"], r["items"] or ""
                 tag = ""
-                worth = form.startswith(("424B", "S-3", "S-1")) or form.startswith("8-K") and any(i in items for i in ("1.01", "2.02", "4.01", "7.01", "8.01")) or form == "10-K"
+                worth = form.startswith(("424B", "S-1", "F-1")) or form.startswith("8-K") and any(i in items for i in ("1.01", "2.02", "3.01", "4.01", "7.01", "8.01")) or form == "10-K"
                 if worth and r["url"]:
                     body = s.text(r["url"])
                     if form == "10-K":
                         for c, part in text.customers_in(body, names).items():
                             if c != x:
                                 self.store.put("links", [dict(sym=x, customer=c, share=part, public_at=r["public_at"])])
+                        self.theme_shares(x, body)
                     else:
-                        tag = text.tag_filing(form, items, body)
+                        tag = text.tag_filing(form, items, body, v.names[v.at[x]])
                     if form.startswith("8-K") and "2.02" in items:
                         try:
                             body = s.press_release(r["url"]) or body
@@ -290,6 +330,16 @@ class Gather:
                 self.store.db.execute("UPDATE filings SET read=1, text=? WHERE id=?", (tag, r["id"]))
         return n
 
+    def theme_shares(self, sym, body):
+        """How much of a company's business is in a theme: halfway between the starting estimate and how often its 10-K talks about it."""
+        from . import themes
+        all_ = themes.load()
+        parts = self.store.get("theme_parts") or {}
+        for t in all_:
+            if sym in t["companies"]:
+                parts.setdefault(t["name"], {})[sym] = round((float(t["companies"][sym]) + themes.mentions(body, t)) / 2, 3)
+                self.store.set("theme_parts", parts)
+
     def read(self, v, found):
         """Turn raw stories into impulses."""
         sales = v.book.fact(v.syms, "sales_ttm") if v.book is not None else np.full(v.n, np.nan)
@@ -300,8 +350,8 @@ class Gather:
             seen = {r["id"] for r in old}
 
             def already(g, i=i):
-                k = int(np.searchsorted(v.days, g["public_at"][:10]))        # the close before the story came out
-                k = max(0, min(k, v.t) - 1) if k <= v.t else v.t
+                k = int(np.searchsorted(v.days, g["public_at"][:10], "right" if g["public_at"][11:16] >= "16:00" else "left")) - 1      # the last close before the story came out
+                k = max(0, min(k, v.t))
                 move = v.f[-1, i] / v.f[k, i] - v.spy[-1] / v.spy[k]
                 return float(move / wiggle[i]) if wiggle[i] > 0 and np.isfinite(move) else 0.0
             fresh = [s for s in stories if s["id"] not in seen]

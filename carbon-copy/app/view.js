@@ -117,7 +117,7 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
 ${buy && t.who[0] === "rider" && t.who.length === 1 ? `<div><dt>Size</dt><dd>An equal slot, the same for each of the Rider's 10 stocks</dd></div>` : ""}
 ${r ? `<div><dt>3 months</dt><dd>Buy ${r[0]}&ensp;Hold ${r[1]}&ensp;Sell ${r[2]}<br><span class="quiet">Normal is ${nn[0]}, ${nn[1]}, ${nn[2]}</span></dd></div>` : ""}
 <div><dt>Why</dt><dd>${esc(t.why.join(". "))}.</dd></div>${t.worry.length ? `<div><dt>Worry</dt><dd>${esc(t.worry.join(". "))}.</dd></div>` : ""}</dl>
-${buy ? practice(t.mode) : ""}
+${practice(t.mode)}
 <div class="perf">${asking ? `<form class="ask" data-form="price" data-id="${esc(t.id)}"><label for="price">What price did you get?</label><div class="row"><input class="price" id="price" name="price" type="number" inputmode="decimal" min="0.01" step="any" required value="${t.ref ? t.ref.toFixed(2) : ""}"><button class="btn main">${buy ? "Save my copy" : "Save my sale"}</button><button type="button" class="btn link" data-act="cancel">Cancel</button></div></form>`
       : `${buy && t.mine < .01 ? "" : `<button class="btn main" data-copy="${esc(t.id)}">${buy ? "I copied it" : "I sold it"}</button>`}<button class="btn" data-skip="${esc(t.id)}">Skip</button><button class="btn link" data-facts="${esc(t.id)}">See the facts</button>`}</div></article></li>`;
   }

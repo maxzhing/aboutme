@@ -779,3 +779,6 @@ These replace what the sections above say.
 - **The SEC and a contact address.** Company data at data.sec.gov answers a plain program name. The ticker list, full-text search and insider files on www.sec.gov refuse one without an email address, so `CONTACT_EMAIL` is needed for those.
 - **`tokenizers` 1.0 (December 2026)** dropped functions that FinBERT's reader uses, so the version is held below 1.
 - **A new shadow brain each quarter (section 12).** A shadow brain needs 126 new graded days to win, and a day takes 63 trading days to grade. Replacing it every quarter would mean that none could ever win. So a new one is trained at the start of a quarter only after the last one's trial is over.
+- **SEC filing times.** The SEC's data service gives acceptance times in UTC, so 4:30 PM in New York shows as 21:30 in winter. They are turned into New York time.
+- **Share offerings (section 10).** Banks file note sales every day on the same forms as share sales, and an S-3 only registers shares for some later sale. Only a filing that really sells shares counts.
+- **Radar counts (section 9).** Bluesky stops counting at 10,000, so posts are counted on 3 days out of every 30. Government contracts are measured in millions of dollars. Share offerings and insider sales are counts over 6 months, compared between themes.

@@ -74,20 +74,21 @@ class Engine:
             return "nothing_new"
         accs, entry = self.accounts(), dict(made_at=self.stamp(), version=VERSION, days=new)
         try:
+            # Sources save what they load as they go, so all loading comes first. From here to the ledger nothing is saved halfway:
+            # if the computer dies in between, the next run starts this day over.
+            v, sc = self.look(m, new, entry, monthly)
+            self.odds_now = self.chances(sc)
             entry["fills"], entry["values"] = [], {}
             for d in new:
-                f, v = self.money(m, accs, d)
+                f, x = self.money(m, accs, d)
                 entry["fills"] += f
-                entry["values"][d] = v
+                entry["values"][d] = x
             entry["grades"] = self.grade(m, new)
-            scores = self.look(m, new, entry)
-            v, sc = scores
-            self.odds_now = self.chances(sc)
             orders = self.emergencies(m, v, accs)
             if monthly:
                 self.learn(m, v, accs, month)
             if weekly or monthly:
-                made, plan = self.decide(m, v, sc, accs, monthly, {(o["mode"], o["half"], o["sym"]) for o in orders})
+                made, plan = self.decide(m, v, sc, accs, monthly, {(o["mode"], o["half"], o["sym"]): o["reason"] for o in orders})
                 orders += made
                 for k, p in plan.items():
                     s.set(f"plan:{k}", p)
@@ -199,14 +200,19 @@ class Engine:
         cutoff = self.stamp() if d == str(m.days[-1]) else f"{cal.as_date(d) + timedelta(1)}T06:15:00"
         return m.as_of(m.index(d), cutoff)
 
-    def look(self, m, new, entry):
+    def look(self, m, new, entry, monthly=False):
         """Score every stock. The newest day goes through the funnel, so news and posts are only read for the best ideas."""
         u, day = self.cfg["universe"], str(m.days[-1])
         v = self.view(m, day)
         ok = v.eligible(self.cfg)
         held = self.held()
-        if new and not self.g.demo:
+        if (new or monthly) and not self.g.demo:
             self.g.company_math(sorted({v.syms[i] for i in np.where(ok)[0]} | {h for h in held if h in v.at}))
+            m.book, m.themes = load.book(self.s, m), load.theme_parts(self.s)
+            v = self.view(m, day)
+            self.g.serious(v)
+            if monthly:
+                self.g.radar(v)
             m.book, m.themes = load.book(self.s, m), load.theme_parts(self.s)
             v = self.view(m, day)
             sc = self.rate(v, ok)
@@ -214,7 +220,7 @@ class Engine:
                 top = [v.syms[i] for i in np.argsort(-np.nan_to_num(sc.score, nan=-99))[:n] if np.isfinite(sc.score[i])]
                 syms = list(dict.fromkeys(top + [h for h in held if h in v.at]))
                 stage(v, syms) if stage == self.g.news else stage(v, syms, held)
-                m.book = load.book(self.s, m)
+                m.book, m.themes = load.book(self.s, m), load.theme_parts(self.s)
                 v = self.view(m, day)
                 sc = self.rate(v, ok)
         else:
@@ -288,7 +294,8 @@ class Engine:
         return b
 
     def held(self):
-        return sorted({q for a in self.accounts().values() for h in a["halves"].values() for q in h["pos"]})
+        waiting = {r[0] for r in self.s.rows("SELECT sym FROM orders WHERE status='open' AND side='buy'")}
+        return sorted({q for a in self.accounts().values() for h in a["halves"].values() for q in h["pos"]} | waiting)
 
     # ---- orders ----------------------------------------------------------------------------------------------
     def order(self, m, v, mode, half, sym, side, weight, part, acc, why, worry=(), **more):
@@ -347,8 +354,9 @@ class Engine:
         orders, plan, ok = [], {k: dict(fill_day=str(cal.fill_day(self.now)), cash={}, share=None) for k in accs}, sc.ok
         w = {k: {h: account.weights(a, px, px["SPY"], h) if a["opened"] else {} for h in a["halves"]} for k, a in accs.items()}
         rider_now = dict(w["long"]["rider"])
+        urgent = {q for (_, _, q), why in leaving.items() if why == "emergency"}          # sold today, so nobody buys it back today
         if monthly:
-            blocked = skeptic.trouble(v, cfg)
+            blocked = skeptic.trouble(v, cfg) | {v.at[q]: "It is being sold in an emergency" for q in urgent if q in v.at}
             for mode, half, mod, slots in (("long", "rider", rider, cfg["rider"]), ("short", "short", short, cfg["short"])):
                 r = mod.decide(v, ok, cfg, blocked)
                 off = accs[mode]["halves"][half]["brake"].get("out")
@@ -377,7 +385,8 @@ class Engine:
         room = (1 - self.share()) if monthly or not accs["long"]["opened"] else account.half_value(h, px, px["SPY"]) / value
         now = {q: x for q, x in w["long"]["analysts"].items() if ("long", "analysts", q) not in leaving}
         trust = self.trust()[cfg["decisions"]["main_horizon"]]["trust"]
-        d = picks.decide(v, sc, trust, cfg, now, rider_now, room, h["brake"], warnings, max_active=1 - self.share())
+        d = picks.decide(v, sc, trust, cfg, now, rider_now, room, h["brake"], warnings, max_active=1 - self.share(),
+                         barred=urgent)
         self.s.set("skeptic", d["notes"])
         for q, n in d["notes"].items():
             if n["notes"]:
@@ -435,9 +444,6 @@ class Engine:
             self.tell("idea", x)
         self.shadow(m, grades, month)
         s.set("report", review.monthly(s, cfg, m, grades, t, self.now))
-        if not self.g.demo:
-            self.g.radar(v)
-            m.book, m.themes = load.book(s, m), load.theme_parts(s)
 
     def shadow(self, m, grades, month):
         """Compare the challenger with the brain in charge, and train a new one in the first month of a quarter."""

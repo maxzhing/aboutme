@@ -33,7 +33,7 @@ def theme_matrix(v):
     return m, names
 
 
-def decide(v, scores, trust, cfg, held, other, room, brake=None, warnings=(), max_active=None, use_skeptic=True):
+def decide(v, scores, trust, cfg, held, other, room, brake=None, warnings=(), max_active=None, use_skeptic=True, barred=()):
     """held and other: {sym: weight of the account}. room: how much of the account the analysts' half has.
     Returns targets {sym: weight}, the size factor and notes of each stock looked at, and the cash the economy reader wants."""
     a, d = cfg["account"], cfg["decisions"]
@@ -54,6 +54,7 @@ def decide(v, scores, trust, cfg, held, other, room, brake=None, warnings=(), ma
     chatter = v.book.crowd(v.syms)[1] if v.book is not None and v.book.has("crowd") else None
     for i in near:
         good, f, why = skeptic.review(v, scores, i, cfg, chatter) if use_skeptic else (True, 1.0, [])
+        good = good and v.syms[i] not in barred                   # just sold in an emergency: not bought back the same morning
         allowed[i], shrink[i] = good, f * (.5 if brake.get("half") else 1.0)
         notes[v.syms[i]] = dict(allowed=bool(good), factor=float(f), notes=why)
     themes, _ = theme_matrix(v)

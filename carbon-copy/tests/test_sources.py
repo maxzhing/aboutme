@@ -106,7 +106,7 @@ def test_radar_sources(cfg, home):
 
 SUBS = {"sic": "3571", "name": "Example Inc", "exchanges": ["NYSE"], "filings": {"recent": {
     "form": ["8-K", "4", "10-Q", "SC 13G"], "accessionNumber": ["0001-26-1", "0001-26-2", "0001-26-3", "0001-26-4"], "primaryDocument": ["a.htm", "xsl/f4.xml", "q.htm", "g.htm"], "items": ["2.02", "", "", ""],
-    "filingDate": ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"], "acceptanceDateTime": ["2026-11-02T16:31:07.000Z", "2026-11-03T18:00:00.000Z", "2026-11-04T06:05:00.000Z", "2026-11-05T09:00:00.000Z"]}}}
+    "filingDate": ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"], "acceptanceDateTime": ["2026-11-02T21:31:07.000Z", "2026-11-03T18:00:00.000Z", "2026-11-04T11:05:00.000Z", "2026-11-05T09:00:00.000Z"]}}}
 FACTS = {"facts": {"us-gaap": {"NetIncomeLoss": {"units": {"USD": [{"start": "2026-07-01", "end": "2026-09-30", "val": 5, "filed": "2026-11-04", "form": "10-Q"}, {"start": "2026-07-01", "end": "2026-09-30", "val": 4, "filed": "2026-12-01", "form": "10-Q/A"}]}},
                              "SomethingElse": {"units": {"USD": [{"end": "2026-09-30", "val": 1, "filed": "2026-11-04"}]}}}}}
 FORM4 = b"""<ownershipDocument><aff10b5One>0</aff10b5One><reportingOwner><reportingOwnerId><rptOwnerCik>77</rptOwnerCik></reportingOwnerId><reportingOwnerRelationship><isOfficer>1</isOfficer></reportingOwnerRelationship></reportingOwner>
@@ -120,7 +120,7 @@ def test_sec(cfg, home, monkeypatch):
     monkeypatch.setenv("CONTACT_EMAIL", "someone@example.com")
     s, web = make(SEC, cfg, {"submissions": SUBS, "companyfacts": FACTS, "f4.xml": FORM4})
     info, rows, forms4 = s.company(5)
-    assert info["sector"] and [(r.value["form"], r.public_at) for r in rows][:2] == [("8-K", "2026-11-02T16:31:07"), ("10-Q", "2026-11-04T06:05:00")]
+    assert info["sector"] and [(r.value["form"], r.public_at) for r in rows][:2] == [("8-K", "2026-11-02T16:31:07"), ("10-Q", "2026-11-04T06:05:00")]                 # New York time, from UTC
     assert "someone@example.com" in web.calls[0].headers["user-agent"]
     f = list(s.facts(5))
     assert [(r.value["value"], r.public_at) for r in f] == [(5.0, "2026-11-04"), (4.0, "2026-12-01")]          # the correction counts from its own day

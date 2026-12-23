@@ -227,7 +227,7 @@ def book(m):
     for s, (filed, t, lines) in got.items():
         b.fund[s] = ([str(d) for d in filed], t)
         for form, items, day in lines:
-            b.add("filings", s, day, form, items or "", "")
+            b.add("filings", s, day, form, items or "", None)
     b.covers("filings", "2010-01-01")
     days = np.array([str(d) for d in m.days])
     missing = [s for i, s in enumerate(m.syms) if s not in got and (m.member[:, i] & (days >= "2010-01-01")).any()]

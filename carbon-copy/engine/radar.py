@@ -49,10 +49,15 @@ def measure(g, v):
     for t in list_:
         x, below[t["name"]] = prices(v, themes.exposures([t])[t["name"]])
         raw[t["name"]] = x
-    jobs = [("arxiv", "papers", lambda s, t: lambda a, b: sum(s.count(p, a, b) for p in t["phrases"][:2])),
-            ("hackernews", "developers", lambda s, t: lambda a, b: sum(s.count(p, a, b) for p in t["phrases"][:2])),
-            ("usaspending", "contracts", lambda s, t: lambda a, b: s.dollars(t["phrases"], a, b)),
-            ("sec", "filings", lambda s, t: lambda a, b: search.count(t["phrases"][0], a, b)["filings"]),
+    def talk(count, t, most=2):
+        """How often a theme comes up, less the times it only comes up next to a phrase that means something else."""
+        def total(a, b):
+            return sum(max(0, count(p, a, b) - sum(count(p, a, b, also=x) for x in t["exclude"])) for p in t["phrases"][:most])
+        return total
+    funds = lambda p, a, b, also="": search.count(p, a, b, also=also, forms="N-1A,485APOS")["filings"]
+    filings = lambda p, a, b, also="": search.count(p, a, b, also=also)["filings"]
+    jobs = [("arxiv", "papers", lambda s, t: talk(s.count, t)), ("hackernews", "developers", lambda s, t: talk(s.count, t)), ("bluesky", "crowd", lambda s, t: talk(s.count, t, 1)),
+            ("usaspending", "contracts", lambda s, t: lambda a, b: s.dollars(t["phrases"], a, b) / 1e6), ("sec", "filings", lambda s, t: talk(filings, t, 1)), ("sec", "funds", lambda s, t: talk(funds, t, 1)),
             ("gdelt", "news", lambda s, t: lambda a, b: s.volume(t["phrases"][0], a, b) * 1000)]
     for source, key, make in jobs:
         def work(s, key=key, make=make):

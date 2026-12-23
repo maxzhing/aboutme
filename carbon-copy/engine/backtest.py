@@ -12,7 +12,7 @@ from .score import score_all
 
 COVER = dict(zip(range(2001, 2027), (.69, .70, .70, .72, .72, .73, .74, .76, .76, .77, .78, .83, .85, .86, .89, .93, .96, .97, .98, 1., .83, .87, .91, .94, .97, 1.)))
 TRIED_BEFORE = 22000                  # versions the starter kit already tried on this history
-RULES = 2                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted
+RULES = 3                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted. 3: the review's fixes
 PRICE_ONLY = ("trend", "stability", "candles")
 
 
@@ -84,7 +84,7 @@ class Replay:
                     if e["sell_all"]:
                         half = e["half"]
                         for s in list(acc["halves"][half]["pos"]):
-                            self.open[k].append(self.order(k, half, s, "sell", 0, 1.0, t))
+                            self.open[k].append(self.order(k, half, s, "sell", 0, 1.0, t) | dict(reason="brake"))
                 account.back_in(acc, row["fund"], cfg, acc["days"], self.trust[63]["trust"]) if k == "long" else None
 
     def pickers(self, k, acc, before, t, plan):

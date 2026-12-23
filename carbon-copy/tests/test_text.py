@@ -58,7 +58,7 @@ def test_filings():
     assert text.guidance_from("The Company is raising its full-year 2026 revenue guidance to $4.1 billion") == 1
     assert text.guidance_from("We are lowering our fiscal year outlook") == -1 and text.guidance_from("Results call at 5 PM") == 0
     assert text.tag_filing("8-K", "4.01", "On May 1 the firm resigned as auditor") == "resigned" and text.tag_filing("8-K", "4.01", "The audit committee dismissed the firm") == "dismissed"
-    assert text.tag_filing("424B5", "", "$500,000,000 4.25% Senior Notes due 2031") == "debt" and text.tag_filing("424B5", "", "12,000,000 shares of our common stock") == ""
+    assert text.tag_filing("424B5", "", "$500,000,000 4.25% Senior Notes due 2031") == "debt" and text.tag_filing("424B5", "", "12,000,000 shares of our common stock") == "offering"
     names = {"walmart": "WMT", "apple": "AAPL"}
     t = "Sales to Walmart Inc. accounted for approximately 14% of our net sales. Apple accounted for 21.5% of total revenue in 2025."
     assert text.customers_in(t, names) == {"WMT": .14, "AAPL": .215}

@@ -173,7 +173,7 @@ class World:
             else:
                 filings.append(dict(id=f"d-{i}-late", cik=9000000 + i, form="NT 10-Q", items="", public_at=self.days[t - 55], url=None, text="", read=1))
                 filings.append(dict(id=f"d-{i}-broke", cik=9000000 + i, form="8-K", items="1.03", public_at=self.days[t - 5], url=None, text="", read=1))
-        filings.append(dict(id="d-offer", cik=9000003, form="424B5", items="", public_at=self.days[-12], url=None, text="", read=1))
+        filings.append(dict(id="d-offer", cik=9000003, form="424B5", items="", public_at=self.days[-12], url=None, text="offering", read=1))
         for name, rows in (("filings", filings), ("insiders", insiders), ("stories", stories), ("crowd", crowd), ("earnings", calendar)):
             store.put(name, rows)
         store.put("shorts", [dict(sym=s, day=self.days[t], shares=float(self.usd[0, i] / self.price[0, i] * r.uniform(.2, 9)), public_at=self.days[t + 8]) for i, s in enumerate(self.syms) for t in range(0, self.T - 9, 11)])
@@ -202,6 +202,7 @@ class World:
             for j, n in enumerate(names):
                 b = base.setdefault((n), {q: r.normal(0, .35) for q in themes.LABELS})
                 raw[n] = {q: float(b[q] + .05 * np.sin(k / 3 + j) + r.normal(0, .03)) for q in themes.LABELS}
+                raw[n] |= {q: float(np.log1p(max(0, round(3 + 6 * raw[n][q])))) for q in ("offerings", "insider_selling")}       # these two are counts
             radar.save(store, raw, {}, dt.date.fromisoformat(mth))
         store.set("suggested_themes", [dict(phrase="liquid cooling loops", companies=9, before=2), dict(phrase="synthetic aviation fuel", companies=6, before=1)])
 

@@ -11,7 +11,8 @@ from .fundamentals import FEATURES, Company
 COL = {k: i for i, k in enumerate(FEATURES)}
 STALE = 270                      # days after which the last filed numbers no longer count
 TROUBLE_FORMS = ("NT 10-K", "NT 10-Q")
-OFFER_FORMS = ("424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "S-1", "S-3", "S-3ASR", "F-3")
+OFFER_FORMS = ("424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "S-1", "F-1")      # an S-3 only registers shares that may be sold one day
+SURE_OFFERS = ("424B1", "424B4", "S-1", "F-1")                                          # these sell shares even when nobody has read them yet
 FORMS = {"8-K": "Announced something important (form 8-K)", "10-K": "Filed its yearly report", "10-Q": "Filed its quarterly report", "NT 10-K": "Said its yearly report will be late",
          "NT 10-Q": "Said its quarterly report will be late", "SC 13D": "An investor who wants changes bought a big stake", "SCHEDULE 13D": "An investor who wants changes bought a big stake",
          "424B5": "Offered new shares or bonds", "DEFM14A": "Asked shareholders to vote on a buyout"}
@@ -23,6 +24,8 @@ class Book:
         self.fund = {}                                 # sym -> (filed days, features)
         self.splits = defaultdict(list)                # sym -> [(day, ratio)]
         self.lines = defaultdict(lambda: defaultdict(list))   # kind -> sym -> [(public_at, ...)] kept in order
+        self.form4 = {}                                # sym -> the last day its insider trades were read one by one
+        self.form4_all = "9999"                        # until this day, everyone's were read
         self.since = {}                                # kind -> first day this source covers. Without it the data is missing
         self.stage_line = defaultdict(list)            # theme -> [(public_at, stage)]
         self._ready = False
@@ -156,7 +159,11 @@ class BookView:
         """How many different insiders bought on the open market."""
         if not self.has("insiders"):
             return np.full(len(syms), np.nan)
-        return np.array([float(len({r[1] for r in self._line("insiders", s, days) if r[2] == "P"})) for s in syms])
+        return np.array([float(len({r[1] for r in self._line("insiders", s, days) if r[2] == "P"})) if self.knows_insiders(s) else np.nan for s in syms])
+
+    def knows_insiders(self, sym):
+        """The SEC's file of everyone's trades ends with the last quarter. After that, a stock counts only if its own forms were read."""
+        return max(self.__book.form4_all, self.__book.form4.get(sym, "")) >= self.back(5)
 
     def officer_sellers(self, sym, days):
         return len({r[1] for r in self._line("insiders", sym, days) if r[2] == "S" and r[3] and not r[4]})
@@ -193,18 +200,18 @@ class BookView:
                 return "Filed its report late"
             if r[1].startswith("8-K") and "4.02" in r[2]:
                 return "Said its old financials can't be relied on"
-            if r[1].startswith("8-K") and "4.01" in r[2] and (len(r) < 4 or r[3] != "dismissed"):
+            if r[1].startswith("8-K") and "4.01" in r[2] and r[3] == "resigned":      # most auditor changes are routine
                 return "Its auditor quit"
         return self.emergency(sym, days)
 
     def buyout(self, sym):
         for r in reversed(self._line("filings", sym, 400)):
-            if r[1] in ("DEFM14A", "PREM14A", "SC 14D9", "SC TO-T") or (len(r) > 3 and r[3] == "buyout"):
+            if r[1] in ("DEFM14A", "PREM14A", "SC 14D9") or r[3] == "buyout":        # the buyer files the SC TO-T, so that one says nothing about who gets bought
                 return True
         return False
 
     def offering(self, sym, days):
-        return any(r[1] in OFFER_FORMS and (len(r) < 4 or r[3] != "debt") for r in self._line("filings", sym, days))
+        return any(r[1] in OFFER_FORMS and (r[3] == "offering" or r[3] is None and r[1] in SURE_OFFERS) for r in self._line("filings", sym, days))
 
     def emergency(self, sym, days):
         for r in reversed(self._line("filings", sym, days)):
@@ -213,9 +220,9 @@ class BookView:
                     return "It said that its past financials can't be relied on"
                 if "1.03" in r[2]:
                     return "It filed for bankruptcy"
-                if "3.01" in r[2]:
+                if r[3] == "delisting":                          # item 3.01 is also used for moving to another exchange
                     return "It got a delisting notice"
-            if len(r) > 3 and r[3] == "fraud":
+            if r[3] == "fraud":
                 return "It was charged with fraud"
         return None
 

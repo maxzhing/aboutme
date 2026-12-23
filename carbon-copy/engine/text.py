@@ -230,19 +230,36 @@ def read(stories, sym, name, reader, sales=None, earlier=(), already=lambda s: 0
 
 
 # ---- filings ---------------------------------------------------------------------------------------------
-def tag_filing(form, items, text):
-    """One word that says what matters in a filing: buyout, fraud, resigned, dismissed, debt, up or down. Or nothing."""
-    t = (text or "")[:60000].lower()
+MERGER = re.compile(r"agreement and plan of merger")
+PAID_OUT = re.compile(r"(each|every) (issued and outstanding )?share .{0,300}(converted into|right to receive)", re.S)
+FRAUD = re.compile(r"\b(charged (it |the company |us )?with|indicted (for|on)|indictment (charging|alleging|for)|(civil|criminal) charges of|(securities and exchange commission|\bsec|department of justice|attorney general|attorney's office)\b.{0,80}\b(filed|brought|unsealed) .{0,60}(complaint|charges|indictment))\b.{0,160}?\b(securities |accounting |wire )?fraud\b", re.S)
+SHORTFALL = re.compile(r"not in compliance|non-?compliance|no longer (meets|satisfies|complies|in compliance)|fail(s|ed|ure)? to (meet|satisfy|comply|maintain|timely)|deficienc|delisting determination|(delist|suspend trading in) (the company|our|its)")
+
+
+def buys_the_other(t, name):
+    """In a merger filing: is this company the buyer? The buyer owns the shell company that does the merging."""
+    who = [r"the company"] + ([re.escape(short_name(name).lower())] if short_name(name) else [])
+    who = "|".join(who)
+    return bool(re.search(rf"subsidiary of ({who})\b", t) or re.search(rf"\b({who})\b[^.;]{{0,80}}\(\W{{0,3}}(parent|the purchaser|acquiror|acquirer|buyer)\W{{0,3}}\)", t))
+
+
+def tag_filing(form, items, text, name=""):
+    """One word that says what matters in a filing: buyout, fraud, delisting, resigned, dismissed, offering, debt. Or nothing.
+    A lawsuit by shareholders isn't a fraud charge. Only the police, a prosecutor or a regulator can bring one."""
+    t, items = (text or "")[:60000].lower(), items or ""
     if form.startswith("8-K"):
-        if "1.01" in (items or "") and re.search(r"agreement and plan of merger", t) and re.search(r"(each|every) (issued and outstanding )?share .{0,200}(converted into|right to receive)", t, re.S):
+        if "1.01" in items and MERGER.search(t) and PAID_OUT.search(t) and not buys_the_other(t, name):
             return "buyout"
-        if "4.01" in (items or ""):
-            return "resigned" if re.search(r"resign|declin\w+ to stand", t) else "dismissed"
-        if re.search(r"(charged|complaint|indict)\w*.{0,120}\bfraud", t, re.S):
+        if FRAUD.search(t):
             return "fraud"
-    if form.startswith(("424B", "S-3", "S-1")):
-        if re.search(r"notes due|senior notes|debentures|% notes", t[:8000]) and not re.search(r"convertible|shares of (our )?common stock", t[:3000]):
+        if "3.01" in items and SHORTFALL.search(t) and not re.search(r"voluntar\w+", t):
+            return "delisting"
+        if "4.01" in items:
+            return "resigned" if re.search(r"resign|declin\w+ to stand", t) else "dismissed"
+    if form.startswith(("424B", "S-1", "F-1")):
+        if re.search(r"notes due|senior notes|debentures|% notes|medium-term notes|structured|linked (to|notes)|preferred stock", t[:8000]) and not re.search(r"convertible|shares of (our )?common stock", t[:3000]):
             return "debt"
+        return "offering"
     return ""
 
 

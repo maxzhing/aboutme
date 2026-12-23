@@ -75,6 +75,8 @@ def analyst_scores(v, ok, only=None):
             a = a + e
         by[name] = np.clip(standard(np.where(ok, a, np.nan)), -3, 3)
         zs[name], raws[name] = z, {k: x for k, (x, _) in sig.items()}
+        if hasattr(mod, "raw"):
+            raws[name] = mod.raw(v, raws[name])
     return by, zs, raws
 
 
