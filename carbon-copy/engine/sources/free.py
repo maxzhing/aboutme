@@ -19,7 +19,7 @@ def _et(iso):
 
 class Finnhub(Source):
     name, label, key = "finnhub", "Finnhub", "FINNHUB_API_KEY"
-    used_for = "Company news and earnings dates"
+    used_for = "Company news, earnings dates and the midday look"
     api = "https://finnhub.io/api/v1"
 
     def headers(self):
@@ -29,6 +29,13 @@ class Finnhub(Source):
         for r in self.get(f"{self.api}/company-news", {"symbol": sym, "from": str(since), "to": str(until)}):
             if r.get("headline") and r.get("datetime"):
                 yield dict(id=f"fh-{r['id']}-{sym}", sym=sym, public_at=_utc(r["datetime"]), source=r.get("source") or "Finnhub", title=r["headline"], body=r.get("summary") or "")
+
+    def quote(self, sym):
+        """The price right now, against yesterday's close. None if there is no price."""
+        x = self.get(f"{self.api}/quote", {"symbol": sym})
+        if not x.get("c") or not x.get("pc") or not x.get("t"):
+            return None
+        return dict(move=round(x["c"] / x["pc"] - 1, 6), at=datetime.fromtimestamp(x["t"], timezone.utc).astimezone(cal.ET))
 
     def fetch(self, since, until=None):
         """The earnings calendar, past and next 30 days."""

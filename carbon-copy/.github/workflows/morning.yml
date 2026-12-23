@@ -1,19 +1,20 @@
 # Runs StockPrediction on GitHub's computers, so yours can stay off. It only works in a private repository with this folder at its top.
 name: StockPrediction
-run-name: ${{ github.event_name == 'schedule' && 'Morning run' || inputs.do }}
+run-name: ${{ github.event.schedule == '11 17 * * 1-5' && 'midday' || github.event_name == 'schedule' && 'Morning run' || inputs.do }}
 on:
   schedule:                              # these clocks are UTC. GitHub can start late or skip one, so there are extra tries. They find nothing to do if an earlier one worked
     - cron: "7 10 * * 2-6"
     - cron: "37 11 * * 2-6"
     - cron: "13 13 * * 2-6"
-    - cron: "23 17 * * 2-6"
+    - cron: "23 15 * * 2-6"
+    - cron: "11 17 * * 1-5"              # the midday look, a little after noon in New York
   workflow_dispatch:
     inputs:
       do:
         description: What should it do?
         type: choice
         default: run
-        options: [run, status, pause, resume, resume rider, resume short]
+        options: [run, midday, status, pause, resume, resume rider, resume short]
 permissions:
   contents: write
 concurrency:                             # never two at once, and never stop one halfway
@@ -26,6 +27,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PYTHONUNBUFFERED: "1"
+      DO: ${{ github.event.schedule == '11 17 * * 1-5' && 'midday' || inputs.do || 'run' }}
       GO: ${{ github.event_name == 'workflow_dispatch' && inputs.do != 'run' || secrets.MASSIVE_API_KEY != '' }}
     steps:
       - name: Are the keys there?
@@ -57,15 +59,14 @@ jobs:
         if: env.GO == 'true'
         timeout-minutes: 300
         env:
-          DO: ${{ inputs.do || 'run' }}
           MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           CARBON_PASSPHRASE: ${{ secrets.CARBON_PASSPHRASE }}
         run: uv run --no-dev carbon $DO
-      - name: Save its memory
-        if: always() && steps.memory.outcome == 'success'
+      - name: Save its memory                  # not after a midday look, which is never part of the record
+        if: always() && env.DO != 'midday' && steps.memory.outcome == 'success'
         run: uv run --no-dev carbon cloud save
       - name: Put the locked page online
         if: always() && steps.memory.outcome == 'success' && steps.work.outcome != 'skipped'

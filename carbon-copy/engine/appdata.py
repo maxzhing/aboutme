@@ -34,7 +34,7 @@ def build(store, cfg, now, demo=False):
         modes={k: mode(s, cfg, k, accs.get(k), marks[k], tick[k]) for k in ("long", "short")},
         prices=prices(s, syms, since), normal={h: [brain["normal_odds"][h]["buy"], brain["normal_odds"][h]["hold"], brain["normal_odds"][h]["sell"]] for h in ("21", "63", "252")},
         odds={k: brain["odds_by_time"][k] for k in ("short", "long")}, exams=exams(), names=analysts.NAMES,
-        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), events=(s.get("events") or [])[-25:][::-1])
+        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), midday=today(s, status), events=(s.get("events") or [])[-25:][::-1])
 
 
 def exams():
@@ -186,6 +186,12 @@ def report(s, cfg, t, marks):
                 calibration=[[lo, n, round(want / n, 4), round(got / n, 4)] for lo, (n, want, got) in sorted(bins.items()) if n], votes=s.get("votes") or config.brain()["votes"],
                 votes_line=s.get("votes_line") or [], mistakes=mistakes, tags={learn.TAGS.get(k, k): n for k, n in rep.get("tags", {}).items()}, losing=rep.get("losing", 0), look=rep.get("look", []), skeptic=rep.get("skeptic", []),
                 econ=marks["long"][-1]["econ"] if marks["long"] else 0.0, challenger=s.get("challenger"), in_charge=s.get("in_charge") or "votes", research=dict(ideas), found=found(s), at=rep.get("at"))
+
+
+def today(s, status):
+    """The midday look, until the morning run knows better."""
+    x = s.get("midday")
+    return x if x and x["day"] > (status.get("data_day") or "") else None
 
 
 def work(s):

@@ -44,6 +44,7 @@ The first run takes up to 2 hours, because the free price plan allows 5 calls a 
 
 | Type | What it does |
 |---|---|
+| `carbon midday` | A rough look at today while the market is open. It changes nothing |
 | `carbon status` | Shows whether it's healthy and what's missing |
 | `carbon pause` / `carbon resume` | Stops everything / starts again |
 | `carbon resume rider`, `carbon resume short` | Takes off a brake, after you've read why it went on |

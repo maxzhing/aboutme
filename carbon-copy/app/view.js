@@ -198,6 +198,18 @@ ${old.length ? `<section><h2>Past tickets</h2>${old.some(x => x.status === "none
     const from = D.limits.start, now = from * z(m.ai) / 100, fund = from * z(m.fund) / 100, up = Math.round(now) - from;
     return `<p class="earned"><span>${up < 0 ? "Lost so far" : "Earned so far"}</span><b class="${tone(up)}">${up > 0 ? "+" : up < 0 ? "−" : ""}${usd(Math.abs(up), 0)}</b></p><p>The AI's ${usd(from, 0)} of practice money is now <b>${usd(now, 0)}</b>. In the S&amp;P 500 fund it would be ${usd(fund, 0)}.</p>`;
   }
+  /* a rough look at a day that isn't over, drawn in pencil because the next morning replaces it */
+  function pencil() {
+    const x = D.midday, m = x && x.modes[S().mode];
+    if (!m || (!m.opened && !m.buying.length)) return "";
+    const [h, min] = x.at.slice(11).split(":").map(Number), clock = `${h % 12 || 12}:${String(min).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+    const lines = (list, right) => `<ul class="lines">${list.map(r => `<li><button class="idea" data-stock="${esc(r.sym)}"><span><b>${esc(r.sym)}</b> ${esc(r.name)}</span><span class="num">${r.move == null ? `<span class="small quiet">No price</span>` : right(r)}</span></button></li>`).join("")}</ul>`;
+    const fold = (list, right) => `${lines(list.slice(0, 5), right)}${list.length > 5 ? `<details><summary>See the other ${list.length - 5}</summary>${lines(list.slice(5), right)}</details>` : ""}`;
+    const money = v => `${Math.round(v) > 0 ? "+" : Math.round(v) < 0 ? "−" : ""}${usd(Math.abs(Math.round(v)), 0)}`, up = m.buying.filter(r => r.move > 0).length, known = m.buying.filter(r => r.move != null).length;
+    const buying = m.buying.length ? `${m.opened ? "<h3>Buying today</h3>" : ""}<p class="small" style="margin-top:8px">${m.opened ? "These orders aren't in the number above." : "It's buying these stocks today, so there's no profit to show yet."} ${up} of ${known} ${known === 1 ? "is" : "are"} up since yesterday's close. The S&amp;P 500 fund: ${dir(x.spy)}.</p>${fold([...m.buying].sort((a, b) => (b.move ?? -9) - (a.move ?? -9)), r => dir(r.move))}` : "";
+    return `<section class="panel pencil"><h2>${x.day === desk.eastern().day ? "Today so far" : `${WEEK[weekday(x.day)]} at ${clock}`}</h2><p class="small quiet">In pencil: a rough look at ${clock} Eastern on ${nice(x.day)}. It isn't part of the score. The real result comes the next morning.</p>
+${m.opened ? `<dl class="reads"><div><dt>The AI</dt><dd>${money(m.change)}</dd></div><div><dt>Same money in the fund</dt><dd>${money(m.fund)}</dd></div></dl>${m.missing.length ? `<p class="small">No price today for ${esc(m.missing.join(", "))}, so ${m.missing.length === 1 ? "it counts" : "they count"} as unchanged.</p>` : ""}${m.holdings.length ? fold(m.holdings, r => `${dir(r.move)} <span class="small quiet">${money(r.usd)}</span>`) : `<p class="small">It holds no stocks, only the fund.</p>`}` : ""}${buying}</section>`;
+  }
   /* before the first closing prices: what is ordered, and when the pen starts */
   function waiting(m, side) {
     const all = m.tickets.filter(t => t.side === "buy"), fill = all.map(t => t.fill).sort()[0], buys = all.filter(t => t.fill === fill).sort((a, b) => b.usd - a.usd);
@@ -211,12 +223,12 @@ ${old.length ? `<section><h2>Past tickets</h2>${old.some(x => x.status === "none
   const gap = x => Math.abs(x) < .05 ? "The AI and the fund are level." : `The AI is <b>${Math.abs(x).toFixed(1)} points ${x > 0 ? "ahead of" : "behind"}</b> the fund.`;
   function boardBody(side) {
     const m = D.modes[S().mode], k = S().mode;
-    if (!m.opened) return waiting(m, side);
+    if (!m.opened) return pencil() + waiting(m, side);
     const b = boardData();
         const halves = Object.entries(m.halves).map(([h, x]) => [h === "rider" ? "The Rider's half" : h === "analysts" ? "The analysts' half" : null, x]).filter(x => x[0]);
     const parts = [...halves, ["A typical random picker", m.random], ["S&amp;P 500 fund", m.fund]], far = Math.max(10, ...parts.map(x => Math.abs(z(x[1]) - 100)));
     const pick = ([n, v], i) => { const g = z(v) - 100; return `<div class="half" style="--i:${i * 3}"><span>${n}</span><b>${z(v).toFixed(1)}</b><span class="small quiet">fell ${(drop(v) * 100).toFixed(0)}% at worst</span><span class="track" aria-hidden="true"><i class="${g < 0 ? "neg" : ""}" style="${g < 0 ? "right" : "left"}:50%;width:${Math.abs(g) / far * 50}%"></i></span></div>`; };
-    return `<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.mine ? b.days[0] : m.days_line[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
+    return `${pencil()}<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.mine ? b.days[0] : m.days_line[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
 ${earned(m)}<dl class="reads">${[["The AI", b.ai, "ai"], ...(b.me ? [["You", b.me, "me"]] : []), ["S&amp;P 500 fund", b.fund, "fund"]].map(([n, v, c]) => `<div><dt><svg width="26" height="8" aria-hidden="true"><path class="ln ${c}" d="M1 4H25"/></svg>${n}</dt><dd>${z(v) == null ? "–" : z(v).toFixed(1)}<small>fell ${(drop(v) * 100).toFixed(0)}% at worst</small></dd></div>`).join("")}</dl><p>${gap(z(b.ai) - z(b.fund))}</p>
 ${b.has ? `<div class="seg" style="margin:10px 0" role="group" aria-label="Start of the chart"><button data-since="auto" aria-pressed="${ui.since !== "ai"}">Since my first copy</button><button data-since="ai" aria-pressed="${ui.since === "ai"}">Since the AI started</button></div>` : ""}
 <div class="chart" data-chart="board"></div>
