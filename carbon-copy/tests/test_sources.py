@@ -207,6 +207,17 @@ def test_a_company_with_a_new_sec_number_keeps_its_history(cfg, home, monkeypatc
     assert count(8) == 2 and st.rows("SELECT cik FROM companies WHERE sym='MOVD'") == [(8,)]              # a move that happens later
 
 
+def test_one_company_without_a_filing_list_does_not_stop_the_rest(cfg, home, monkeypatch):
+    monkeypatch.setenv("CONTACT_EMAIL", "someone@example.com")
+    st, syms = Store(), ["AAA", "BBB", "CCC"]
+    st.put("companies", [dict(sym=x, cik=i) for i, x in enumerate(syms, 1)])
+    g = Gather(st, cfg, NOW, say=lambda *a: None)
+    names = {str(i): dict(ticker=x, cik_str=i, title=x) for i, x in enumerate(syms, 1)}
+    g.src["sec"] = make(SEC, cfg, {"company_tickers": lambda q: names, "companyfacts": {"facts": {}}, "submissions/CIK0000000002": 404, "submissions": SUBS})[0]
+    g.company_math(syms)
+    assert set(st.get("filings_checked")) == {"AAA", "CCC"}
+
+
 def test_saved_facts_are_never_overwritten(cfg, home):
     from engine.sources import Row
     st = Store()

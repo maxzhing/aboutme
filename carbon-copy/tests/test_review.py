@@ -7,6 +7,7 @@ import pytest
 
 from engine import account, analysts, appdata, book, cal, core, demo, gather, ledger, load, reasons, skeptic, text, themes
 from engine.run import Engine
+from engine.sources import SourceError
 from engine.sources.sec import public_time
 from engine.store import Store
 
@@ -118,6 +119,65 @@ def test_serious_filings_are_read_for_every_stock(cfg, home):
     g.safe, g.read, g.reader = lambda name, f: f(Sec()), lambda *a: None, object()
     g.serious(v)
     assert s.rows("SELECT cik, text FROM filings WHERE read=1 ORDER BY cik") == [(1, "resigned"), (2, "resigned"), (3, "resigned")]
+
+
+def many(n):
+    s = Store()
+    s.put("companies", [dict(sym=f"S{i:03}", name=f"S{i:03}", cik=i + 1, sector=None, industry=None) for i in range(n)])
+    s.put("filings", [dict(id=f"f{i:03}", cik=i + 1, form="8-K", items="4.01", public_at="2026-12-08T17:00:00", url=f"u{i:03}", text="", read=0) for i in range(n)])
+    syms = [f"S{i:03}" for i in range(n)]
+    return s, type("V", (), dict(syms=syms, at={x: i for i, x in enumerate(syms)}, names=syms))()
+
+
+def serious(s, v, cfg, sec):
+    g = gather.Gather(s, cfg, cal.now().replace(year=2026, month=12, day=10), say=lambda *a: None)
+    g.src["sec"], g.read, g.reader, g.batch = sec, lambda *a: None, object(), 4
+    sec.ready, sec.label = lambda: None, "SEC"
+    g.serious(v)
+    s.rollback()                                                    # only what was saved for good counts
+    return [r[0] for r in s.rows("SELECT id FROM filings WHERE read=1 ORDER BY id")]
+
+
+def test_one_missing_document_does_not_stop_the_reading(cfg, home):
+    s, v = many(10)
+
+    class Sec:
+        gone = {"u002", "u007"}
+
+        def text(self, url):
+            if url in self.gone:
+                raise SourceError("SEC said no: HTTP 404")
+            return "the firm resigned as our auditor"
+    sec = Sec()
+    assert serious(s, v, cfg, sec) == [f"f{i:03}" for i in range(10) if i not in (2, 7)]
+    sec.gone = set()
+    assert len(serious(s, v, cfg, sec)) == 10                       # what was missing is asked for again
+
+
+def test_a_cut_off_reading_keeps_what_it_has_and_refusals_stop_it(cfg, home):
+    s, v = many(12)
+    s.commit()
+
+    class Dies:
+        def text(self, url):
+            if url == "u009":
+                raise KeyboardInterrupt
+            return "the firm resigned as our auditor"
+    with pytest.raises(KeyboardInterrupt):
+        serious(s, v, cfg, Dies())
+    s.rollback()
+    assert s.rows("SELECT COUNT(*) FROM filings WHERE read=1")[0][0] >= 8
+
+    s.db.execute("UPDATE filings SET read=0")
+    s.commit()
+    asked = []
+
+    class Refuses:
+        def text(self, url):
+            asked.append(url)
+            raise SourceError("SEC said no: HTTP 403")
+    assert serious(s, v, cfg, Refuses()) == [] and len(asked) == 5  # it doesn't keep knocking
+    assert s.rows("SELECT status FROM health WHERE source='sec'") == [("down",)]
 
 
 # 5, 6 --------------------------------------------------------------------------------------------------------

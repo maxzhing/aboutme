@@ -10,9 +10,30 @@ from . import cal, config, history, text
 from .sources import EVERY, Down, NotYet, SourceError, X, save
 
 
+class Patience:
+    """One missing document is skipped and tried again on the next run. Several refusals in a row mean that the site wants us to stop."""
+
+    def __init__(self, most=5):
+        self.most, self.row = most, 0
+
+    def ask(self, call):
+        try:
+            x = call()
+        except Down:
+            raise
+        except SourceError as e:
+            self.row += 1
+            if self.row >= self.most:
+                raise Down(f"{e}, {self.most} times in a row")
+            return None
+        self.row = 0
+        return x
+
+
 class Gather:
     """The real sources. The demo has its own class with the same four methods."""
     demo = False
+    batch = 100                                                    # stocks between two saves, so a first run that is cut off keeps what it has read
 
     def __init__(self, store, cfg, now, say=print, make=None):
         self.store, self.cfg, self.now, self.say = store, cfg, now, say
@@ -164,23 +185,36 @@ class Gather:
                 if ciks.get(x) in new and ciks[x] != old:
                     n += save(self.store, s.facts(old))
                     self.moved(old, ciks[x])
-            checked, form4 = self.store.get("filings_checked", {}), self.store.get("form4_read", {})
-            for x in syms:
-                c = ciks.get(x)
-                if not c or checked.get(x) == str(until):
-                    continue
-                info, rows, forms4 = s.company(c)
-                before = {r[0] for r in self.store.rows("SELECT id FROM filings WHERE cik=?", (c,))}
-                n += save(self.store, rows)
-                self.store.db.execute("UPDATE companies SET sic=?, sector=COALESCE(?, sector) WHERE sym=?", (info["sic"], info["sector"], x))
-                if before and any(r.value["form"] in ("10-K", "10-Q") and r.value["id"] not in before for r in rows):
-                    n += save(self.store, s.facts(c))              # new numbers were filed
-                if x in form4:                                     # its insider trades are followed one by one
-                    n += self.form4s(s, c, forms4, form4[x])
-                    form4[x] = str(until)
-                checked[x] = str(until)
-            self.store.set("filings_checked", checked)
-            self.store.set("form4_read", form4)
+            checked, form4, patience = self.store.get("filings_checked", {}), self.store.get("form4_read", {}), Patience()
+
+            def keep():
+                self.store.set("filings_checked", checked)
+                self.store.set("form4_read", form4)
+                self.store.commit()
+            try:
+                for k, x in enumerate(syms, 1):
+                    if k % self.batch == 0:
+                        keep()
+                        if n:
+                            self.say(f"  company filings: {k} of {len(syms)}")
+                    c = ciks.get(x)
+                    if not c or checked.get(x) == str(until):
+                        continue
+                    got = patience.ask(lambda c=c: s.company(c))
+                    if got is None:
+                        continue
+                    info, rows, forms4 = got
+                    before = {r[0] for r in self.store.rows("SELECT id FROM filings WHERE cik=?", (c,))}
+                    n += save(self.store, rows)
+                    self.store.db.execute("UPDATE companies SET sic=?, sector=COALESCE(?, sector) WHERE sym=?", (info["sic"], info["sector"], x))
+                    if before and any(r.value["form"] in ("10-K", "10-Q") and r.value["id"] not in before for r in rows):
+                        n += save(self.store, s.facts(c))              # new numbers were filed
+                    if x in form4:                                     # its insider trades are followed one by one
+                        n += self.form4s(s, c, forms4, form4[x])
+                        form4[x] = str(until)
+                    checked[x] = str(until)
+            finally:
+                keep()
             self.covers("filings", until - timedelta(400))
             return n
         self.safe("sec", sec)
@@ -236,10 +270,21 @@ class Gather:
     def serious(self, v):
         """Buyouts, auditors, delisting and fraud matter for every stock, because the Rider and short term can pick any of them."""
         self.reader = self.reader or text.Reader()
-        found = defaultdict(list)
-        self.safe("sec", lambda s: self.filing_text(s, v, list(v.syms), found, "AND form LIKE '8-K%' AND (items LIKE '%1.01%' OR items LIKE '%3.01%' OR items LIKE '%4.01%' OR items LIKE '%8.01%')"))
-        self.read(v, found)
-        self.store.commit()
+        only, syms, patience = "AND form LIKE '8-K%' AND (items LIKE '%1.01%' OR items LIKE '%3.01%' OR items LIKE '%4.01%' OR items LIKE '%8.01%')", list(v.syms), Patience()
+
+        def work(s):
+            n = 0
+            for k in range(0, len(syms), self.batch):
+                found = defaultdict(list)
+                try:
+                    n += self.filing_text(s, v, syms[k:k + self.batch], found, only, patience)
+                finally:
+                    self.read(v, found)
+                    self.store.commit()
+                if n > 200:
+                    self.say(f"  serious filings: {min(k + self.batch, len(syms))} of {len(syms)} stocks, {n} read")
+            return n
+        self.safe("sec", work)
 
     # ---- stage 2: news and filing text ---------------------------------------------------------------
     def news(self, v, syms):
@@ -292,9 +337,9 @@ class Gather:
                     found[x].append(dict(id=f"{p['id']}-{x}", sym=x, public_at=p["at"], source="X", title=p["text"][:280], body="", trust=min(q["trust"] for q in people)))
         return len(got)
 
-    def filing_text(self, s, v, syms, found, only=""):
+    def filing_text(self, s, v, syms, found, only="", patience=None):
         """Read new 8-Ks and offerings once: what happened, and did it change its forecast? Read new 10-Ks for customers and themes."""
-        n = 0
+        n, patience = 0, patience or Patience()
         names = {text.short_name(v.names[i]).lower(): x for x, i in v.at.items()}
         ciks = {r["sym"]: r["cik"] for r in self.store.dicts("SELECT sym, cik FROM companies")}
         for x in syms:
@@ -308,7 +353,9 @@ class Gather:
                 tag = ""
                 worth = form.startswith(("424B", "S-1", "F-1")) or form.startswith("8-K") and any(i in items for i in ("1.01", "2.02", "3.01", "4.01", "7.01", "8.01")) or form == "10-K"
                 if worth and r["url"]:
-                    body = s.text(r["url"])
+                    body = patience.ask(lambda: s.text(r["url"]))
+                    if body is None:
+                        continue                                   # still unread, so the next run tries it again
                     if form == "10-K":
                         for c, part in text.customers_in(body, names).items():
                             if c != x:
