@@ -301,3 +301,14 @@ def test_a_quote_has_the_minute_it_happened(cfg, home, monkeypatch):
     s, web = make(Finnhub, cfg, {"symbol=AAA": dict(c=102.0, pc=100.0, t=int(NOW.timestamp())), "symbol=NONE": dict(c=0, pc=0, t=0)})
     assert s.quote("AAA") == dict(price=102.0, before=100.0, at=NOW) and s.quote("NONE") is None
     assert "k-123" not in str(web.calls[0].url)
+
+
+def test_the_status_says_how_exact_the_graph_was(held, cfg, capsys):
+    from engine import cli
+    s, _ = held
+    s.put("marks", [dict(mode="short", day=DAY, body=json.dumps(dict(value=20010.5, bench=20020., ai=100.05, fund=100.1)))]), s.commit()
+    point = lambda v, b: dict(v=v, b=b, c=0, f=0, miss=0, did=[])
+    daytime.hours_file().write_text(json.dumps(dict(days=[dict(day=DAY, length=390, points=[dict(m=390, at=f"{DAY}T16:46", closed=True, short=point(20010.25, 20020.))])])))
+    cli.cmd_status(None)
+    out = capsys.readouterr().out
+    assert "AI $20,010.50, same money in the S&P 500 fund $20,020.00" in out and "$0.25 away from the official value, and $0.00 for the fund" in out and "Orders: 2 open" in out

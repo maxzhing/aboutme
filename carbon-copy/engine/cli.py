@@ -182,7 +182,8 @@ def cmd_setup(a):
 
 
 def cmd_status(a):
-    from . import model, schedule
+    import json
+    from . import appdata, model, schedule
     s, cfg = store(), config.load()
     st = s.get("status") or {}
     print(f"StockPrediction {VERSION}" + (", PAUSED" if s.get("paused") else ""))
@@ -195,9 +196,15 @@ def cmd_status(a):
     for k, acc in (s.get("accounts") or {}).items():
         r = s.rows("SELECT body FROM marks WHERE mode=? ORDER BY day DESC LIMIT 1", (k,))
         if r:
-            import json
             x = json.loads(r[0][0])
-            print(f"  {'Long term' if k == 'long' else 'Short term':<15} AI {x['ai']:.1f}, S&P 500 fund {x['fund']:.1f} after {acc.get('days', 0)} trading days")
+            n = acc.get("days", 0)
+            print(f"  {'Long term' if k == 'long' else 'Short term':<15} AI ${x['value']:,.2f}, same money in the S&P 500 fund ${x['bench']:,.2f}, after {n} trading day{'' if n == 1 else 's'}")
+            did = dict(s.rows("SELECT status, COUNT(*) FROM orders WHERE mode=? GROUP BY status", (k,)))
+            print(f"                  Orders: {', '.join(f'{c} {w}' for w, c in sorted(did.items()))}")
+            whole = [d for d in appdata.hours({k: [json.loads(b) | dict(day=d) for d, b in s.rows("SELECT day, body FROM marks WHERE mode=?", (k,))]})[k] if d["real"] and d["pts"][-1]["end"]]
+            if whole:
+                d = whole[-1]
+                print(f"                  Hourly graph on {d['day']}{', a rough day' if d['rough'] else ''}: its last point was ${abs(d['pts'][-1]['v'] - d['real'][0]):,.2f} away from the official value, and ${abs(d['pts'][-1]['b'] - d['real'][1]):,.2f} for the fund")
         for h, half in acc["halves"].items():
             if half["brake"].get("out"):
                 print(f"  BRAKE           {h} is in the fund." + (f" carbon resume {h} takes the brake off" if h != "analysts" else ""))
