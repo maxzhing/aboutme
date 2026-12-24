@@ -132,15 +132,16 @@ def clean(days, names, P, moves):
         x = np.cumprod(1 + r)
         C[g, j] = x / x[-1] * c[g[-1], j]
         keep.append(j)
-    twice = one_company(C[:, keep])
-    keep = [j for i, j in enumerate(keep) if not twice[i]]
-    out = dict(days=days, names=np.array([names[j] for j in keep]), c=C[:, keep].astype("f4"), dv=np.where(np.isfinite(C[:, keep]), usd[:, keep], 0).astype("f4"))
+    C = C[:, keep]
+    twice = one_company(C)
+    C, keep = C[:, ~twice], [j for j, x in zip(keep, twice) if not x]
+    out = dict(days=days, names=np.array([names[j] for j in keep]), c=C.astype("f4"), dv=np.where(np.isfinite(C), usd[:, keep], 0).astype("f4"))
     for f in ("open", "high", "low"):
         with np.errstate(all="ignore"):
             x = P[f][:, keep] / c[:, keep]
         x[~(np.abs(x - 1) < JUMP)] = 1
-        out[f[0]] = (x * C[:, keep]).astype("f4")
-    print(f"  {len(keep):,} stocks were on the list at some point. Left out: {bad} for bad prices, {sum(twice)} that were in the file twice", flush=True)
+        out[f[0]] = (x * C).astype("f4")
+    print(f"  {len(keep):,} stocks were on the list at some point. Left out: {bad} for bad prices, {twice.sum()} that were in the file twice", flush=True)
     return out
 
 

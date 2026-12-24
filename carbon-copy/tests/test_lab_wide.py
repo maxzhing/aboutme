@@ -60,6 +60,11 @@ def test_a_company_with_two_tickers_counts_once():
     c[700:, 0] = np.nan
     c[:400, 3] = c[:400, 2]                                         # a spin-off: the same past, then its own life
     c[:, 4] = 10 * np.cumprod(1 + (c[:, 2] / np.r_[c[:1, 2], c[:-1, 2]] - 1) + rng.normal(0, .001, T))      # another share class
+    P = dict(open=c, high=c, low=c, close=c.copy(), volume=np.full(c.shape, 1e6))
+    moves = np.zeros(c.shape)
+    moves[1:] = np.nan_to_num(c[1:] / c[:-1] - 1)
+    out = W.clean(np.arange(T).astype(str), list("abcde"), P, moves)          # the whole cleaning step
+    assert out["names"].tolist() == ["b", "c", "d", "e"] and not np.isfinite(out["c"][:250, 2]).any() and np.isfinite(out["c"][420:, 2]).all() and (out["dv"][:250, 2] == 0).all()
     gone = W.one_company(c)
     assert gone.tolist() == [True, False, False, False, False]
     assert np.isfinite(c[:, 1]).all() and np.isfinite(c[:, 2]).all() and np.isfinite(c[:, 4]).all()
