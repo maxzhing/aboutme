@@ -75,7 +75,8 @@ def test_the_memory_survives_from_morning_to_morning(github, tmp_path, monkeypat
     s = Store()
     assert s.get("days") == list(range(1, 11)) and not ledger.verify(s) and len(ledger.files()) == 10
     assert record(github) == [f.name for f in ledger.files()]
-    assert len(list((github / "release").iterdir())) == cloud.KEEP
+    left = sorted(f.name[6:16] for f in (github / "release").iterdir())
+    assert left == ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"]
     morning(monkeypatch, tmp_path, 11, work=False)
     assert len(record(github)) == 10
 
@@ -135,6 +136,54 @@ def test_it_never_starts_over_by_accident(github, tmp_path, monkeypatch):
     monkeypatch.setenv("CARBON_RECORD_URL", str(github / "nowhere.git"))
     with pytest.raises(cloud.CloudError, match="couldn't be read"):
         cloud.start()
+
+
+def test_memories_are_kept_by_day_week_and_month():
+    from datetime import date, timedelta
+    names = []
+    for i in range(500):                                            # a save every day for 500 days
+        names = sorted(cloud.rotation([*names, f"state-{date(2026, 12, 23) + timedelta(i)}-120000.tar.gz"]))
+    days = [date.fromisoformat(n[6:16]) for n in names]
+    last = date(2026, 12, 23) + timedelta(499)
+    assert days[-7:] == [last - timedelta(i) for i in range(6, -1, -1)]                             # the newest 7
+    assert [str(d) for d in days[:-7]] == ["2027-06-30", "2027-07-31", "2027-08-31", "2027-09-30", "2027-10-31", "2027-11-30", "2027-12-31", "2028-01-31", "2028-02-29", "2028-03-31",
+                                           "2028-04-09", "2028-04-16", "2028-04-23"]                # the last one of each month and of each of the newest weeks
+
+
+def test_a_damaged_memory_is_replaced_by_the_copy_before_it(github, tmp_path, monkeypatch):
+    morning(monkeypatch, tmp_path, 1)
+    morning(monkeypatch, tmp_path, 2, work=False)                   # saved again, with the same ledger
+    newest = max((github / "release").iterdir())
+    whole = newest.read_bytes()
+    newest.write_bytes(whole[:len(whole) // 2])
+    monkeypatch.setenv("CARBON_HOME", str(tmp_path / "new"))
+    said = []
+    cloud.start(said.append)
+    assert Store().get("days") == [1] and any("2026-12-02 is damaged" in x for x in said) and any("Memory from 2026-12-01 is back" in x for x in said)
+    (github / "down").touch()                                       # but no answer from GitHub is never a reason to go back in time
+    monkeypatch.setenv("CARBON_HOME", str(tmp_path / "new2"))
+    with pytest.raises(cloud.CloudError, match="error connecting"):
+        cloud.start()
+    (github / "down").unlink()
+    for f in (github / "release").iterdir():
+        f.write_bytes(b"x")
+    with pytest.raises(cloud.CloudError, match="Every saved memory is damaged"):
+        cloud.start(lambda *a: None)
+
+
+def test_every_version_that_works_gets_its_own_copy(monkeypatch):
+    calls, said = [], []
+    monkeypatch.setenv("GITHUB_REPOSITORY", "me/home")
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    monkeypatch.setattr(cloud, "gh", lambda *a: calls.append(a) or (0, "{}", ""))
+    assert cloud.good_copy(said.append) is None and not calls
+    monkeypatch.setenv("GITHUB_SHA", "0123456789abcdef")
+    assert cloud.good_copy(said.append) == "works-version-0123456" and "backup copy" in said[-1]
+    assert calls[0][1] == "repos/me/home/git/refs" and "ref=refs/tags/works-version-0123456" in calls[0] and "sha=0123456789abcdef" in calls[0]
+    monkeypatch.setattr(cloud, "gh", lambda *a: (1, "", "gh: Reference already exists (HTTP 422)"))
+    assert cloud.good_copy(said.append) == "works-version-0123456" and len(said) == 1          # it has one already
+    monkeypatch.setattr(cloud, "gh", lambda *a: (1, "", "gh: Resource not accessible (HTTP 403)"))
+    assert cloud.good_copy(said.append) is None and "no backup copy" in said[-1]
 
 
 def test_a_failed_save_loses_only_that_day(github, tmp_path, monkeypatch):
@@ -254,3 +303,4 @@ def test_the_workflow_uses_real_commands():
     for x in re.findall(r"carbon (cloud \w+)", y) + re.search(r"options: \[(.*?)\]", y)[1].replace("midday, ", "").split(", "):
         cli.parser().parse_args(x.split())
     assert "inputs.do == 'midday') && 'day'" in y and "cancel-in-progress: false" in y and "private" in y
+    assert "steps.work.outputs.same != 'yes'" in y and "same=yes" in (config.ROOT / "engine/cli.py").read_text()          # an extra try saves nothing

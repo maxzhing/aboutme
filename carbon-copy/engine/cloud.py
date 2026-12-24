@@ -1,6 +1,7 @@
 """Lets StockPrediction live on GitHub's free computers. Each morning starts on an empty machine, so its memory is kept in the private repository:
 the database as a file on a release called "state", and every ledger file on a branch called "record", where files are only ever added."""
 import base64
+import gzip
 import json
 import os
 import shutil
@@ -9,19 +10,25 @@ import subprocess
 import tarfile
 import tempfile
 import time
-from datetime import datetime, timezone
+import zlib
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import httpx
 
 from . import config, history, ledger, model, publish, tour
 
-TAG, RECORD, KEEP = "state", "record", 7
+TAG, RECORD, WORKS = "state", "record", "works"
+KEEP = dict(newest=7, weeks=5, months=12)                            # which saved memories stay
 SKIP = ("cache", "demo", "app_check", "logs", "models/finbert", "ledger", "run.lock", "carbon.db", "carbon.db-wal", "carbon.db-shm")      # can be loaded again, or packed another way
 VERCEL = "https://api.vercel.com"
 
 
 class CloudError(RuntimeError):
+    pass
+
+
+class Damaged(CloudError):
     pass
 
 
@@ -105,14 +112,17 @@ def unpack(path):
     """Into an empty folder first, and moved only when it's whole and healthy."""
     data = config.data_dir()
     with tempfile.TemporaryDirectory(dir=config.home()) as tmp:
-        with tarfile.open(path) as z:
-            z.extractall(tmp, filter="data")
         new = Path(tmp) / "data"
-        db = sqlite3.connect(new / "carbon.db")
-        good = db.execute("PRAGMA quick_check").fetchone()[0]
-        db.close()
+        try:
+            with tarfile.open(path) as z:
+                z.extractall(tmp, filter="data")
+            db = sqlite3.connect(new / "carbon.db")
+            good = db.execute("PRAGMA quick_check").fetchone()[0]
+            db.close()
+        except (tarfile.TarError, gzip.BadGzipFile, EOFError, zlib.error, sqlite3.DatabaseError) as e:
+            good = type(e).__name__
         if good != "ok":
-            raise CloudError("The saved database is damaged")
+            raise Damaged("The saved memory is damaged")
         shutil.copytree(new, data, dirs_exist_ok=True)
 
 
@@ -125,6 +135,18 @@ def saved():
         raise CloudError(f"The saved memory couldn't be looked up: {err.splitlines()[-1] if err else 'no answer'}")
     out = json.loads(out)
     return sorted((x["name"] for x in out["assets"] if x["state"] == "uploaded" and x["name"].startswith("state-")), reverse=True)
+
+
+def rotation(names):
+    """Which saved memories stay: the newest 7, the last one of each of the newest 5 weeks, and the last one of each of the newest 12 months."""
+    names = sorted(names, reverse=True)
+    stay = set(names[:KEEP["newest"]])
+    for n, part in ((KEEP["weeks"], lambda d: d.isocalendar()[:2]), (KEEP["months"], lambda d: (d.year, d.month))):
+        last = {}
+        for x in names:
+            last.setdefault(part(date.fromisoformat(x[6:16])), x)
+        stay |= set(list(last.values())[:n])
+    return stay
 
 
 def start(say=print):
@@ -141,15 +163,22 @@ def start(say=print):
                 raise CloudError("There is a permanent record but no saved memory. Nothing was run, because starting over would break the record.")
             say("Nothing saved yet, so this is the first run. It can take a few hours.")
         else:
-            with tempfile.TemporaryDirectory() as t:
-                must("release", "download", TAG, "--repo", repo(), "--pattern", names[0], "--dir", t)
-                unpack(Path(t) / names[0])
+            for n in names:
+                with tempfile.TemporaryDirectory() as t:
+                    must("release", "download", TAG, "--repo", repo(), "--pattern", n, "--dir", t)
+                    try:
+                        unpack(Path(t) / n)
+                        break
+                    except Damaged:
+                        say(f"The memory from {n[6:16]} is damaged, so the copy before it is used.")
+            else:
+                raise CloudError("Every saved memory is damaged, so nothing was run")
             compare(kept)
             bad = ledger.verify(_store())
             if bad:
                 raise CloudError("The permanent record doesn't add up, so nothing was run: " + "; ".join(bad[:3]))
             hours()
-            say(f"Memory from {names[0][6:16]} is back, with {len(ledger.files())} ledger files.")
+            say(f"Memory from {n[6:16]} is back, with {len(ledger.files())} ledger files.")
     why = model.download(say)
     if why:
         say(f"{why}. A simple word list judges the tone today.")
@@ -198,7 +227,7 @@ def save(say=print, now=None):
             if f.stat().st_size > 1.9e9:
                 raise CloudError("The memory has grown past GitHub's limit of 2 GB for one file")
             must("release", "upload", TAG, str(f), "--repo", repo())
-            size = f.stat().st_size
+            size, mine = f.stat().st_size, f.name
         if new:
             for x in new:
                 shutil.copy(x, Path(tmp) / x.name)
@@ -208,9 +237,27 @@ def save(say=print, now=None):
                 code, text = git("push", "-q", "origin", RECORD, cwd=tmp)
             if code:
                 raise CloudError(f"The memory is saved, but the permanent record wasn't updated: {text.splitlines()[-1] if text else 'no answer'}")
-    for old in sorted(names or [], reverse=True)[KEEP - 1:]:
+    stay = rotation([*(names or []), mine])
+    for old in set(names or []) - stay:
         gh("release", "delete-asset", TAG, old, "--repo", repo(), "--yes")
-    say(f"Saved: {size / 1e6:.0f} MB, and {len(new)} new ledger file(s).")
+    say(f"Saved: {size / 1e6:.0f} MB, and {len(new)} new ledger file(s). {len(stay)} copies are kept.")
+
+
+def good_copy(say=print):
+    """A permanent copy of every version of the program whose page went online without a mistake: a tag on GitHub. They are only ever added.
+    A copy that can't be made is said out loud, but never stops the run."""
+    sha = os.environ.get("GITHUB_SHA")
+    if not sha:
+        return None
+    day = subprocess.run(["git", "log", "-1", "--format=%cs", sha], capture_output=True, text=True).stdout.strip()
+    name = f"{WORKS}-{day or 'version'}-{sha[:7]}"
+    code, _, err = gh("api", f"repos/{repo()}/git/refs", "-X", "POST", "-f", f"ref=refs/tags/{name}", "-f", f"sha={sha}")
+    if code and "already exists" not in err:
+        say(f"This version works, but no backup copy of it could be made: {err.splitlines()[-1] if err else 'no answer'}")
+        return None
+    if not code:
+        say(f"This version works, so it got its own backup copy: {name}")
+    return name
 
 
 # ---- the page ----------------------------------------------------------------------------------------------------
@@ -295,4 +342,6 @@ def page(say=print, client=None, wait=time.sleep):
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(f"The locked page is at {url}\n")
+    if look and state[best] != "shut":
+        good_copy(say)
     return url

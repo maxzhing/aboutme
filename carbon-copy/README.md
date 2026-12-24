@@ -62,6 +62,18 @@ GitHub's free computers can do the morning run, and Vercel can show the locked p
 
 The address of the page is at the bottom of each finished run. To pause, resume or take off a brake, use the same **Run workflow** button. The AI's memory is on the release called "state" and its permanent record on the branch called "record". Don't delete either one. Run it there or on your own computer, not both, or you get two different records.
 
+## Backup copies
+
+They're made by themselves, and nobody has to press anything.
+
+| What | Where | How many |
+|---|---|---|
+| The program | A tag such as `works-2026-12-24-0fd353e` for every version whose page went online without a mistake. On GitHub, open the repository, then **Tags** | All of them, forever |
+| The AI's memory | The release called "state" | The newest 7, the last one of each of the newest 5 weeks, and the last one of each of the newest 12 months |
+| Its permanent record | The branch called "record" | Every day, forever. Each file holds the fingerprint of the one before it |
+
+If the newest memory is ever damaged, the next run uses the copy before it, as long as that one still matches the permanent record. To go back to an older version of the program, tell Claude which tag.
+
 ## Prove it
 
 | Type | What it shows |

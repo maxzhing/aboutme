@@ -51,10 +51,13 @@ class Engine:
         if s.get("paused"):
             self.say("Paused. Run `carbon resume` to start again.")
             return "paused"
-        until = cal.last_unlocked(self.now)
+        until, last = cal.last_unlocked(self.now), s.get("last_day")
+        week, month = str(cal.last_saturday(self.now.date())), str(cal.last_first_saturday(self.now.date()))
+        if last == str(until) and s.get("last_week") == week and s.get("last_month") == month:
+            self.say(f"Everything up to {last} is done already, so there is nothing to load.")          # an extra try, later in the morning
+            return "done"
         self.g.prices(until)
         m = self.market(until)
-        last = s.get("last_day")
         if m is None or last is None and len(cal.range_days(m.days[-1], until)) > 4:        # the record starts on fresh prices or not at all
             why = "There are no prices for the S&P 500 fund yet" if m is None else f"The free backup's prices for the S&P 500 fund stop on {m.days[-1]}"
             why += ", so nothing can be decided. Put a free Massive key in .env."
@@ -64,7 +67,6 @@ class Engine:
             return "no_data"
         new = [str(d) for d in m.days if last is None and str(d) == str(m.days[-1]) or last is not None and str(d) > last]
         fresh = str(m.days[-1]) == str(until)
-        week, month = str(cal.last_saturday(self.now.date())), str(cal.last_first_saturday(self.now.date()))
         weekly = fresh and s.get("last_week") != week
         monthly = fresh and s.get("last_month") != month
         if not new and not weekly and not monthly:

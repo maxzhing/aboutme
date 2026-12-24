@@ -43,6 +43,26 @@ def test_running_twice_changes_nothing(cfg, home, world):
     assert dump(s, skip=()) == before and [f.read_bytes() for f in ledger.files()] == files
 
 
+def test_an_extra_try_leaves_without_loading_anything(cfg, home, world, monkeypatch, tmp_path):
+    """GitHub's own clock starts up to four tries a morning. After the first good one, the others must cost next to nothing."""
+    s = fresh(home, world)
+    m = load.market(s, cfg, world.days[-1], keep=world.syms, rows=5000)
+    a, b = demo.mornings("2026-10-08", "2026-10-09")
+    loaded = []
+
+    class Watched(demo.DemoGather):
+        def prices(self, until):
+            loaded.append(str(until))
+            return super().prices(until)
+    run = lambda now: Engine(s, cfg, now, Watched(s), say=lambda *x: None, market=m).run()
+    assert run(a) == "ok" and len(loaded) == 1
+    before = dump(s, skip=())
+    assert run(a.replace(hour=11)) == "done" and len(loaded) == 1 and dump(s, skip=()) == before
+    assert run(b) == "ok" and len(loaded) == 2                       # the next morning works as always
+    s.set("last_week", "2026-09-26")                                 # a decision that's still missing is never skipped
+    assert run(b.replace(hour=11)) != "done" and len(loaded) == 3
+
+
 def test_five_missed_days_match_five_daily_runs(cfg, home, world, monkeypatch):
     runs = demo.mornings("2026-10-06", "2026-10-24")            # ends on a Saturday with a decision
     a = fresh(home / "", world, "a.db")

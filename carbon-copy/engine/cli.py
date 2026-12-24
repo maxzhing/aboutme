@@ -71,6 +71,9 @@ def cmd_run(a):
             print(e)
             schedule.notify("StockPrediction stopped itself", "Something looked too good to be true. Open the app to see why.")
             return 3
+        if state == "done" and os.environ.get("GITHUB_OUTPUT"):      # tells GitHub that the memory is the same as before
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write("same=yes\n")
         if state == "ok" and now.weekday() == 5 and history.ready():
             from . import research
             research.search(s, cfg, now, 6)                          # a few new ideas each quiet Saturday. Every try is written down
