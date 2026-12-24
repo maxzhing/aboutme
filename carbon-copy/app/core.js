@@ -70,6 +70,7 @@ function Desk(D, saved, clock) {
     return h;
   }
   const inUse = m => Object.values(holdings(m)).reduce((x, p) => x + p.cost, 0);
+  const room = m => Math.max(0, S.budget - inUse(other(m)));             /* my money for this account: what isn't in the other one */
 
   /* ---- rounds ---- */
   const round = () => S.rounds.find(r => !r.closed) || null;
@@ -122,7 +123,7 @@ function Desk(D, saved, clock) {
     }
     const m = S.mode;
     if (!m || stale() || D.status.state === "alarm") return out;
-    const base = Math.max(0, S.budget - inUse(other(m)));
+    const base = room(m);
     let left = Math.max(0, free0 + freed), buys = [];
     const h = holdings(m);
     if (m === "long" || (r && !winding(r))) {
@@ -229,6 +230,6 @@ function Desk(D, saved, clock) {
   }
   function offsetEast(t) { const e = new Date(t.toLocaleString("en-US", {timeZone: "America/New_York"})), u = new Date(t.toLocaleString("en-US", {timeZone: "UTC"})); return (u - e) / 60000; }
 
-  return {D, S, eastern, open, next, past, age, stale, close, last, lastDay, holdings, inUse, round, roundEnd, winding, current, startRound, openTickets, pastTickets, mark, undo, myLine, roundResult, setBudget, deadline, mode, other};
+  return {D, S, eastern, open, next, past, age, stale, close, last, lastDay, holdings, inUse, room, round, roundEnd, winding, current, startRound, openTickets, pastTickets, mark, undo, myLine, roundResult, setBudget, deadline, mode, other};
 }
 if (typeof module !== "undefined") module.exports = {Desk, usd, pct, signed, plus, months, weekday, nice};

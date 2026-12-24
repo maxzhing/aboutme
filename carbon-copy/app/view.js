@@ -49,13 +49,116 @@ function App(D, storeKey, clock, online, fresh) {
   const before = id => { const e = document.querySelector(`[data-stack="${CSS.escape(id)}"]`); if (e) ui.was = {id, h: e.offsetHeight}; };
   const hasData = () => D.modes.long.opened || D.ideas || D.modes.long.tickets.length || D.modes.short.tickets.length;
   function frame(body, full) {
-    const two = full && ui.tab === "tickets";
+    const two = full && ui.tab === "tickets", first = hasData() && (two || !S().mode);
     return `${D.demo ? `<p class="demo" role="note">Demo. Everything here is made up.</p>` : ""}
 <header class="top wrap"><div class="bar"><span class="mark">${MARK}StockPrediction</span>
 ${full ? `<nav class="tabs" aria-label="Screens">${TABS.map(([k, n, p]) => `<button data-go="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${icon(p)}${n}</button>`).join("")}</nav>
-<button class="icon" data-go="settings" aria-label="Settings" ${ui.tab === "settings" ? 'aria-current="page"' : ""}>${icon(`<path d="M3 7h18M3 17h18"/><path d="M14 3.5h3.5v7H14zM6.5 13.5H10v7H6.5z" fill="currentColor"/>`)}</button>` : ""}</div>
-${full ? `<div class="pads" role="group" aria-label="Which AI account to show">${["short", "long"].map(k => `<button class="pad" data-mode="${k}" aria-pressed="${S().mode === k}"><b>${NAME[k]}</b><span>${k === "short" ? "5 stocks, for months" : "More stocks, for years"}</span></button>`).join("")}</div>` : ""}</header>
+<button class="icon" data-go="settings" aria-label="Settings" ${ui.tab === "settings" ? 'aria-current="page"' : ""}>${icon(`<path d="M3 7h18M3 17h18"/><path d="M14 3.5h3.5v7H14zM6.5 13.5H10v7H6.5z" fill="currentColor"/>`)}</button>` : ""}</div></header>
+${first ? `<div class="wrap">${part(plain, "The part in plain words")}</div>` : ""}${full ? `<div class="wrap"><div class="pads" role="group" aria-label="Which AI account to show">${["short", "long"].map(k => `<button class="pad" data-mode="${k}" aria-pressed="${S().mode === k}"><b>${NAME[k]}</b><span>${k === "short" ? "5 stocks, for months" : "More stocks, for years"}</span></button>`).join("")}</div></div>` : ""}
 <main class="wrap ${two ? "two" : ""}" id="main">${full ? `<div>${part(notices, "The messages")}${body}</div>${two ? `<aside class="side" aria-label="Scoreboard">${part(() => boardBody(true), "The scoreboard")}</aside>` : ""}` : body}</main><div class="vh" role="status" aria-live="polite" id="say">${esc(ui.say)}</div>`;
+  }
+
+  /* ---- in plain words: what to buy, when, and what became of the money. For both accounts, above the choice between them ---- */
+  const KINDS = ["short", "long"], and = x => x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} and ${x[x.length - 1]}`;
+  const FEW = {2: "half", 3: "a third", 4: "a quarter", 5: "a fifth", 10: "a tenth", 20: "a twentieth"};
+  const onDay = d => { const n = desk.eastern().day; return d === n ? "today" : d === plus(n, 1) ? `tomorrow, ${WEEK[weekday(d)]}` : `on ${WEEK[weekday(d)]}, ${nice(d, d.slice(0, 4) !== n.slice(0, 4))}`; };
+  /* lists are made on Saturday mornings: short term's on the first one of a month, long term's every week */
+  function nextList(k) {
+    const today = desk.eastern().day, is = d => weekday(d) === 6 && (k === "long" || +d.slice(8, 10) <= 7), done = D.decided[k === "short" ? "month" : "week"];
+    let d = today;
+    while (!is(d)) d = plus(d, -1);
+    const late = !(done >= d) && d < today;
+    if (done >= d) do d = plus(d, 1); while (!is(d));
+    return {day: d, late, buy: desk.next(d)};
+  }
+  /* every stock it owns this minute: the money it put in and what that made since. While the market is open the newest visit knows best */
+  const live = k => { const x = D.today?.modes[k]?.stocks || []; return x.length && x.every(h => !h.held || h.put != null) ? x.filter(h => h.held) : null; };
+  const pricesOf = k => { const now = live(k), d = now ? D.today.day : D.status.data_day; return `${WEEK[weekday(d)]}, ${nice(d)}, ${now && !D.today.closed ? `${oclock(D.today.at)} in New York` : "when the market closed"}`; };
+  function owns(k) {
+    const by = new Map();
+    for (const h of live(k) || D.modes[k].holdings) { const x = by.get(h.sym) || {sym: h.sym, name: h.name, put: 0, made: 0}; x.put += h.put; x.made += h.made; by.set(h.sym, x); }
+    return [...by.values()].sort((a, b) => b.made / b.put - a.made / a.put);
+  }
+  /* the value of both accounts since they began, in dollars: every official close, and the looks at the market in between on the newest days. x counts trading days */
+  function journey() {
+    const base = D.limits.start, lines = {}, days = [...new Set(KINDS.flatMap(k => [...D.modes[k].days_line, ...D.hours[k].map(h => h.day)]))].sort(), at = new Map(days.map((d, i) => [d, i]));
+    for (const k of KINDS) {
+      const m = D.modes[k], real = new Map(m.days_line.map((d, i) => [d, i])), looks = new Map(D.hours[k].map(h => [h.day, h])), mine = days.filter(d => real.has(d) || looks.has(d)), end = m.days_line.length - 1, pts = [];
+      if (mine.length) pts.push({x: at.get(mine[0]), v: base, f: base, name: `${nice(mine[0])}, the start`});
+      for (const d of mine) {
+        const i = real.get(d), h = looks.get(d), q = at.get(d);
+        if (h && (i == null || !h.rough && days.length - q <= 10)) for (const p of h.pts) if (!p.end || i == null) pts.push({x: q + p.m / h.length, v: p.v, f: p.b, name: `${nice(d)}, ${p.end ? "the close" : oclock(p.at)}`, day: d, end: p.end});
+        if (i != null) pts.push({x: q + 1, v: i === end ? m.value : base * m.ai[i] / 100, f: i === end ? m.bench : base * m.fund[i] / 100, name: `${nice(d)}, the close`, day: d, end: true});
+      }
+      lines[k] = pts;
+    }
+    return {days, lines, fund: lines.long.length && lines.long[0].x <= (lines.short[0]?.x ?? 1e9) ? "long" : "short"};
+  }
+  function todo(k) {
+    const m = D.modes[k], b = desk.room(k), whole = Math.abs(b - S().budget) < .005, off = desk.stale() || D.status.state === "alarm", next = nextList(k), own = owns(k), wait = m.list?.wait;
+    const open = off ? [] : m.tickets.filter(t => !desk.past(t.fill)), fill = open.map(t => t.fill).sort()[0], due = open.filter(t => t.fill === fill), buys = due.filter(t => t.side === "buy"), sells = due.filter(t => t.side === "sell");
+    const part = t => { const n = Math.round(1 / t.w); return Math.abs(1 / t.w - n) < .02 && FEW[n] || pct(t.w); }, same = buys.length > 1 && new Set(buys.map(part)).size === 1;
+    const line = (t, right, small) => `<li><button class="idea" data-stock="${esc(t.sym)}"><span><b>${esc(t.sym)}</b> ${esc(t.name)}</span><span class="num"><b>${right}</b></span><span class="small quiet">${small}</span></button></li>`;
+    const mark = t => ({copied: "You bought it. ", skipped: "You skipped it. "}[S().marks[t.id]?.status] || ""), did = t => t.ai?.at && t.ai.price ? ` The AI paid ${usd(t.ai.price)}.` : t.ai?.status === "above the skip price" ? " It was too expensive for the AI." : "";
+    const shut = fill && D.half.includes(fill) ? "1 PM" : "4 PM", some = n => n === 1 ? "this stock" : `these ${n} stocks`;
+    const say = off ? `<p class="do">Don't buy anything right now</p><p>${D.status.state === "alarm" ? "The AI stopped itself, because something looked wrong." : "The prices on this page are too old."} This changes by itself once it works again.</p>`
+      : buys.length ? `<p class="do">Buy ${some(buys.length)} ${onDay(fill)}</p><p>Any time from 9:30 AM to ${shut} in New York. Put ${same ? `${part(buys[0])} of your money in each` : "this much in each"}. ${whole ? `The dollars are for your ${usd(b, b % 1 ? 2 : 0)}.` : `The dollars are for the ${usd(b)} of your money that isn't in ${NAME[desk.other(k)].toLowerCase()}.`}</p>
+<ul class="lines">${buys.map(t => line(t, usd(t.w * b), `${mark(t)}${same ? "" : `${cap(part(t))} of your money. `}${t.skip ? `Don't pay more than ${usd(t.skip)} a share.` : ""}${did(t)}`)).join("")}</ul>`
+      : `<p class="do">Buy nothing ${sells.length ? "new" : "right now"}</p>`;
+    const sell = sells.length ? `<p class="do two">Sell ${some(sells.length)} ${onDay(fill)}, if you own ${sells.length === 1 ? "it" : "them"}</p><ul class="lines">${sells.map(t => line(t, t.part >= .9995 ? "All of it" : `${pct(t.part)} of it`, mark(t) + esc(t.why[0] || "") + ".")).join("")}</ul>` : "";
+    const later = next.late ? "Its new list is late. Look again tomorrow morning." : `<b>${buys.length || sells.length ? "After that, the" : "The"} next list comes ${onDay(next.day)}</b>${next.day === desk.eastern().day ? ", by 8 AM in New York" : ""}. What's on it, you buy ${onDay(next.buy)}.`;
+    const has = wait && !own.length ? "The S&amp;P 500 fund is lower than two years ago. After a fall like that its rule has lost badly, so its money waits in the fund." : !own.length ? m.opened ? "It owns no stocks now. Its money is in the S&amp;P 500 fund." : "" : own.length > 6 ? `It owns ${own.length} stocks now.` : `It owns ${and(own.map(x => esc(x.sym)))} now.`;
+    const start = k === "short" && !off && !wait && !buys.length && !desk.round() && desk.current().length;
+    return `<section class="way"><h3>${NAME[k]}</h3><p class="small quiet">${k === "short" ? "5 stocks, a new list once a month" : "Up to 18 stocks, a new list every Saturday"}</p>${say}${sell}<p>${later}</p>${has ? `<p>${has}</p>` : ""}
+${start ? `<div class="row"><button class="btn" data-act="begin">Start now with ${start === 1 ? "that one" : `those ${start}`}</button><span class="small quiet">If you don't want to wait.</span></div>` : ""}
+${own.length ? `<details><summary>What each stock made or lost</summary><table><thead><tr><th scope="col">Stock</th><th scope="col">It put in</th><th scope="col">It made</th></tr></thead><tbody>${own.map(x => `<tr><th scope="row"><b>${esc(x.sym)}</b> <span class="quiet small">${esc(x.name)}</span></th><td>${usd(x.put, 0)}</td><td><b class="${tone(x.made)}">${cents(x.made)}</b><small>${signed(x.made / x.put)}</small></td></tr>`).join("")}</tbody></table><p class="small quiet">Prices from ${pricesOf(k)}.</p></details>` : ""}</section>`;
+  }
+  function plain() {
+    const j = journey(), on = KINDS.filter(k => j.lines[k].length > 1), base = D.limits.start, money = usd(base, 0);
+    const head = `<h2>In plain words</h2><div class="ways">${KINDS.map(k => part(() => todo(k), NAME[k])).join("")}</div>`;
+    const foot = `<p class="small quiet">The AI plays with practice money, and this isn't financial advice. Nobody can promise a profit. Only use money that you can afford to lose.</p>`;
+    if (!on.length) return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p>Each version starts with ${money} of practice money. The graph starts with the first buys.</p>${foot}</section>`;
+    const now = Object.fromEntries(on.map(k => [k, z(j.lines[k])])), fund = now[j.fund], n = j.days.length, newest = on.map(k => now[k]).sort((a, c) => c.x - a.x)[0];
+    const total = (name, c, v) => `<div><dt>${KEY(c)}${name}</dt><dd class="${tone(Math.round((v - base) * 100))}">${cents(v - base)}<small>Total return ${signed(v / base - 1)}</small><small>${money} is now ${usd(v)}</small></dd></div>`;
+    const race = k => { const g = now[k].v - now[k].f; return Math.abs(g) < .5 ? `${NAME[k]} is level with the S&amp;P 500 fund` : `${NAME[k]} is <b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b> the S&amp;P 500 fund`; };
+    const fell = k => drop(j.lines[k].map(p => p.v)), own = Object.fromEntries(on.map(k => [k, owns(k)])), won = k => j.lines[k].filter((p, i, a) => p.end && a[i + 1]?.day !== p.day).reduce((x, p) => x + (p.v > p.f), 0);
+    const row = (name, f) => `<tr><th scope="row">${name}</th>${on.map(k => `<td>${f(k)}</td>`).join("")}</tr>`, stock = x => x ? `${esc(x.sym)} ${dir(x.made / x.put)}` : "None";
+    return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p class="small quiet">Each version started with ${money} of practice money on ${nice(j.days[0], 1)}. These numbers are from ${WEEK[weekday(newest.day)]}, ${nice(newest.day)}, ${newest.end ? "when the market closed" : `${newest.name.split(", ")[1]} in New York`}.</p>
+<dl class="totals">${on.map(k => total(NAME[k], k === "long" ? "ai" : "alt", now[k].v)).join("")}${total("The same money in the S&amp;P 500 fund", "fund", fund.f)}</dl><div class="chart" data-chart="whole"></div>
+<p>${on.map(race).join(". ")}.${n < 252 ? ` It has run for ${plural(n, "day")}, and one day can turn that around. Less than a year is mostly luck.` : ""}</p>
+<details><summary>More numbers</summary><table><thead><tr><th scope="col"><span class="vh">What</span></th>${on.map(k => `<th scope="col">${NAME[k]}</th>`).join("")}</tr></thead><tbody>${row("Money at the start", () => money)}${row("Money now", k => usd(now[k].v))}${row("Total return", k => dir(now[k].v / base - 1, 2))}${row("The S&amp;P 500 fund's total return", k => dir(now[k].f / base - 1, 2))}
+${row("Biggest fall on the way", k => fell(k) < .00005 ? "None" : fell(k) < .0005 ? "Under 0.1%" : `−${pct(fell(k), 1)}`)}${row("Days that ended ahead of the fund", k => `${won(k)} of ${new Set(j.lines[k].filter(p => p.end).map(p => p.day)).size}`)}${row("Stocks it owns", k => own[k].length)}${row("Best one so far", k => stock(own[k][0]))}${row("Worst one so far", k => stock(own[k].length > 1 ? z(own[k]) : null))}</tbody></table></details>${foot}</section>`;
+  }
+  /* the whole way from the first dollar on. The left and right arrow keys read it point by point */
+  function wholeLine(el) {
+    const {days, lines, fund} = journey(), on = KINDS.filter(k => lines[k].length > 1);
+    if (!on.length) return;
+    const base = D.limits.start, set = [...on.map(k => ({name: NAME[k].split(" ")[0], c: k === "long" ? "ai" : "alt", pts: lines[k].map(p => ({...p, y: p.v}))})), {name: "S&P 500", c: "fund", pts: lines[fund].map(p => ({...p, y: p.f}))}];
+    const every = set.flatMap(s => s.pts.map(p => p.y)), from = Math.min(...set.map(s => s.pts[0].x)), to = Math.max(...set.map(s => z(s.pts).x)), W = Math.max(260, el.clientWidth), H = W < 500 ? 250 : 320, R = 74, L = 62, T = 14, B = 30;
+    const wide = Math.max(...every, base) - Math.min(...every, base), step = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].find(s => wide / s <= 4) || 250000;
+    let lo = Math.floor(Math.min(...every, base) / step) * step, hi = Math.ceil(Math.max(...every, base) / step) * step;
+    if (hi === lo) hi += step;
+    const x = v => L + (v - from) / (to - from) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B), path = p => p.map((q, i) => `${i ? "L" : "M"}${x(q.x).toFixed(1)} ${y(q.y).toFixed(1)}`).join("");
+    let grid = "", seen = -99, month = "";
+    for (let v = lo; v <= hi + 1e-9; v += step) grid += `<line class="major" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"${v === base ? ' style="stroke:var(--quiet)"' : ""}/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">$${v.toLocaleString("en-US")}</text>`;
+    days.forEach((d, i) => { const X = x(i), m = d.slice(0, 7), mark = days.length <= 12 || m !== month && month; month = m; if (!mark || i < from) return;
+      grid += `<line class="minor" x1="${X}" x2="${X}" y1="${T}" y2="${H - B}"/>`; if (X - seen > 58 && X < W - R - 30) { grid += `<text x="${X}" y="${H - 9}">${days.length <= 12 ? nice(d) : MONTHS[+m.slice(5) - 1] + (m.endsWith("-01") ? " " + m.slice(0, 4) : "")}</text>`; seen = X; } });
+    const ends = set.map(s => ({t: s.name, v: z(s.pts).y, y: y(z(s.pts).y)})).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 17);
+    const over = z(ends).y - (H - B); if (over > 0) ends.forEach((e, i) => e.y = Math.min(e.y, H - B - 17 * (ends.length - 1 - i)));
+    el.innerHTML = `<p class="read quiet" aria-live="off"></p><svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="The practice money from ${nice(days[from], 1)} on, in dollars. ${ends.map(e => `${esc(e.t)} ${usd(e.v)}`).join(", ")}. The left and right arrow keys read one point at a time.">${grid}
+<defs><clipPath id="sofar2"><rect x="0" y="0" width="${W - R + 6}" height="${H}"/></clipPath></defs><g clip-path="url(#sofar2)">${[...set].reverse().map(s => `${s.c === "fund" ? "" : `<path class="halo" d="${path(s.pts)}"/>`}<path class="ln ${s.c}" d="${path(s.pts)}"/>`).join("")}</g>${set.filter(s => s.c !== "fund").map(s => `<circle class="nib ${s.c}" r="5" cx="${x(z(s.pts).x)}" cy="${y(z(s.pts).y)}"/>`).join("")}${ends.map(e => `<text class="end" x="${W - R + 9}" y="${e.y + 5}">${esc(e.t)}</text>`).join("")}<g class="cross" hidden><line y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1"/></g></svg>`;
+    if (/\bgo\b/.test(app.className)) move(el.querySelector("#sofar2 rect"), [{transform: `translateX(${L - W + R - 6}px)`}, {transform: "none"}], {duration: 1300, delay: 160, easing: "cubic-bezier(.35,.1,.3,1)", fill: "backwards"});
+    const svg = el.querySelector("svg"), read = el.querySelector(".read"), cross = el.querySelector(".cross"), stops = [...new Set(set.flatMap(s => s.pts.map(p => p.x)))].sort((a, b) => a - b), n = stops.length, by = (s, q) => { let r = null; for (const p of s.pts) if (p.x <= q + 1e-9) r = p; return r; };
+    let i = n - 1;
+    const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); const got = set.map(s => [s, by(s, stops[i])]).filter(g => g[1]), when = got.map(g => g[1]).sort((a, b) => b.x - a.x)[0];
+      read.innerHTML = on ? `<span>${when.name}</span>${got.map(([s, p]) => `<span>${esc(s.name)} <b style="color:var(--text)">${usd(p.y)}</b></span>`).join("")}` : `<span>Slide along the graph to read any moment.</span>`;
+      cross.toggleAttribute("hidden", !on); cross.firstChild.setAttribute("x1", x(stops[i])); cross.firstChild.setAttribute("x2", x(stops[i])); };
+    show(n - 1, false);
+    svg.addEventListener("pointermove", e => { const q = svg.getBoundingClientRect(), at = (e.clientX - q.left) * W / q.width; show(stops.reduce((a, p, k) => Math.abs(x(p) - at) < Math.abs(x(stops[a]) - at) ? k : a, 0)); });
+    svg.addEventListener("pointerleave", () => show(n - 1, false));
+    svg.addEventListener("keydown", e => { const go = {ArrowLeft: -1, ArrowRight: 1, PageUp: -21, PageDown: 21}[e.key]; if (go) { e.preventDefault(); show(i + go); read.setAttribute("aria-live", "polite"); } });
+    svg.addEventListener("blur", () => show(n - 1, false));
   }
 
   /* ---- messages that can sit on top of any screen ---- */
@@ -171,7 +274,7 @@ ${old.length ? `<section><h2>Past tickets</h2>${old.some(x => x.status === "none
     if (!r) {
       const now = desk.current();
       if (D.modes.short.list?.wait) return `<section class="panel"><h2>Short term is waiting</h2><p>The S&amp;P 500 fund is lower than it was 24 months ago. After a fall like that, riding winners has lost badly, so the AI's money waits in the fund. You can start a round when it holds stocks again.</p></section>`;
-      return `<section class="panel"><h2>Start a round</h2><p>You get buy tickets for the AI's ${now.length} current stocks${now.length ? `: ${now.map(x => esc(x.sym)).join(", ")}` : ""}. When the round ends, you get tickets to sell them.</p>
+      return `<section class="panel" id="round"><h2>Start a round</h2><p>You get buy tickets for the AI's ${now.length} current stocks${now.length ? `: ${now.map(x => esc(x.sym)).join(", ")}` : ""}. When the round ends, you get tickets to sell them.</p>
 <p style="margin-top:12px;font-weight:600">How long?</p><div class="row" style="margin-top:8px">${D.limits.rounds.map(n => `<button class="btn" data-round="${n}">${plural(n, "month")}</button>`).join("")}<button class="btn" data-round="0">No end date</button></div>
 <details><summary>See the odds first</summary>${times()}${odds("short")}${oddsNote}</details></section>`;
     }
@@ -395,7 +498,12 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
   }
 
   /* ---- line chart ---- */
-  function charts() { document.querySelectorAll("[data-chart]").forEach(el => { if (el.dataset.chart === "hours") return hourLine(el); const b = boardData(); if (b.days.length) lines(el, b); }); }
+  function charts() {
+    document.querySelectorAll("[data-chart]").forEach(el => {
+      try { if (el.dataset.chart === "hours") return hourLine(el); if (el.dataset.chart === "whole") return wholeLine(el); const b = boardData(); if (b.days.length) lines(el, b); }
+      catch (e) { el.innerHTML = broke("This graph", e); }
+    });
+  }
   /* the hourly graph. One day in dollars since the close before it, or every hour since the start. A triangle marks a sale or a buy */
   function hourLine(el) {
     const {h, d} = hourDay(), all = ui.hour.all && h.length > 1, days = all ? h : [d], base = D.limits.start, z0 = days[0].pts[0], pts = [{x: 0, a: all ? z0.v - z0.c - base : 0, f: all ? z0.b - z0.f - base : 0, did: []}], starts = [];
@@ -499,6 +607,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     if (a === "more") { ui.more += 24; draw(); }
     if (a === "close") popup(false);
     if (a === "reload") location.reload();
+    if (a === "begin") { setMode("short"); change("#round .btn"); document.getElementById("round")?.scrollIntoView({block: "center", behavior: still.matches ? "auto" : "smooth"}); }
     if (a === "stopround") { desk.round().stopped = true; change("h1"); }
     if (a === "closeround") { const r = desk.round(); r.closed = desk.eastern().day; r.result = desk.roundResult(r); change("h1"); }
     if (a === "forget") forget().then(() => location.reload());

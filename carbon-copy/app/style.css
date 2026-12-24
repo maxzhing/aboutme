@@ -3,11 +3,11 @@
 /* The desk is green linoleum. Everything on it is a piece of paper. In the dark, the big sheets are carbon paper and the tickets stay paper.
    White, yellow and pink mean the AI's trade, copied and skipped. Nothing else may use yellow or pink. */
 :root{--desk:#3B5C50;--deskline:#5F7F72;--dtext:#F6F8F4;--dquiet:#D3E0D7;--sheet:#FBFCFA;--white:#FBFCFA;--yellow:#FBEA8C;--pink:#F6D3DA;--ink:#27306B;--text:#27306B;--quiet:#4C5780;--pquiet:#4C5780;
---up:#12694A;--down:#A32A24;--pup:#12694A;--pdown:#A32A24;--mine:#7A5C00;--line:#C3C9DA;--fine:#E4E8F0;--rule:rgba(39,48,107,.34);--shade:rgba(12,24,20,.34);color-scheme:light}
+--up:#12694A;--down:#A32A24;--pup:#12694A;--pdown:#A32A24;--mine:#7A5C00;--alt:#2A78D6;--line:#C3C9DA;--fine:#E4E8F0;--rule:rgba(39,48,107,.34);--shade:rgba(12,24,20,.34);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--desk:#16231E;--deskline:#3A5248;--dtext:#EDF2EE;--dquiet:#AFC2B7;--sheet:#1F2547;--white:#DDE2EE;--yellow:#E8D675;--pink:#DDB7C0;--text:#E6EAF6;--quiet:#A9B3D6;--pquiet:#414B73;
---up:#6FD3AC;--down:#FF9C93;--pup:#0F5A3F;--pdown:#8E211C;--mine:#E8D675;--line:#3F4982;--fine:#2A3160;--shade:rgba(0,0,0,.5);color-scheme:dark}}
+--up:#6FD3AC;--down:#FF9C93;--pup:#0F5A3F;--pdown:#8E211C;--mine:#E8D675;--alt:#3D86EE;--line:#3F4982;--fine:#2A3160;--shade:rgba(0,0,0,.5);color-scheme:dark}}
 :root[data-theme=dark]{--desk:#16231E;--deskline:#3A5248;--dtext:#EDF2EE;--dquiet:#AFC2B7;--sheet:#1F2547;--white:#DDE2EE;--yellow:#E8D675;--pink:#DDB7C0;--text:#E6EAF6;--quiet:#A9B3D6;--pquiet:#414B73;
---up:#6FD3AC;--down:#FF9C93;--pup:#0F5A3F;--pdown:#8E211C;--mine:#E8D675;--line:#3F4982;--fine:#2A3160;--shade:rgba(0,0,0,.5);color-scheme:dark}
+--up:#6FD3AC;--down:#FF9C93;--pup:#0F5A3F;--pdown:#8E211C;--mine:#E8D675;--alt:#3D86EE;--line:#3F4982;--fine:#2A3160;--shade:rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;background:var(--desk);overflow-x:hidden}
 body{margin:0;background:var(--desk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .55' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
@@ -57,6 +57,20 @@ main.wrap{padding-top:20px;padding-bottom:32px}
 .ondesk{max-width:68ch;margin-bottom:16px}
 section{margin-bottom:26px}
 section>h2{margin-bottom:8px}
+
+/* the sheet on top, in plain words. It's clipped to the desk */
+.first{margin-top:26px;margin-bottom:26px;padding-top:30px}
+.first::before{content:"";position:absolute;left:50%;top:-13px;width:116px;height:30px;margin-left:-58px;background:var(--ink);box-shadow:0 3px 0 -1px var(--line),0 6px 8px -4px var(--shade)}
+.first::after{content:"";position:absolute;left:50%;top:-20px;width:44px;height:14px;margin-left:-22px;border:4px solid var(--ink);border-bottom:0}
+.first>h2{font-size:38px;line-height:1;font-weight:800;font-stretch:70%}
+.first h3.how{font-size:27px;line-height:1.05;font-weight:800;font-stretch:72%;border-top:1.5px solid var(--text);padding-top:16px;margin-top:20px}
+.way{margin:16px 0 0;padding-top:12px;border-top:1.5px solid var(--text)}.way h3{font-size:19px;font-stretch:80%}
+.way>p+p,.way .row{margin-top:8px}.way .do{font-size:30px;line-height:1.05;font-weight:850;font-stretch:68%;margin-top:8px}.way .do.two{font-size:23px;margin-top:16px}
+.way .idea .num{align-self:center}.way .idea .num b{font-stretch:92%}.way .lines{margin-top:6px}
+.first td{white-space:nowrap}.first td small{display:block;font-size:13px;color:var(--quiet)}.first tbody th{font-weight:400}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 22px;margin:12px 0 2px}
+.totals dt{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.3;color:var(--quiet)}.totals dt svg{flex:none}
+.totals dd{font-weight:800;font-stretch:66%;font-size:38px;line-height:1.05;margin-top:3px;white-space:nowrap}.totals small{display:block;white-space:normal;font-size:14px;font-weight:400;font-stretch:90%;line-height:1.4;color:var(--quiet)}
 
 /* paper */
 .panel{position:relative;background:var(--sheet);color:var(--text);padding:18px;box-shadow:0 1px 0 var(--line),0 14px 16px -14px var(--shade)}
@@ -177,7 +191,7 @@ details[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
 .read{min-height:24px;font-size:14px;display:flex;flex-wrap:wrap;gap:0 14px;padding:0 18px}
 .ln{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .ln.rough{stroke-dasharray:1 5}
-.ai{stroke:var(--text)}.fund{stroke:var(--quiet);stroke-dasharray:7 6}.me{stroke:var(--mine);stroke-width:2.8;stroke-dasharray:.1 5}
+.ai{stroke:var(--text)}.alt{stroke:var(--alt)}.nib.alt{fill:var(--alt)}.nib.ai,.nib.alt{stroke:var(--sheet)}.fund{stroke:var(--quiet);stroke-dasharray:7 6}.me{stroke:var(--mine);stroke-width:2.8;stroke-dasharray:.1 5}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:16px}
 .facts dt{font-size:14px;color:var(--quiet);line-height:1.3}
 .facts dd{font-size:30px;font-weight:800;font-stretch:72%;line-height:1.1}
@@ -243,9 +257,9 @@ dialog.flat{display:block;position:fixed;left:0;right:0;bottom:0;margin:0 auto;z
 .half{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .half .track{grid-column:1/-1;height:10px}
 
-@media (max-width:719px){.cards .panel{padding:13px 12px}dialog{margin-bottom:0;max-height:86vh;max-height:92dvh}}
+@media (max-width:719px){.first{padding-top:34px}.totals{grid-template-columns:1fr;gap:0;border-bottom:1px solid var(--line)}.totals>div{display:grid;grid-template-columns:1fr auto;gap:0 14px;align-items:start;border-top:1px solid var(--line);padding:11px 0 10px}.totals dt{align-items:flex-start;padding-top:9px}.totals dt svg{margin-top:5px}.totals dd{text-align:right;margin-top:0;font-size:36px}.cards .panel{padding:13px 12px}dialog{margin-bottom:0;max-height:86vh;max-height:92dvh}}
 @media (max-width:359px){nav.tabs button{font-size:12px;font-stretch:68%}}
-@media (min-width:720px){.cards{gap:18px}.wrap{padding:0 28px}h1{font-size:46px}}
+@media (min-width:720px){.ways{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.first{padding:34px 28px 22px}.cards{gap:18px}.wrap{padding:0 28px}h1{font-size:46px}}
 @media (min-width:1000px){
 body{padding-bottom:24px}
 .pads{max-width:600px}

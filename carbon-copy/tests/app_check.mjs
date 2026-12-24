@@ -109,11 +109,13 @@ const noon = (opened, big) => D => {
     return [k, [...days, {day, length: 390, rough: false, real: null, pts: [point(day, 16, -8.12, 6.4, v, b), point(day, 76, -31.07, 22.35, v, b, did), point(day, 136, -55.51, 41.02, v, b, [{...deal(h[8], "sell", day + "T11:46", 2), why: "emergency"}], 1), point(day, 196, -42.4, 61.2, v, b)]}]];
   }));
   D.today = {day, at: day + "T12:46", closed: false, modes: Object.fromEntries(["long", "short"].map(k => [k, {value: 1, bench: 1, change: -42.4, fund: 61.2, missing: [h[3].sym],
-    stocks: h.map((x, i) => ({sym: x.sym, name: x.name, usd: i === 3 ? 0 : (3 - i) * 9.4, move: i === 3 ? null : (3 - i) / 100, held: i !== 6, missing: i === 3})),
+    stocks: h.map((x, i) => ({sym: x.sym, name: x.name, usd: i === 3 ? 0 : (3 - i) * 9.4, move: i === 3 ? null : (3 - i) / 100, held: i !== 6, missing: i === 3, ...(i !== 6 && {put: 900, made: (4 - i) * 21.7})})),
     waiting: [{sym: h[9].sym, name: h[9].name, side: "buy", usd: 900, over: null, high: true, price: 41.2}, {sym: h[10].sym, name: h[10].name, side: "sell", usd: 900, over: null, high: false, price: null}]}]))};
   D.report.times = {buy: {n: 12, edge: -.0004}, sell: {n: 0, edge: null}};
   for (const t of D.modes.long.tickets) if (t.ai.status === "open") t.ai = {status: "open", price: t.ref, at: day + "T10:46"};
 };
+const idle = D => { for (const m of Object.values(D.modes)) m.tickets = m.tickets.filter(t => t.fill <= BASE.status.data_day); };
+const unfold = p => p.evaluate(() => document.querySelectorAll("#plain details").forEach(d => { d.open = true; }));
 const tap = sel => async p => { await tab("board")(p); await p.click(sel); };
 const states = {
   "choose-a-mode": [real()], "first-run": [real(first)], "first-load": [real(D => { first(D); D.loading = {done: 140, total: 500}; })],
@@ -133,6 +135,10 @@ const states = {
   "daytime-tickets": [real(noon(true)), L], "daytime-report": [real(noon(true)), L, tab("report")], "scoreboard-waiting": [real(before), L, tab("board")], "scoreboard-first-day": [real(dayOne), L, tab("board")], "ideas": [real(), L, tab("ideas")], "ideas-search": [real(), L, async p => { await tab("ideas")(p); await p.fill("#q", "zzz"); }],
   "stock": [real(), L, async p => { await tab("ideas")(p); await p.click("[data-stock]"); }], "facts": [real(), L, async p => { await p.click("[data-facts]"); }],
   "booms": [real(), L, async p => { await tab("booms")(p); await p.locator("details").first().locator("summary").click(); }],
+  "plain-open": [real(), L, unfold], "plain-nothing-to-buy": [real(idle), S, unfold], "plain-first-day": [real(D => { dayOne(D); idle(D); }), S, unfold], "plain-market-open": [real(noon(true)), S, unfold], "plain-first-looks": [real(noon(false)), null, unfold], "plain-before": [real(before), L],
+  "plain-waits-in-the-fund": [real(D => { idle(D); for (const m of Object.values(D.modes)) { m.holdings = []; m.list = {...m.list, wait: true}; } }), L], "plain-late": [real(D => { idle(D); D.decided = {week: "2026-11-28", month: "2026-11-07"}; }), L],
+  "plain-on-the-day": [real(noon(true)), L, async p => { await p.clock.setFixedTime(new Date(plus(BASE.status.data_day, 3).slice(0, 10) + "T17:46:00Z")); await p.reload(); await p.waitForSelector("body[data-ready]"); }],
+  "plain-half-in-the-other": [real(), {...S, marks: {x: {id: "x", mode: "long", sym: BASE.modes.long.holdings[0].sym, name: BASE.modes.long.holdings[0].name, side: "buy", status: "copied", at: "2026-10-01T15:00:00Z", day: "2026-10-01", decided: "2026-09-30", usd: 38.4, price: BASE.modes.long.holdings[0].last}}}],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],
   "settings": [real(), L, tab("settings")], "newer-page": [null, L], "locked": [null], "wrong-passphrase": [null, null, async p => { await p.fill("#pw", "not it"); await p.click("form .main"); await p.getByText("didn't work").waitFor(); }],
   "unlocked": [null, L, async p => { await p.fill("#pw", PHRASE); await p.click("form .main"); await p.waitForSelector("nav.tabs"); }],
@@ -224,6 +230,20 @@ const acts = {
     await p.click("[data-skip]"); await p.evaluate(() => document.getAnimations().forEach(a => a.finish()));
     say("the paper moves, and my copy lands where I can see it", dealt > 5 && slid > 3 && copy && await at(".sheet.skip"), `${dealt} ${slid} ${copy}`);
     await c.close();
+  },
+  async "the part in plain words says the same as the numbers behind it"() {
+    const p = await open("plain", LIVE, {seed: S}), money = x => "$" + x.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const got = await p.evaluate(() => ({ways: [...document.querySelectorAll("#plain .way")].map(w => [...w.querySelectorAll("li")].map(l => l.querySelector("b").textContent + " " + l.querySelector(".num").textContent)),
+      totals: [...document.querySelectorAll("#plain .totals dd small:last-child")].map(x => x.textContent), lines: document.querySelectorAll("#plain svg .ln:not(.totals *)").length, first: document.getElementById("plain").compareDocumentPosition(document.querySelector(".pads")) & 4}));
+    const want = ["short", "long"].map(k => { const due = BASE.modes[k].tickets.filter(t => t.fill > BASE.status.data_day), of = side => due.filter(t => t.side === side);
+      return [...of("buy").map(t => `${t.sym} ${money(t.w * 100)}`), ...of("sell").map(t => `${t.sym} ${t.part >= .9995 ? "All" : Math.round(t.part * 100) + "%"} of it`)]; });
+    const sums = [BASE.modes.short.value, BASE.modes.long.value, BASE.modes.long.bench].map(v => `$20,000 is now ${money(v)}`);
+    say("the part in plain words says the same as the numbers behind it", want.flat().length > 4 && JSON.stringify(got.ways) === JSON.stringify(want) && JSON.stringify(got.totals) === JSON.stringify(sums) && got.lines === 3 && got.first === 4, JSON.stringify({got, want, sums}));
+    await p.context().close();
+    const q = await open("begin", page("begin", real(idle)), {seed: L});
+    await q.click("[data-act=begin]");
+    say("start now leads to the round", await q.locator("[data-mode=short]").getAttribute("aria-pressed") === "true" && await q.evaluate(() => !!document.activeElement.closest("#round")) && await q.locator("[data-round]").count() > 3);
+    await q.context().close();
   },
   async "it works with only a keyboard"() {
     const p = await open("keys", LIVE), where = () => p.evaluate(() => { const e = document.activeElement; return {t: e.textContent.trim(), d: {...e.dataset}, ring: getComputedStyle(e).outlineStyle !== "none" && parseFloat(getComputedStyle(e).outlineWidth) >= 2, tag: e.tagName, id: e.id}; });

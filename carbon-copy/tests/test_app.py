@@ -40,6 +40,13 @@ def test_the_online_page_is_locked_and_the_local_one_works(cfg, home):
     assert again["lock"]["iv"] != data["lock"]["iv"] and again["lock"]["salt"] == data["lock"]["salt"]
 
 
+def test_the_page_knows_which_lists_are_out(cfg, home):
+    s = Store()
+    assert appdata.build(s, cfg, NOW)["decided"] == dict(week=None, month=None)
+    s.set("last_week", "2026-12-05"), s.set("last_month", "2026-12-05")
+    assert appdata.build(s, cfg, NOW)["decided"] == dict(week="2026-12-05", month="2026-12-05")
+
+
 def test_without_a_passphrase_there_is_no_online_page(cfg, home):
     d = appdata.build(Store(), cfg, NOW)
     page.build(d, PHRASE)

@@ -3,6 +3,7 @@ import json
 import zlib
 from datetime import datetime, timedelta
 
+import numpy as np
 import pytest
 
 from engine import account, appdata, cal, daytime, demo, ledger, load, page, tour
@@ -96,9 +97,16 @@ def test_the_last_point_of_the_day_is_the_official_result_to_the_cent(cfg, home)
     w.fill(s)
     s.put("actions", [dict(sym=q, day=d, kind="dividend", value=.4, src="demo") for d in ("2026-10-07", "2026-10-14") for q in [*w.syms, "SPY"]])
     m = load.market(s, cfg, w.days[-1], keep=w.syms, rows=5000)
-    tape, sides, paid, days, walks = Tape(s), [], 0, 0, []
+    tape, sides, paid, days, walks, owned, same = Tape(s), [], 0, 0, [], {}, 0
     for morning in demo.mornings("2026-09-28", "2026-10-20"):
         Engine(s, cfg, morning, demo.DemoGather(s), say=quiet, market=m).run()
+        for k, rows in owned.items():                                    # what each stock did for it: the last look of a day against the next morning
+            real = {}
+            for h in appdata.build(s, cfg, morning)["modes"][k]["holdings"]:
+                real[h["sym"]] = np.add(real.get(h["sym"], (0, 0)), (h["put"], h["made"]))
+            assert rows.keys() == real.keys() and all(rows[q] == pytest.approx(tuple(real[q]), abs=.021) for q in rows), (morning, k)
+            same += len(rows)
+        owned = {}
         day = cal.fill_day(morning)
         if str(day) > "2026-10-19" or morning.weekday() == 5 and day.weekday() != 0:
             continue
@@ -110,6 +118,7 @@ def test_the_last_point_of_the_day_is_the_official_result_to_the_cent(cfg, home)
             if day.weekday() == 0 and hour in (9, 10, 16):               # the page a person would open at that hour, with the engine's own numbers
                 file = page.build(appdata.build(s, cfg, tape.now))[0]
                 walks.append(tour.walk(file))
+        owned = {k: {r["sym"]: (r["put"], r["made"]) for r in x["stocks"] if r["held"]} for k, x in s.get("today")["modes"].items()}
         held = {q for a in s.get("accounts").values() for h in a["halves"].values() for q in h["pos"]}
         paid += any(q in held | {"SPY"} for _, q, _, _ in s.get("ahead"))
     marks = {k: [json.loads(b) | dict(day=d) for d, b in s.rows("SELECT day, body FROM marks WHERE mode=? ORDER BY day", (k,))] for k in ("long", "short")}
@@ -122,7 +131,7 @@ def test_the_last_point_of_the_day_is_the_official_result_to_the_cent(cfg, home)
                 sides += [t["side"] for x in d["pts"] for t in x["did"]]
                 days += 1
     orders = [json.loads(b) for b, in s.rows("SELECT body FROM orders WHERE status='filled'")]
-    assert days > 20 and paid and {"buy", "sell"} <= set(sides) and len(sides) == len([o for o in orders if o["filled"] <= "2026-10-19"]) and all(o["timed"]["at"][:10] == o["filled"] for o in orders if o["filled"] <= "2026-10-19")
+    assert days > 20 and same > 100 and paid and {"buy", "sell"} <= set(sides) and len(sides) == len([o for o in orders if o["filled"] <= "2026-10-19"]) and all(o["timed"]["at"][:10] == o["filled"] for o in orders if o["filled"] <= "2026-10-19")
     assert not ledger.verify(s) and not [e for e in s.get("events") if e["kind"] == "price"]
     assert len(walks) >= 6 and (tour.browser() is None or all(w[0] == [] and w[1] > 15 for w in walks)), walks
 

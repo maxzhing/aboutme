@@ -34,7 +34,7 @@ def build(store, cfg, now, demo=False):
         modes={k: mode(s, cfg, k, accs.get(k), marks[k], tick[k]) for k in ("long", "short")},
         prices=prices(s, syms, since), normal={h: [brain["normal_odds"][h]["buy"], brain["normal_odds"][h]["hold"], brain["normal_odds"][h]["sell"]] for h in ("21", "63", "252")},
         odds={k: brain["odds_by_time"][k] for k in ("short", "long")}, exams=exams(), names=analysts.NAMES,
-        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), hours=hours(marks), events=(s.get("events") or [])[-25:][::-1])
+        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), hours=hours(marks), decided=dict(week=s.get("last_week"), month=s.get("last_month")), events=(s.get("events") or [])[-25:][::-1])
 
 
 def exams():
@@ -112,7 +112,7 @@ def mode(s, cfg, k, acc, marks, tick):
             c = px.get(q, p["paid"])
             worth = p["n"] * c
             out["holdings"].append(dict(sym=q, name=names.get(q) or q, half=h, w=round(worth / v, 4), usd=round(worth, 2), paid=round(p["paid"], 2), last=round(c, 2), since=p["since"],
-                                        gain=round((c + p.get("income", 0) / p["n"]) / p["paid"] - 1, 4), fund_gain=round(px["SPY"] / p["spy"] - 1, 4) if px.get("SPY") else None, why=p.get("why", [])))
+                                        gain=round((c + p.get("income", 0) / p["n"]) / p["paid"] - 1, 4), put=round(p["n"] * p["paid"], 2), made=round(p["n"] * (c - p["paid"]) + p.get("income", 0), 2), fund_gain=round(px["SPY"] / p["spy"] - 1, 4) if px.get("SPY") else None, why=p.get("why", [])))
         b = half["brake"]
         if b.get("out"):
             out["brakes"].append(dict(half=h, kind="out", text=f"{NAMES[h]} fell too far behind the S&P 500, so {'its' if h != 'analysts' else 'their'} money is in the fund."
