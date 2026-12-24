@@ -10,6 +10,9 @@ from .fundamentals import FEATURES, Company
 
 COL = {k: i for i, k in enumerate(FEATURES)}
 STALE = 270                      # days after which the last filed numbers no longer count
+PEOPLE_DAYS = 90                 # how far back purchases in Congress count
+OLD_BOOK = 200                   # days after which a famous investor's last report no longer counts
+QUIET = 14                       # days without any new report from Congress after which its list counts as missing
 TROUBLE_FORMS = ("NT 10-K", "NT 10-Q")
 OFFER_FORMS = ("424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "S-1", "F-1")      # an S-3 only registers shares that may be sold one day
 SURE_OFFERS = ("424B1", "424B4", "S-1", "F-1")                                          # these sell shares even when nobody has read them yet
@@ -26,6 +29,8 @@ class Book:
         self.lines = defaultdict(lambda: defaultdict(list))   # kind -> sym -> [(public_at, ...)] kept in order
         self.form4 = {}                                # sym -> the last day its insider trades were read one by one
         self.form4_all = "9999"                        # until this day, everyone's were read
+        self.congress_until = "9999"                   # the newest report from Congress that was read
+        self.reports = defaultdict(set)                # famous investor -> the times of all reports
         self.since = {}                                # kind -> first day this source covers. Without it the data is missing
         self.stage_line = defaultdict(list)            # theme -> [(public_at, stage)]
         self._ready = False
@@ -167,6 +172,23 @@ class BookView:
 
     def officer_sellers(self, sym, days):
         return len({r[1] for r in self._line("insiders", sym, days) if r[2] == "S" and r[3] and not r[4]})
+
+    def congress_buyers(self, syms):
+        """How many different members of Congress reported that they bought it."""
+        if not self.has("congress") or self.__book.congress_until < self.back(QUIET):
+            return np.full(len(syms), np.nan)
+        return np.array([float(len({r[1] for r in self._line("congress", s, PEOPLE_DAYS - 1)})) for s in syms])
+
+    def famous_holders(self, syms):
+        """How many famous investors have it among their 10 biggest stocks, in the newest report of each."""
+        newest = {}
+        for who, line in self.__book.reports.items():
+            known = [d for d in line if self.back(OLD_BOOK - 1) <= d and (d if "T" in d else d + "T98") <= self.end]
+            if known:
+                newest[who] = max(known)
+        if not self.has("investors") or not newest:
+            return np.full(len(syms), np.nan)
+        return np.array([float(sum(newest.get(r[1]) == r[0] for r in self._line("investors", s, OLD_BOOK - 1))) for s in syms])
 
     def short_interest(self, syms):
         if not self.has("shorts"):

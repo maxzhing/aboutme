@@ -6,6 +6,7 @@ from datetime import timedelta
 import numpy as np
 
 from . import VERSION, analysts, cal, config, daytime, ideas, ipos, learn, load, themes
+from .book import OLD_BOOK, PEOPLE_DAYS
 from .text import readable
 from .sources import EVERY
 
@@ -255,7 +256,8 @@ def work(s):
         day=day, at=r[0]["made_at"], late=bool(r[0]["late"]), looked=len(ok), scored=len(syms), data=round(float(p["data"][ok].mean()), 3) if syms else 0.0,
         analysts={str(a): round(float(np.isfinite(x[ok]).mean()), 3) if syms else 0.0 for a, x in zip(p["analysts"], p["by"])},
         books=sum(ciks.get(x) in books for x in syms), filings=one("SELECT COUNT(*) FROM filings WHERE read=1 AND public_at>=?", back(100)),
-        insiders=one("SELECT COUNT(*) FROM insiders WHERE public_at>=?", back(100)), stories=one("SELECT COUNT(*) FROM stories WHERE public_at>=?", back(30)),
+        insiders=one("SELECT COUNT(*) FROM insiders WHERE public_at>=?", back(100)), congress=one("SELECT COUNT(*) FROM people WHERE kind='congress' AND public_at>=?", back(PEOPLE_DAYS)),
+        investors=one("SELECT COUNT(DISTINCT person) FROM people WHERE kind='investors' AND public_at>=?", back(OLD_BOOK)), stories=one("SELECT COUNT(*) FROM stories WHERE public_at>=?", back(30)),
         storied=one("SELECT COUNT(DISTINCT sym) FROM stories WHERE public_at>=?", back(30)), posts=one("SELECT SUM(posts) FROM crowd WHERE day>=?", back(2)),
         waiting={k: dict(buys=sum(o["side"] == "buy" for o in w), sells=sum(o["side"] == "sell" for o in w), usd=round(sum(o["usd"] for o in w if o["side"] == "buy")), most=round(max((o["usd"] for o in w), default=0)),
                          fill=min((o["fill_day"] for o in w), default=None)) for k in ("long", "short") for w in [[o for o in wait if o["mode"] == k]]})

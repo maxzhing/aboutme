@@ -124,6 +124,8 @@ def save(store, rows):
                                             url=r.value.get("url"), text=r.value.get("text"), read=r.value.get("read", 0)) for r in rs])
         elif kind == "insider":
             n += store.put("insiders", [dict(cik=r.key, **r.value, public_at=r.public_at) for r in rs])
+        elif kind == "person":
+            n += store.put("people", [dict(sym=r.key, **r.value, public_at=r.public_at) for r in rs])
         elif kind == "series":
             n += store.put("series", [dict(name=r.key, day=r.about_date, value=r.value["value"], public_at=r.public_at) for r in rs], replace=True)
         elif kind == "short":

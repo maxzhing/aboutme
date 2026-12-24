@@ -72,7 +72,7 @@ def corporate(acc, orders, actions, px):
                 if kind == "split":
                     p["paid"] /= x
                 notes.append((sym, kind, x))
-            elif kind == "dividend":
+            elif kind in ("dividend", "late"):                  # late: the value of a spin-off that the price service had forgotten
                 h["cash"] += p["n"] * x
                 p["income"] = p.get("income", 0.0) + p["n"] * x
                 notes.append((sym, kind, x))
@@ -82,7 +82,7 @@ def corporate(acc, orders, actions, px):
                 notes.append((sym, kind, x))
         if kind in ("split", "adjust") and sym in px:
             px[sym] /= x
-        if kind == "dividend" and sym in px:
+        if kind in ("dividend", "late") and sym in px:
             px[sym] -= x
         for o in orders:
             if o["sym"] == sym and kind in ("split", "adjust"):

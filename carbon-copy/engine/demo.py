@@ -114,7 +114,7 @@ class World:
                     year = dict.fromkeys(year, 0.)
                 year = {a: b + q[a] for a, b in year.items()}
                 filed = str(e + dt.timedelta(33 + i % 9))
-                start_q, start_y = str((e.replace(day=1) - dt.timedelta(62)).replace(day=1)), f"{e.year}-01-01"
+                start_q, start_y = str(e.replace(month=e.month - 2, day=1)), f"{e.year}-01-01"
                 last = e.month == 12
                 form = "10-K" if last else "10-Q"
 
@@ -184,7 +184,17 @@ class World:
         x = 16 + 5 * np.sin(np.arange(self.T) / 60) + r.normal(0, 1.2, self.T)
         store.put("series", [dict(name="VIX", day=d, value=float(v), public_at=d) for d, v in zip(self.days, x)])
         store.put("series", [dict(name="HY", day=d, value=float(3.4 + .5 * np.sin(k / 90)), public_at=d) for k, d in enumerate(self.days)])
-        store.set("covers", {k: self.days[0] for k in ("filings", "insiders", "shorts", "guidance", "news")} | {"crowd": self.days[-300]})
+        r2, people = np.random.default_rng(9), []
+        for t in range(0, self.T, 3):
+            for i in np.argsort(self.skill[t] * .3 + r2.normal(size=self.n))[-4:]:
+                people.append(dict(kind="congress", sym=self.syms[i], person=f"m{r2.integers(40)}", public_at=self.days[t], place=None))
+        for t in range(5, self.T, 63):
+            for who in range(12):
+                for k, i in enumerate(np.argsort(self.skill[t] * .3 + r2.normal(size=self.n))[-10:]):
+                    people.append(dict(kind="investors", sym=self.syms[i], person=f"f{who}", public_at=self.days[t] + "T16:30:00", place=k + 1))
+        store.put("people", people)
+        store.set("congress_until", self.days[-1])
+        store.set("covers", {k: self.days[0] for k in ("filings", "insiders", "shorts", "guidance", "news", "congress", "investors")} | {"crowd": self.days[-300]})
         store.set("news_read", {s: self.days[::5] + [self.days[-1]] for s in self.syms})
         store.set("theme_parts", self.themes())
         store.set("sp500", dict(day=self.days[0], syms=self.big()))

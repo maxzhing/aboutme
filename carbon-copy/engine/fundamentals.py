@@ -2,6 +2,7 @@
 the day the correction was filed."""
 from collections import defaultdict
 from datetime import date
+from fractions import Fraction
 from functools import lru_cache
 
 import numpy as np
@@ -38,6 +39,14 @@ FEATURES = ["eps_surprise", "sales_growth", "sales_speedup", "gross_to_assets", 
             "debt_to_income", "return_on_equity", "runway_quarters", "earnings_ttm", "fcf_ttm", "sales_ttm", "debt", "cash",
             "buybacks_ttm", "shares", "shares_year_ago"]
 NAN = float("nan")
+RULES = 3                                         # goes up when something here is worked out in a new way, so that saved tables are made again
+MOST_BOUGHT_BACK = .7                              # no company buys back more than 30% of itself in a year
+STOPPED = 100                                      # days. A number that isn't in the newest report, nor in the one before, isn't today's number any more
+
+
+def is_report(form):
+    """Proxy statements (forms like DEF 14A) repeat five years of profit in a table about pay. It is often typed wrong, or a different number, so it never counts."""
+    return "14A" not in (form or "") and "14C" not in (form or "")
 
 
 @lru_cache(20000)
@@ -48,8 +57,9 @@ def _ord(s):
 def quarters(periods):
     """{(start, end): value} -> {end: value for that quarter}. The fourth quarter is the full year minus the first three."""
     q, by_start = {}, defaultdict(list)
+    longer = {(e, v) for (s, e), v in periods.items() if e - s >= 150 and v}
     for (s, e), v in periods.items():
-        if 75 <= e - s <= 105:
+        if 75 <= e - s <= 105 and (e, v) not in longer:             # some companies file the number of the whole year as the one of its last quarter
             q[e] = v
         by_start[s].append((e, v))
     for s, line in by_start.items():
@@ -78,6 +88,12 @@ def ttm(q, at=None):
     return NAN, None
 
 
+def real_split(ratio):
+    """Price services list a spin-off as a split with an odd ratio, like 1.276: the price falls, but nobody gets more shares of the company itself. Real splits
+    are simple, like 3 for 2 or 1 for 10. A small odd one is a dividend paid in shares, and that does add shares."""
+    return ratio < 1.05 or abs(float(Fraction(ratio).limit_denominator(25)) - ratio) < 1e-4
+
+
 def share_count(k, last):
     """Shares now and a year ago. The count on the cover is sometimes typed 1,000 times too big, or holds only one of several kinds of
     shares, so it has to agree with a second number: the average count, or profit divided by profit per share."""
@@ -88,10 +104,16 @@ def share_count(k, last):
     a, b = k["shares"].get(cover), k["shares_used"].get(used)
     agree = lambda x, y: x is not None and y is not None and .7 < x / y < 1.43
     if agree(a, b) or agree(a, implied) or (a and b is None and implied is None):
-        return a, _near(k["shares"], cover - 365, 60)
-    if agree(b, implied) or (b and implied is None):
-        return b, _near(k["shares_used"], used - 365)
-    return NAN, NAN
+        ways = (a, "shares", cover, 60), (b, "shares_used", used, 20)
+    elif agree(b, implied) or (b and implied is None):
+        ways = (b, "shares_used", used, 20), (a, "shares", cover, 60)
+    else:
+        return NAN, NAN
+    for now, name, day, slack in ways:
+        x = now / _near(k[name], day - 365, slack) if now else NAN
+        if MOST_BOUGHT_BACK < x < 2:                             # else a typing mistake, a merger, or a company that counts another kind of its shares now
+            return ways[0][0], ways[0][0] / x
+    return ways[0][0], NAN
 
 
 def _near(q, end, slack=20):
@@ -165,19 +187,23 @@ class Company:
         last = max([max(d) for d in (rev, inc, k["assets"]) if d], default=None)
         if last is None:
             return f
-        sales, end = ttm(rev)
+
+        def year(q, at=last):
+            """The last four quarters added up, unless the company no longer names this number in its reports."""
+            usd, till = ttm(q, at)
+            return (usd, till) if till and till >= at - STOPPED else (NAN, None)
+        sales, end = year(rev)
         f["sales_ttm"] = sales
-        f["earnings_ttm"], inc_end = ttm(inc)
-        cash_in, cfo_end = ttm(cfo)
-        capex = ttm(cap, cfo_end)[0] if cfo_end else NAN
-        f["fcf_ttm"] = cash_in - (capex if np.isfinite(capex) else 0.0) if cfo_end else NAN
-        f["buybacks_ttm"] = ttm(k["buyback"])[0]
+        f["earnings_ttm"], inc_end = year(inc)
+        cash_in, cfo_end = year(cfo)
+        f["fcf_ttm"] = cash_in - (year(cap, cfo_end)[0] if cap else 0.0) if cfo_end else NAN
+        f["buybacks_ttm"] = year(k["buyback"])[0]
         if not np.isfinite(f["buybacks_ttm"]) and cfo_end:
             f["buybacks_ttm"] = 0.0                                   # it files cash flows and names no buybacks
         assets, equity = _near(k["assets"], last), _near(k["equity"], last)
-        gross = ttm(k["gross"])[0]
+        gross = year(k["gross"])[0]
         if not np.isfinite(gross) and end:
-            cost, ce = ttm(k["cost"])
+            cost, ce = year(k["cost"])
             gross = sales - cost if ce == end else NAN
         cash = _near(k["cash"], last)
         liquid = _near(k["liquid"], last)
@@ -192,16 +218,16 @@ class Company:
             f["return_on_equity"] = f["earnings_ttm"] / equity
         if sales > 0:
             f["fcf_margin"] = f["fcf_ttm"] / sales
-        op_now, op_end = ttm(op)
+        op_now, op_end = year(op)
         if op_end and sales > 0 and op_end == end:
-            op_old, s_old = ttm(op, op_end - 350)[0], ttm(rev, end - 350)[0]
+            op_old, s_old = year(op, op_end - 350)[0], year(rev, end - 350)[0]
             if s_old > 0:
                 f["margin_change"] = op_now / sales - op_old / s_old
         if op_end:
             net_debt = (0.0 if not np.isfinite(f["debt"]) else f["debt"]) - (0.0 if not np.isfinite(f["cash"]) else f["cash"])
             f["debt_to_income"] = float(np.clip(net_debt / op_now, -20, 20)) if op_now > 0 else 20.0
         ends = sorted(cfo)[-2:]
-        if ends and np.isfinite(f["cash"]):
+        if ends and ends[-1] >= last - STOPPED and np.isfinite(f["cash"]):
             burn = -np.mean([cfo[e] - cap.get(e, 0.0) for e in ends])
             f["runway_quarters"] = f["cash"] / burn if burn > 0 else 99.0
         # surprises: this quarter against the same one last year, divided by how much that usually moves
@@ -210,9 +236,9 @@ class Company:
             e = max(eps)
             diffs = [eps[x] - _near(eps, x - 365) for x in sorted(eps)[-9:]]
             old = np.array([d for d in diffs[:-1] if np.isfinite(d)])
-            if np.isfinite(diffs[-1]) and len(old) >= 4 and e >= last - 100:
+            if np.isfinite(diffs[-1]) and len(old) >= 4 and e >= last - STOPPED:
                 f["eps_surprise"] = float(np.clip(diffs[-1] / max(old.std(), .01), -8, 8))
-        if rev:
+        if rev and max(rev) >= last - STOPPED:
             e = sorted(rev)
             grow = [rev[x] / _near(rev, x - 365) - 1 if _near(rev, x - 365) > 0 else NAN for x in e[-2:]]
             f["sales_growth"] = float(np.clip(grow[-1], -1, 5))

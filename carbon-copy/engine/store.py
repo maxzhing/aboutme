@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS facts(cik INTEGER, concept TEXT, start TEXT, end TEXT
 CREATE TABLE IF NOT EXISTS filings(id TEXT PRIMARY KEY, cik INTEGER, form TEXT, items TEXT, public_at TEXT, url TEXT, text TEXT, read INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS filings_cik ON filings(cik, public_at);
 CREATE TABLE IF NOT EXISTS insiders(id TEXT, cik INTEGER, person TEXT, officer INTEGER, code TEXT, plan INTEGER, usd REAL, public_at TEXT, PRIMARY KEY(id, person, code)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS people(kind TEXT, sym TEXT, person TEXT, public_at TEXT, place INTEGER, PRIMARY KEY(kind, sym, person, public_at)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS stories(id TEXT PRIMARY KEY, sym TEXT, public_at TEXT, source TEXT, kind TEXT, title TEXT, body TEXT, outlets INTEGER, event TEXT, about REAL, tone REAL, size REAL, fresh REAL, trust REAL, priced REAL, impulse REAL);
 CREATE INDEX IF NOT EXISTS stories_sym ON stories(sym, public_at);
 CREATE TABLE IF NOT EXISTS crowd(sym TEXT, day TEXT, posts INTEGER, authors INTEGER, mood REAL, copies REAL, src TEXT, PRIMARY KEY(sym, day, src)) WITHOUT ROWID;

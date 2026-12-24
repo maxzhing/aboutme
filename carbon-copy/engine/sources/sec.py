@@ -7,7 +7,7 @@ from datetime import date, datetime
 from xml.etree import ElementTree
 
 from .. import cal, config
-from ..fundamentals import CONCEPT
+from ..fundamentals import CONCEPT, is_report
 from .base import Row, Source, SourceError
 
 FORMS = ("8-K", "10-K", "10-Q", "NT 10-K", "NT 10-Q", "S-1", "S-3", "S-3ASR", "424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "SC 13D",
@@ -57,8 +57,31 @@ def facts_from(cik, data):
                 if unit not in ("USD", "shares", "USD/shares"):
                     continue
                 for x in items:
-                    if x.get("val") is not None and x.get("filed") and x.get("end"):
+                    if x.get("val") is not None and x.get("filed") and x.get("end") and is_report(x.get("form")):
                         yield Row("fact", cik, dict(concept=tag, start=x.get("start") or "", end=x["end"], value=float(x["val"]), form=x.get("form")), x["end"], x["filed"])
+
+
+UNITS = (["USD"], ["shares"], ["USD", "shares"])
+XBRL = "{http://www.xbrl.org/2003/instance}"
+
+
+def report_numbers(cik, raw, form, filed):
+    """The same rows, out of the data file of one report. Numbers about only a part of the company, like one product or one subsidiary, have a "segment"."""
+    x, when, best = ElementTree.fromstring(raw), {}, {}
+    for c in x.iter(XBRL + "context"):
+        if c.find(f".//{XBRL}segment") is None and c.find(f".//{XBRL}scenario") is None and int(c.findtext(f".//{XBRL}identifier") or 0) == cik:
+            day = lambda name: (c.findtext(f".//{XBRL}{name}") or "").strip()[:10]
+            when[c.get("id")] = (day("startDate"), day("endDate") or day("instant"))
+    unit = {u.get("id"): [m.text.split(":")[-1] for m in u.iter(XBRL + "measure")] for u in x.iter(XBRL + "unit")}
+    for t in x:
+        space, _, tag = t.tag.rpartition("}")
+        if tag in CONCEPT and re.search(r"/(us-gaap|dei)/", space) and t.get("contextRef") in when and unit.get(t.get("unitRef")) in UNITS and (t.text or "").strip():
+            fine = float(t.get("decimals", "0").replace("INF", "99"))                   # a number can stand there twice, and once it is rounded
+            key = (tag, *when[t.get("contextRef")])
+            if key not in best or fine > best[key][0]:
+                best[key] = (fine, float(t.text))
+    for (tag, start, end), (_, v) in best.items():
+        yield Row("fact", cik, dict(concept=tag, start=start, end=end, value=v, form=form), end, filed)
 
 
 SEARCH = "https://efts.sec.gov/LATEST/search-index"             # the full-text search of the SEC's own website
@@ -95,6 +118,13 @@ class SEC(Source):
 
     def facts(self, cik):
         return facts_from(cik, self.get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"))
+
+    def report(self, cik, url, form, at):
+        """The numbers of one report, for when the SEC's list of all numbers leaves it out."""
+        folder = url.rsplit("/", 1)[0]
+        doc = next((i["name"] for i in self.get(folder + "/index.json")["directory"]["item"] if i["name"].endswith("_htm.xml")), None)
+        filed = at[:10] if at[11:16] <= "17:30" else str(cal.next_day(at[:10]))              # what comes later in the evening gets the date of the next working day
+        return list(report_numbers(cik, self.get(f"{folder}/{doc}", raw=True), form, filed)) if doc else []
 
     def bulk(self, ciks, progress=lambda *a: None):
         """All company history from one big file (about 1.3 GB), instead of thousands of calls. Resumes a cut-off download."""
@@ -146,6 +176,11 @@ class SEC(Source):
         raw = self.get(f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{doc}", raw=True)
         return insider_rows(cik, accession, raw, public_at)
 
+    def about(self, url):
+        """The SEC number of the company that a form 13D is about. The SEC lists the form under the company that wrote it too."""
+        got = re.search(rb"(?i)<(?:\w+:)?issuerCIK>\s*0*(\d+)", self.get(re.sub(r"/xsl[^/]*/", "/", url), raw=True))      # without the folder that only makes it look nice
+        return int(got[1]) if got else None
+
     def text(self, url):
         raw = self.get(url, raw=True)
         return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(rb"(?is)<(script|style|ix:header).*?</\1>", b" ", raw).decode("utf-8", "replace"))).replace("&nbsp;", " ").replace("&#160;", " ").replace("&amp;", "&").strip()
@@ -182,6 +217,8 @@ def _day(s):
 def insider_rows(cik, accession, raw, public_at):
     """Open-market buys and sells from one Form 4."""
     x = ElementTree.fromstring(raw)
+    if int((x.findtext("issuer/issuerCik") or "").strip() or cik) != cik:          # this company bought shares of another one
+        return
     plan = int((x.findtext("aff10b5One") or "0").strip() in ("1", "true"))
     owner = x.find("reportingOwner")
     if owner is None:

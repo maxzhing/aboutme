@@ -8,6 +8,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    """No test ever calls a real website. Each one brings its own answers."""
+    import httpx
+
+    def no(self, request):
+        raise httpx.ConnectError("tests don't use the network")
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", no)
+    from engine.sources import Source
+    client, _, clock = Source.__init__.__defaults__
+    monkeypatch.setattr(Source.__init__, "__defaults__", (client, lambda seconds: None, clock))      # and none waits for one
+
+
 @pytest.fixture
 def cfg():
     from engine import config

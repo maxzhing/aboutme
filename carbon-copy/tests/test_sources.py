@@ -11,7 +11,7 @@ import pytest
 
 from engine import cal, load
 from engine.gather import Gather, summarize
-from engine.sources import FINRA, FRED, GDELT, SEC, ArXiv, Bluesky, Down, Finnhub, HackerNews, Massive, NotYet, SourceError, USAspending, Wikipedia, X, save
+from engine.sources import FINRA, FRED, GDELT, SEC, ArXiv, Bluesky, Congress, Down, Finnhub, HackerNews, Investors, Massive, NotYet, SourceError, USAspending, Wikipedia, X, save
 from engine.sources.sec import SECSearch
 from engine.store import Store
 
@@ -186,6 +186,73 @@ def test_a_failed_paid_call_still_counts(cfg, home, monkeypatch):
     assert len(web.calls) == 1 and s.left("2026-12") == 100               # one try only, and the money is taken as spent
 
 
+def table(tmp_path, columns, rows):
+    """A small parquet file, the format that ZipLime uses."""
+    import duckdb
+    q = duckdb.connect()
+    q.execute(f"CREATE TABLE t({columns})")
+    q.executemany(f"INSERT INTO t VALUES ({', '.join('?' * len(rows[0]))})", rows)
+    q.execute(f"COPY t TO '{tmp_path / 't.parquet'}' (FORMAT parquet)")
+    return (tmp_path / "t.parquet").read_bytes()
+
+
+def test_congress_only_brings_new_purchases_of_stocks(cfg, home, tmp_path):
+    good = ("ptr", "purchase", "stock", "EXMP", "2026-11-20", "2026-10-20", None, "Ann Example", "E000001")
+    line = lambda **k: tuple({**dict(zip(names, good)), **k}[n] for n in names)
+    names = ["source_form", "transaction_type", "asset_category", "ticker", "filing_date", "transaction_date", "superseded_by", "member_name", "bioguide_id"]
+    house = table(tmp_path, ", ".join(f"{n} {'DATE' if n.endswith('date') else 'VARCHAR'}" for n in names),
+                  [good, line(member_name="Ann B Example"), line(ticker="BRK.B", bioguide_id=None), line(transaction_type="sale_full"), line(asset_category="option"), line(source_form="annual_b"), line(superseded_by="x"),
+                   line(ticker=None), line(filing_date="2026-01-02", transaction_date="2026-01-01"), line(filing_date="2026-10-01")])
+    s, web = make(Congress, cfg, {"trades-house": house, "trades-senate": house})
+    rows = list(s.fetch("2026-06-01"))
+    assert {(r.key, r.value["person"], r.public_at) for r in rows} == {("EXMP", "E000001", "2026-11-20"), ("BRK.B", "Ann Example", "2026-11-20")} and len(web.calls) == 2      # two spellings of one name count once
+    st = Store()
+    assert save(st, rows) == 2 and save(st, rows) == 0 and st.rows("SELECT kind, place FROM people LIMIT 1") == [("congress", None)]
+    from engine import lab_people
+    import inspect
+    assert Congress.bought.replace(" AND asset", " AND asset") in inspect.getsource(lab_people.build).replace("filing_date IS NOT NULL AND ", "")                                      # what the exam tested
+
+
+def test_investors_bring_their_10_biggest_stocks(cfg, home, tmp_path):
+    cols = "manager VARCHAR, knowledge_date TIMESTAMPTZ, ticker VARCHAR, cusip VARCHAR, rank INTEGER, status VARCHAR, is_etf BOOLEAN"
+    day = "2026-11-16 21:00:04+00"                                                                                                       # 4 PM in New York
+    rows = [("berkshire", day, f"S{i}", f"c{i}", i + 2, "UNCHANGED", False) for i in range(12)] + [("berkshire", day, "BRKB", "b", 1, "NEW", False), ("berkshire", day, "BRK.B", "b", 1, "NEW", False),
+            ("berkshire", day, "SPY", "s", 1, "ADDED", True), ("berkshire", day, "SPY", "x", None, "SNAPSHOT", False), ("berkshire", day, "GONE", "g", None, "EXITED", False), ("scion", "2026-02-10 21:00:00+00", "OLD", "o", 1, "NEW", False)]
+    file = table(tmp_path, cols, rows)
+    s, web = make(Investors, cfg, {"tree/main": [{"path": "data/managers/knowledge_year=2026/part-0000.parquet"}, {"path": "data/managers/knowledge_year=2026/notes.txt"}], "part-0000.parquet": file})
+    got = list(s.fetch("2026-05-20"))
+    assert {r.key for r in got} == {"BRKB", "BRK.B"} | {f"S{i}" for i in range(9)} and {r.public_at for r in got} == {"2026-11-16T16:00:04"} and {r.value["place"] for r in got} == set(range(1, 11))
+    s, _ = make(Investors, cfg, {"tree/main": [{"path": "a.parquet"}], "a.parquet": b"not a table"})
+    with pytest.raises(SourceError, match="can't be read"):
+        list(s.fetch("2026-05-20"))
+    s, _ = make(Investors, cfg, {})                                                                                                        # nobody has filed yet this year
+    assert list(s.fetch("2026-05-20")) == []
+
+
+def test_a_morning_reads_both_and_a_quiet_list_counts_as_missing(cfg, home, tmp_path):
+    names = ["source_form", "transaction_type", "asset_category", "ticker", "filing_date", "transaction_date", "superseded_by", "member_name", "bioguide_id"]
+    house = table(tmp_path, ", ".join(f"{n} {'DATE' if n.endswith('date') else 'VARCHAR'}" for n in names),
+                  [("ptr", "purchase", "stock", "EXMP", d, "2026-08-01", None, w, w) for d, w in (("2026-09-03", "a"), ("2026-12-02", "b"), ("2026-12-04", "c"), ("2026-12-05", "d"))])
+    book = table(tmp_path, "manager VARCHAR, knowledge_date TIMESTAMPTZ, ticker VARCHAR, cusip VARCHAR, rank INTEGER, status VARCHAR, is_etf BOOLEAN",
+                 [("one", "2026-08-14 20:00:00+00", "EXMP", "e", 1, "NEW", False), ("one", "2026-11-16 21:00:00+00", "OTHR", "o", 1, "NEW", False), ("two", "2026-11-16 21:00:00+00", "EXMP", "e", 3, "NEW", False)])
+    st = Store()
+    st.put("companies", [dict(sym="EXMP", cik=None), dict(sym="OTHR", cik=None)])
+    g = Gather(st, cfg, NOW, say=lambda *a: None)
+    g.src["congress"] = make(Congress, cfg, {"trades-": house})[0]
+    g.src["investors"] = make(Investors, cfg, {"tree/main": [{"path": "p.parquet"}], "p.parquet": book})[0]
+    g.company_math(["EXMP", "OTHR"])
+    assert {r["source"]: r["status"] for r in st.dicts("SELECT * FROM health") if r["source"] in ("congress", "investors")} == dict(congress="ok", investors="ok")
+    m = type("M", (), dict(cik={"EXMP": None, "OTHR": None}, syms=["EXMP", "OTHR"]))()
+    see = lambda when: load.book(st, m, cfg).as_of(when)
+    b = see("2026-12-05T06:15:00")
+    assert b.congress_buyers(["EXMP", "OTHR"]).tolist() == [2, 0]                                    # one from over 90 days ago and one from the same day don't count
+    assert b.famous_holders(["EXMP", "OTHR"]).tolist() == [1, 1]                                     # investor one has sold it since
+    assert np.isnan(see("2026-12-30T06:15:00").congress_buyers(["EXMP"])).all() and see("2026-12-30T06:15:00").famous_holders(["EXMP"]).tolist() == [1]
+    assert np.isnan(see("2027-07-01T06:15:00").famous_holders(["EXMP"])).all()                       # every report is too old
+    st.set("covers", {})
+    assert np.isnan(see("2026-12-05T06:15:00").congress_buyers(["EXMP"])).all() and np.isnan(see("2026-12-05T06:15:00").famous_holders(["EXMP"])).all()
+
+
 # ---- one broken source never stops a run ------------------------------------------------------------------------
 def test_every_source_down_is_written_down_and_nothing_stops(cfg, home, monkeypatch):
     for k in ("MASSIVE_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "CONTACT_EMAIL"):
@@ -199,7 +266,7 @@ def test_every_source_down_is_written_down_and_nothing_stops(cfg, home, monkeypa
     g.prices(date(2026, 12, 4))
     g.company_math(["EXMP"])
     state = {r["source"]: r["status"] for r in st.dicts("SELECT * FROM health")}
-    assert state["massive"] == state["finra"] == state["fred"] == state["finnhub"] == "down"
+    assert state["massive"] == state["finra"] == state["fred"] == state["finnhub"] == state["congress"] == state["investors"] == "down"
 
 
 def test_sources_whose_terms_forbid_it_are_never_asked_or_used(cfg, home, monkeypatch):

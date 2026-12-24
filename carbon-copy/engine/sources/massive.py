@@ -54,9 +54,12 @@ class Massive(Source):
         for r in self.pages("/v3/reference/splits", {"execution_date.gte": str(since), "execution_date.lte": str(until), "limit": 1000}):
             if r.get("split_from") and r.get("split_to"):
                 yield Row("action", r["ticker"], dict(kind="split", value=r["split_to"] / r["split_from"], src="massive"), r["execution_date"], r["execution_date"])
+        paid = {}
         for r in self.pages("/v3/reference/dividends", {"ex_dividend_date.gte": str(since), "ex_dividend_date.lte": str(until), "limit": 1000}):
             if r.get("cash_amount") and r.get("currency", "USD") == "USD":
-                yield Row("action", r["ticker"], dict(kind="dividend", value=r["cash_amount"], src="massive"), r["ex_dividend_date"], r["ex_dividend_date"])
+                paid.setdefault((r["ticker"], r["ex_dividend_date"]), set()).add(r["cash_amount"])
+        for (sym, day), usd in paid.items():                       # a normal and a special dividend can fall on the same day
+            yield Row("action", sym, dict(kind="dividend", value=sum(usd), src="massive"), day, day)
 
 
 __all__ = ["Massive", "cache_name"]

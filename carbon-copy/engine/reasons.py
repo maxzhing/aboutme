@@ -35,6 +35,8 @@ UP = {("trend", "year"): lambda x: f"Up {pct(x)} in the year to last month" if x
       ("owners", "shares"): lambda x: f"Its share count shrank {x:.1%} in a year" if x > .002 else None,
       ("owners", "short"): lambda x: "Few people bet against it",
       ("owners", "activist"): lambda x: "An investor who pushes for changes bought in" if x > 0 else None,
+      ("owners", "congress"): lambda x: f"{int(x)} member{'s' if x > 1 else ''} of Congress reported buying it in 90 days" if x >= 1 else None,
+      ("owners", "investors"): lambda x: f"{int(x)} famous investor{'s have' if x > 1 else ' has'} it among their 10 biggest stocks" if x >= 1 else None,
       ("ripple", "customers"): lambda x: f"Its big customers rose {pct(x)} last month" if x > 0 else None,
       ("ripple", "leaders"): lambda x: "Its industry's leaders just rose more than it did" if x > 0 else None,
       ("ripple", "competitors"): lambda x: "Competitors' reports went down well" if x > 0 else None,

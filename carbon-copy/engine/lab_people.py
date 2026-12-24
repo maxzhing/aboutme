@@ -360,5 +360,45 @@ def main():
     config.data_dir("lab_people.json").write_text(json.dumps(out, indent=1))
 
 
+# ---- looked at afterwards, only to know. Nothing was decided with it ------------------------------------------------
+def _replay(args):
+    from . import backtest, pastfacts
+    from .analysts import owners
+    name, which, a, b, both = args
+    m, cfg = history.load(which), config.load()
+    m.book = pastfacts.book(m)[0]
+    whole = owners.signals
+    if both:
+        z, at = np.load(raw().parent / f"people_{which}.npz"), {s.lower().replace(".", "-"): s for s in m.syms}
+        names = [at.get(str(x)) for x in z["names"]]
+        for f in ("congress", "investors"):
+            for c, d, w in zip(z[f"{f}_col"], z[f"{f}_day"], z[f"{f}_who"]):
+                if names[c]:
+                    m.book.add(f, names[c], str(d), str(w))
+                if f == "investors":
+                    m.book.reports[str(w)].add(str(d))
+            m.book.covers(f, LATER)
+    else:                                                     # the program as it was: without the two clues, which isn't the same as not knowing them
+        owners.signals = lambda v, ok: {k: x for k, x in whole(v, ok).items() if k not in ("congress", "investors")}
+    try:
+        r = backtest.Replay(m, cfg, config.kit()["votes"], backtest.WITH_FILINGS).run(a, b).result("long")
+    finally:
+        owners.signals = whole
+    return name, both, {k: r[k] for k in ("ai", "fund", "random", "drop", "fund_drop", "ic", "ic_t", "sides") if k in r} | dict(by=r["by"])
+
+
+def program():
+    """The whole long-term program on S&P 500 members, with and without the two new clues."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    from . import backtest
+    out = {}
+    with ProcessPoolExecutor(4) as pool:
+        for name, both, r in pool.map(_replay, [(*e[:4], both) for e in backtest.FILED_ERAS if e[3] >= LATER for both in (False, True)]):
+            out.setdefault(name, {})["with both clues" if both else "without them"] = r
+            print(f"PAST-DATA TEST {name:<18} {'with both clues' if both else 'without them':<16} {r}", flush=True)
+    config.data_dir("lab_people_program.json").write_text(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
-    build() if "build" in sys.argv else main()
+    build() if "build" in sys.argv else program() if "program" in sys.argv else main()

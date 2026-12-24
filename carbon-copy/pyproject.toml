@@ -3,7 +3,7 @@ name = "carbon-copy"
 version = "1.0.0"
 description = "A stock AI that trades practice money, so its best trades can be copied by hand"
 requires-python = ">=3.12"
-dependencies = ["numpy>=2", "scipy", "pandas", "scikit-learn", "numba", "httpx", "onnxruntime", "tokenizers<1", "cryptography", "tzdata"]
+dependencies = ["numpy>=2", "scipy", "pandas", "scikit-learn", "numba", "httpx", "onnxruntime", "tokenizers<1", "cryptography", "tzdata", "duckdb"]
 [project.scripts]
 carbon = "engine.cli:main"
 [dependency-groups]

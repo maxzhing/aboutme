@@ -49,6 +49,34 @@ def test_the_jump_after_a_report_is_the_live_clue():
     assert np.allclose(a, b, equal_nan=True) and 5 < np.isfinite(a).sum() < 28
 
 
+def test_the_live_clues_are_the_tested_ones():
+    from engine.book import OLD_BOOK, PEOPLE_DAYS, Book
+    from engine.sources import Investors
+    assert (PEOPLE_DAYS, OLD_BOOK, Investors.places) == (P.BACK, P.STALE, P.PLACES)
+    rng, n, z, b = np.random.default_rng(3), 25, {}, Book()
+    syms, day = [f"S{i}" for i in range(n)], np.datetime64("2024-01-01") + rng.integers(0, 700, 900)
+    z["congress_col"], z["congress_day"], z["congress_who"] = rng.integers(0, n, 900), day, rng.integers(0, 40, 900)
+    for i, d, w in zip(z["congress_col"], day, z["congress_who"]):
+        b.add("congress", syms[i], str(d), f"m{w}")
+    col, days, who = [], [], []
+    for w in range(9):
+        for d in np.datetime64("2024-01-01") + rng.integers(0, 700, 6):                    # some investors stop reporting for a long time
+            for i in rng.permutation(n)[:10]:
+                col.append(i), days.append(d), who.append(w)
+                b.add("investors", syms[i], str(d), f"i{w}")
+                b.reports[f"i{w}"].add(str(d))
+    z["investors_col"], z["investors_day"], z["investors_who"] = np.array(col), np.array(days), np.array(who)
+    b.covers("congress", "2024-01-01"), b.covers("investors", "2024-01-01")
+    seen = 0
+    for d in np.arange("2024-03-01", "2026-03-01", 11, "datetime64[D]"):
+        v, fans = b.as_of(str(d)), P.fans(z, d, n)
+        assert v.congress_buyers(syms).tolist() == P.people(z, "congress", d, n).tolist()
+        got = v.famous_holders(syms)
+        assert got.tolist() == fans.tolist() or np.isnan(got).all() and not fans.any()
+        seen += fans.sum()
+    assert seen > 500
+
+
 def test_money_from_copying_by_hand():
     nan = np.nan
     sig, size = np.array([[5, 3, 3, nan], [nan, 4, nan, nan]]), np.array([[1., 1, 2, 1], [1, 1, 1, 1]])

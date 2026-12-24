@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from engine.fundamentals import Company, quarters, ttm
+from engine.fundamentals import Company, quarters, real_split, ttm
 
 ENDS = ["2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31"]
 
@@ -85,3 +85,41 @@ def test_average_share_counts_are_never_subtracted():
 def test_share_counts_follow_a_split():
     c = Company(rows([("CommonStockSharesOutstanding", "", ENDS[3], 50, "2026-02-15")]), splits=[("2026-03-10", 2.0)])
     assert c.features("2026-03-09")["shares"] == pytest.approx(50) and c.features("2026-03-10")["shares"] == pytest.approx(100)
+
+
+@pytest.mark.parametrize("cover, average, want", [
+    ((100, 90), (100, 92), -.10),                # an ordinary year: the count on the cover is used
+    ((100_000, 90), (100, 92), -.08),            # last year's count was typed 1,000 times too big
+    ((200, 90), (92, 90), -2 / 92),              # two old shares became one, and only the new average counts say so
+    (None, (200, 75), None),                     # it only counts one of its two kinds of shares now. Nobody buys back 60%
+    ((100, 75), None, -.25),                     # a very big buyback, but possible
+    ((100, 160), (100, 130), .60),               # it paid for another company with new shares
+    ((100, 210), None, None)])                   # more than twice as many: a merger, or it has just gone public
+def test_a_company_cannot_buy_back_most_of_itself(cover, average, want):
+    day, old, x = ENDS[3], "2024-12-31", []
+    if cover:
+        x += [(COVER, "", old, cover[0], "2025-02-15"), (COVER, "", day, cover[1], "2026-02-15")]
+    if average:
+        x += [(AVERAGE, "2024-10-01", old, average[0], "2026-02-15"), (AVERAGE, "2025-10-01", day, average[1], "2026-02-15")]
+    f = Company(rows(x)).features("2026-03-01")
+    now, grown = f["shares"], f["shares"] / f["shares_year_ago"] - 1
+    assert now == (cover or average)[1] and (np.isnan(grown) if want is None else grown == pytest.approx(want))
+
+
+def test_a_spin_off_is_not_a_split():
+    """Real ones of 2025 and 2026, as the price service lists them."""
+    assert [x for x in (1.323, 1.327, 1.061, 2.39, 1.276, 1.155, 1.361, 1.226, 1.26, 1.437) if real_split(x)] == []
+    assert all(real_split(x) for x in (2, 3, 4, 10, 1.5, 1.25, 1.2, 1.1, 1.05, 8 / 7, 4 / 3, 1.0073, 1.03, .5, 1 / 3, .1, 1 / 15, 1 / 7.5, .001))
+
+
+def test_a_spin_off_moves_the_price_but_not_the_share_count(cfg, home):
+    from engine import load
+    from engine.store import Store
+    s = Store()
+    s.put("companies", [dict(sym="SPUN", cik=1), dict(sym="REAL", cik=2)])
+    s.put("facts", [dict(cik=c, concept=COVER, start="", end=e, value=v, filed=f, form="10-K") for c in (1, 2) for e, v, f in (("2024-12-31", 100, "2025-02-15"), (ENDS[3], 97 * c, "2026-02-15"))])
+    s.put("facts", [dict(cik=c, concept="Assets", start="", end=ENDS[3], value=9, filed="2026-02-15", form="10-K") for c in (1, 2)])
+    s.put("actions", [dict(sym="SPUN", day=d, kind="split", value=1.276, src="x") for d in ("2025-06-02", "2026-03-02")] + [dict(sym="REAL", day=d, kind="split", value=2.0, src="x") for d in ("2025-06-02", "2026-03-02")])
+    m = type("M", (), dict(cik={"SPUN": 1, "REAL": 2}, syms=["SPUN", "REAL"]))()
+    b = load.book(s, m, cfg).as_of("2026-03-05")
+    assert b.share_growth(m.syms).tolist() == pytest.approx([-.03, -.03]) and b.shares_now(m.syms).tolist() == [97, 388]

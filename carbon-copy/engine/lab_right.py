@@ -20,7 +20,7 @@ from . import config, lab
 from . import lab_fresh as F
 from . import lab_wide as W
 
-FILED = (("2010-01-04", "2016-12-30", 43891, 45504, 42661), ("2017-01-03", "2020-11-10", 30945, 33615, 28478), ("2021-01-04", "2026-11-20", 42693, 40245, 35504))    # long term, the fund, the typical random picker, from $20,000
+FILED = (("2010-01-04", "2016-12-30", 42167, 45504, 41951), ("2017-01-03", "2020-11-10", 33177, 33615, 26249), ("2021-01-04", "2026-11-20", 46479, 40245, 34774))    # long term, the fund, the typical random picker, from $20,000
 
 
 def picks(p, g, half, n):

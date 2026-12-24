@@ -14,7 +14,7 @@ import numpy as np
 
 from . import config
 from .book import Book
-from .fundamentals import CONCEPT, FEATURES, Company
+from .fundamentals import CONCEPT, FEATURES, RULES, Company
 from .sources import SourceError
 from .sources.sec import FORMS, facts_from, public_time
 
@@ -70,6 +70,20 @@ def fetch(sec, cik):
         facts = []
     out = dict(facts=facts, filings=[r for r in lines if r[2] >= START])
     f.write_bytes(gzip.compress(json.dumps(out).encode(), 5))
+    return out
+
+
+def only_reports(facts, filings):
+    """Leaves out profits from proxy statements, like the live program does. The files on disk don't say which form a number came from. But when the profit of a finished
+    year changes on a day without a quarterly or yearly report, it came from one."""
+    days = {np.datetime64(at[:10]) + np.timedelta64(k, "D") for form, _, at in filings if re.match(r"10-[KQ]", form) for k in range(4)}      # a report sent in the evening is dated the next working day
+    seen, out = {}, []
+    for r in sorted(facts, key=lambda r: r[4]):
+        k = tuple(r[:3])
+        if CONCEPT.get(r[0]) == "income" and r[3] != seen.get(k, r[3]) and np.datetime64(r[4]) not in days:
+            continue
+        seen[k] = r[3]
+        out.append(r)
     return out
 
 
@@ -161,6 +175,7 @@ def one(args):
     sym, cik, first, last, until = args
     parts = [json.loads(gzip.decompress(f.read_bytes())) for c in dict.fromkeys([cik, *OLD.get(sym, [])]) if (f := folder() / f"{c}.json.gz").exists()]
     x = chain(parts)
+    x["facts"] = only_reports(x["facts"], x["filings"])
     if not x["facts"] or not covers(x["filings"], first, last):
         return sym, cik, None
     cuts = splits(x["facts"], until)
@@ -206,7 +221,7 @@ def here(markets):
 def book(m):
     """A Book of everything filed, and which members it couldn't cover."""
     jobs = [j for j in wanted(m) if (folder() / f"{j[1]}.json.gz").exists()]
-    f = folder() / f"book-{m.days[-1]}.npz"
+    f = folder() / f"book-{m.days[-1]}-{RULES}.npz"
     b, got = Book(), {}
     if f.exists():
         z = np.load(f, allow_pickle=False)

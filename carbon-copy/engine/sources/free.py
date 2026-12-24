@@ -2,6 +2,7 @@
 import csv
 import io
 import re
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote, urlsplit
 from xml.etree import ElementTree
@@ -124,6 +125,58 @@ class FINRA(Source):
                 sym, n = r.get("symbolCode"), r.get("currentShortPositionQuantity")
                 if sym and n:
                     yield Row("short", sym, dict(shares=float(n)), str(d), str(out_on))
+
+
+class Table(Source):
+    """An open table on Hugging Face. ZipLime collects official filings there and adds the new ones every night."""
+    hub = "https://huggingface.co/"
+
+    def rows(self, path, sql):
+        """The answer to one SQL question about one file. {f} stands for the file."""
+        import duckdb
+        with tempfile.NamedTemporaryFile(suffix=".parquet") as f:
+            f.write(self.get(f"{self.hub}datasets/ZipLime/{path}", raw=True))
+            f.flush()
+            try:
+                return duckdb.connect().execute(sql.format(f=f"'{f.name}'")).fetchall()
+            except duckdb.Error as e:
+                raise SourceError(f"{self.label} sent a table that can't be read ({type(e).__name__})")
+
+
+class Congress(Table):
+    name, label = "congress", "Trades of Congress members"
+    used_for = "What they bought, about 4 weeks after they did"
+    bought = "source_form = 'ptr' AND transaction_type = 'purchase' AND asset_category = 'stock' AND ticker IS NOT NULL AND filing_date >= transaction_date AND superseded_by IS NULL"
+
+    def fetch(self, since):
+        for house in ("house", "senate"):
+            for sym, who, day in self.rows(f"congress-trading/resolve/main/data/trades/trades-{house}.parquet",
+                                           f"SELECT DISTINCT ticker, coalesce(bioguide_id, member_name), filing_date::VARCHAR FROM {{f}} WHERE {self.bought} AND filing_date >= '{since}' ORDER BY ALL"):
+                yield Row("person", sym, dict(kind=self.name, person=who, place=None), day, day)
+
+
+class Investors(Table):
+    name, label = "investors", "Famous investors' reports"
+    used_for = "The 10 biggest stocks of 28 of them, public about 45 days after each quarter"
+    places = 10
+    books = "institutional-portfolio-13f"
+
+    def fetch(self, since):
+        for year in range(cal.as_date(since).year, cal.now().year + 1):
+            try:
+                files = self.get(f"{self.hub}api/datasets/ZipLime/{self.books}/tree/main/data/managers/knowledge_year={year}")
+            except Down:
+                raise
+            except SourceError:                                 # nobody has filed in the new year yet
+                continue
+            for f in files:
+                if f["path"].endswith(".parquet"):
+                    for sym, who, moment, place in self.rows(f"{self.books}/resolve/main/{f['path']}", f"""
+                            SELECT unnest(names), manager, moment, place FROM (SELECT manager, epoch(knowledge_date) AS moment, list(DISTINCT ticker) AS names, row_number() OVER (PARTITION BY manager, moment ORDER BY min(rank)) AS place
+                            FROM {{f}} WHERE status NOT IN ('EXITED', 'SNAPSHOT') AND NOT is_etf AND ticker IS NOT NULL GROUP BY manager, moment, cusip) WHERE place <= {self.places} ORDER BY ALL"""):
+                        at = _utc(moment)
+                        if at >= str(since):
+                            yield Row("person", sym, dict(kind=self.name, person=who, place=place), at[:10], at)
 
 
 class Bluesky(Source):

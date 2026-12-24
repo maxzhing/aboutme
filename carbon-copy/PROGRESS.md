@@ -22,16 +22,16 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,736 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,755 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
 | Short term, per year, 1999 to 2026 | 15.8% | 7.9% | 12.1% |
-| Long term, per year, 2010 to 2026 | 12.6% | 13.0% | 10.6% |
+| Long term, per year, 2010 to 2026 | 13.4% | 13.0% | 9.8% |
 | Short term: picks that beat the fund (5,385 picks) | 53% | | 50% |
 | Long term, the Rider's half only: picks that beat the fund (10,770 picks) | 51% | | 48% |
 
-`engine/lab_right.py` measures it. Companies that failed are missing from the old prices, which flatters all of it. Alone, the Rider made 11.3% a year from 1999 on, and random stocks from its list 11.1%: no skill to see there.
+`engine/lab_right.py` measures it. Companies that failed are missing from the old prices, which flatters all of it. Long term made 12.6% a year before wrong company numbers were fixed, 13.1% after that, and 13.4% with the two newest clues, which have some hindsight in them. So it's a tie with the fund. Alone, the Rider made 11.3% a year from 1999 on, and random stocks from its list 11.1%: no skill to see there.
 
 ## Skill test (200 runs at each level)
 
@@ -58,15 +58,17 @@ With company clues from real SEC filings:
 
 | Period | Long term | Short term | S&P 500 fund | Typical random picker (long, short) |
 |---|---|---|---|---|
-| 2010 to 2016, practice | $43,891 | $50,234 | $45,504 | $42,661, $42,844 |
-| 2017 to Nov 2020, sealed | $30,945 | $59,439 | $33,615 | $28,478, $27,629 |
-| 2021 to Nov 2026, second exam | $42,693 | $54,205 | $40,245 | $35,504, $35,349 |
+| 2010 to 2016, practice | $42,167 | $50,234 | $45,504 | $41,951, $42,844 |
+| 2017 to Nov 2020, sealed | $33,177 | $59,439 | $33,615 | $26,249, $27,629 |
+| 2021 to Nov 2026, second exam | $46,479 | $54,205 | $40,245 | $34,774, $35,349 |
+
+Long term was run again on December 24, 2026, after wrong company numbers were fixed and with the two newest clues. Before, it was $43,891, $30,945 and $42,693. With the fixed numbers and without the two clues: $45,305, $31,330 and $43,897.
 
 What this says, good and bad:
 
-- **Long term with company clues trailed the fund in two of three periods,** and beat it by 6% over 6 years in the third.
+- **Long term with company clues trailed the fund in two of three periods,** the second time by 1%, and beat it by 15% over 6 years in the third.
 - **Don't lean on that third one.** Before the review's fixes, the same years gave $33,867. The old code wrongly blocked stocks for routine filings. Undoing the fixes in different mixes gave $38,208 to $46,914, so small rules move the result more than any skill does. Six other start days all ended $2,900 to $7,600 ahead, and scrambled later prices changed no earlier day, so it isn't a leak. These periods have now been looked at more than once, so they are no longer clean exams.
-- **The analysts have no proven skill.** Their scores were +0.000, +0.031 and +0.018 on a scale where 0 is a coin flip. None is far enough from 0 to rule out luck.
+- **The analysts have no proven skill.** Their scores were +0.001, +0.034 and +0.018 on a scale where 0 is a coin flip. None is far enough from 0 to rule out luck.
 - **Short term did better, with wild swings.** Its worst fall was 60%, and it was up to 42% behind the fund. Five stocks at a time is mostly luck.
 - **The 2017 to 2020 short-term result is "too good",** so it was treated as a leak. Replacing every price after a day changed nothing before it. Week-old information gave $66,180 and two-week-old $47,497. So it isn't a leak.
 - Dead companies are missing from the old prices: 74% of the index has prices in 2001 to 2012, 84% in 2010 to 2016, and 92% or more later. That flatters every result.
@@ -105,11 +107,43 @@ The eighth round, plan committed first (`engine/lab_calm.py`), one idea with one
 
 **It failed for both rules, so it stays out,** and by the plan it isn't tried again on old prices. The falls got smaller everywhere, but the winners that make the money are among the wild ones.
 
+## Copying people who may know more (past-data test, December 24, 2026)
+
+The tenth round, plan committed first (`engine/lab_people.py`). It brought facts that no test here had looked at, from official US filings, each with the day it became public. The files are open copies by ZipLime on Hugging Face (Apache-2.0 and CC0). Each month: the 10 stocks that the most people bought or own. From $20,000, 4 start days, the 1,750 most traded stocks:
+
+| Copy | 2006 to 2012 | 2013 to Nov 2020 | 2021 to Dec 2026 | Lead over random stocks, t |
+|---|---|---|---|---|
+| 28 famous investors, their 10 biggest stocks | | $58,920 to $62,385 (from 2014) | $43,458 to $54,707 | 2.1 |
+| Members of Congress | | $41,788 to $56,826 (from 2014) | $40,564 to $53,782 | 2.1 |
+| Company bosses | $42,604 to $47,026 | $29,462 to $45,962 | $38,097 to $52,465 | 0.9 |
+| The biggest jumps after an earnings report | $99,278 to $180,383 | $60,216 to $106,083 | $5,022 to $8,292 | 0.5 |
+| S&P 500 fund | about $25,000 | about $54,000 (from 2014: $42,000) | about $41,000 | |
+
+- **Nobody gets copied.** The rule asked for a t of 2.5. Famous investors and Congress were ahead of the fund on all 16 tries each (both lists of stocks), but the lead isn't steady enough to rule out luck. The 28 names were also chosen in 2026, when everybody knew who had become famous.
+- **Two new clues passed, and Owners uses them now:** how many famous investors have a stock among their 10 biggest (score 0.018, t 2.9), and how many members of Congress reported buying it in 90 days (0.031, t 4.2). Each counts once.
+- **How strong are they really?** Much of it is just "big company". Compared with stocks of the same size, Congress keeps 0.017 (t 3.6) and famous investors 0.007 (t 1.5). On S&P 500 companies alone both scores are above 0 but small (0.013 and 0.014).
+- Buying by company bosses, which was in from the start, scored 0.001: a coin flip. It wasn't below 0 on both lists, so by the rule it keeps its one vote. Stocks with 3 buyers weren't missing from the prices more often than others (29% and 29%, 14% and 13%, 1% and 4%).
+- Looked at afterwards: the whole long-term program on S&P 500 companies made $42,167, $33,177 and $46,479 with both clues, and $45,305, $31,330 and $43,897 without them. The fund made $45,504, $33,615 and $40,245. Worse in the first period, better in the other two, and the investors were chosen with hindsight.
+
 ## A mistake that was found and fixed (December 24, 2026)
 
 **Tickers get reused, and the program joined the prices of two companies.** SpaceX went public on June 12, 2026 under SPCX, which had been a small $22 fund until April. That looked like "+488% in a year", so on December 23 the Rider and short term both ordered it. It opened above their price limit, so nothing was bought. Now a ticker that was silent for 5 trading days, or that opens at 8 times its last price without a split, starts over with an empty history (`engine/load.py`, `tests/test_owner.py`). A new company can only be picked after a year of its own prices: SpaceX in June 2027. Twelve tickers were cut on the live data, among them Figma, Barrick and Bank of New York. Loading all prices also went from about 5 minutes to under 1.
 
 **The SEC moved its text search, and nobody noticed.** The old address answers "forbidden" now, so the boom radar had been working without two of its clues (how many filings name a theme, and new theme funds). The state of the source looked fine, because other SEC calls worked. The new address is in, and a test pins it. "Suggested new themes" also showed computer codes from inside the filings. Those are cut out now.
+
+**The AI had read wrong company numbers.** Its list of best ideas had TKO in it, because TKO looked as if it had bought back 63% of its own shares. It hadn't. So every number that the live AI reads was checked for its extremes, and against a second number that has to fit. What was wrong, and is fixed now (`tests/test_true_numbers.py`, `tests/test_fundamentals.py`):
+
+| Mistake | How many of about 1,750 stocks |
+|---|---|
+| Profits from proxy statements. Their table about the bosses' pay repeats 5 years of profit, often typed 1,000 times too small or too big, and it replaced the real number | 124 |
+| Numbers that a company stopped naming years ago still counted as this year's. Booking's profit was from 2015, and some purchases of own shares from 2013 | 473, and for 411 the number was more than a year old |
+| Reports that were missing. Since the end of April 2026, the SEC's list of all numbers leaves some out, mostly from companies that file together with a subsidiary, like NextEra, Duke and Prologis. They are now read from the report itself | 67, with 102 reports |
+| Share counts: typing mistakes, spin-offs that were listed as splits, companies that count another kind of their shares now | 21 |
+| Spin-offs and special dividends that the price service forgot, so the stock seemed to crash. Prices are now compared with the backup once a week, and an account that held one gets the value afterwards | 4 |
+| "An investor who pushes for changes bought in", when the company itself had bought shares of another one | 2 found, and all are checked now |
+| The number of a whole year, filed as the one of its last quarter | 14 |
+
+On past data the fixes made long term a little better in all three periods, from $43,891, $30,945 and $42,693 to $45,305, $31,330 and $43,897. Still open: 180 companies now have no free cash flow, because they call their spending on buildings and machines something the program doesn't know. Missing is better than wrong, and those names come next.
 
 ## The search for a bigger lead (past-data test, December 23, 2026)
 
@@ -218,6 +252,7 @@ The ninth round, plan and rule committed first (`engine/lab_new.py`), 4 ways to 
 | SEC company data | Works | 677 companies loaded |
 | SEC ticker list, search, insider files | Refused without an email | Set `CONTACT_EMAIL` |
 | Bluesky, Hacker News, arXiv, USAspending | Work | |
+| ZipLime on Hugging Face | Answered | Purchases by members of Congress and the 10 biggest stocks of 26 famous investors, new every night. From official filings |
 | FINRA, FRED | Off since December 24 | They work, but their terms don't allow programs that predict trades, or AI. So no count of shares sold short, and no bond spread |
 | FinBERT | Works | Runs on your computer only |
 | Finnhub | No key yet | No company news |

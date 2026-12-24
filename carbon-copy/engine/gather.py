@@ -1,12 +1,15 @@
 """Fetches everything a run needs, from the cheapest question to the most expensive one. One broken source never stops a run."""
+import json
 import re
 import tomllib
 from collections import defaultdict
 from datetime import timedelta
 
 import numpy as np
+import pandas as pd
 
 from . import cal, config, history, text
+from .book import OLD_BOOK, PEOPLE_DAYS
 from .sources import EVERY, Down, NotYet, SourceError, X, save
 
 
@@ -105,16 +108,17 @@ class Gather:
 
         def backup(s):
             index = self.store.get("sp500")
-            if not index or index["looked"] <= str(cal.add_days(until, -5)):          # which companies are in the S&P 500, once a week
+            weekly = not index or index["looked"] <= str(cal.add_days(until, -5))
+            if weekly:                                                                # which companies are in the S&P 500, once a week
                 self.store.set("sp500", dict(zip(("day", "syms"), s.members(until)), looked=str(until)))
             last = self.store.rows("SELECT MAX(day) FROM prices WHERE src='backup'")[0][0]
-            if last and (last >= str(until) or have and got is not None):
-                return 0
+            if last and (last >= str(until) or have and got is not None and not weekly):
+                return self.forgotten() if self.store.get("compared") != last else 0
             rows = list(s.fetch(cal.as_date(until) - timedelta(1250), until))
             self.restate(rows, last)
             self.store.db.execute("DELETE FROM prices WHERE src='backup'")      # this file restates its own past after every dividend
             n = save(self.store, rows)
-            return n + save(self.store, s.fund()) + save(self.store, s.vix())
+            return n + save(self.store, s.fund()) + save(self.store, s.vix()) + self.forgotten()
         self.say("  backup prices")
         self.safe("usdata", backup)
         self.labels()
@@ -128,6 +132,44 @@ class Gather:
         for r in rows:
             if r.about_date == last and r.key in old and abs(old[r.key] / r.value["c"] - 1) > 1e-4:
                 self.store.put("actions", [dict(sym=r.key, day=nxt, kind="adjust", value=old[r.key] / r.value["c"], src="backup")])
+
+    def forgotten(self):
+        """The main price service forgets a few spin-offs and special dividends. The stock then seems to fall on a day when its owners lost nothing. The backup file has them
+        inside its prices. So where the backup did much better on a day and the gap is still there a day later, its owners were given something worth the difference."""
+        q = "SELECT day, sym, c FROM prices WHERE src=? AND day>=? AND sym IN (SELECT value FROM json_each(?))"
+        first, syms = self.store.rows("SELECT MIN(day) FROM prices WHERE src='massive'")[0][0], json.dumps((self.store.get("sp500") or {}).get("syms") or [])
+        if not first:
+            return 0
+        main, back = (pd.read_sql_query(q, self.store.db, params=(x, first, syms)).pivot(index="day", columns="sym", values="c") for x in ("massive", "backup"))
+        self.store.set("compared", self.store.rows("SELECT MAX(day) FROM prices WHERE src='backup'")[0][0])
+        days, names = main.index.intersection(back.index), main.columns.intersection(back.columns)
+        if len(days) < 3 or not len(names):
+            return 0
+        main, back = main.loc[days, names].ffill().to_numpy(float), back.loc[days, names].ffill().to_numpy(float)
+        gap, at, taken = (back[1:] / back[:-1]) / (main[1:] / main[:-1]), {s: i for i, s in enumerate(names)}, set()
+        for s, d, kind, x in self.store.rows("SELECT sym, day, kind, value FROM actions WHERE day>? AND day<=? AND kind IN ('split','dividend')", (days[0], days[-1])):
+            t = days.searchsorted(d) - 1
+            if s in at:
+                gap[t, at[s]] *= 1 / x if kind == "split" else max(.05, 1 - x / main[t, at[s]])
+                taken |= {(t, at[s])} if kind == "split" else set()
+        least, slip, n = 1 + self.cfg["sources"]["forgotten_gap"], 1 + self.cfg["sources"]["forgotten_gap"] / 2, 0
+        for i, s in enumerate(names):
+            for t in range(len(gap) - 2, -1, -1):                          # the newest first
+                x = gap[t, i]
+                if not x >= least or (t, i) in taken or not np.nanprod(gap[max(0, t - 1):t + 2, i]) >= slip or not 1 / 1.1 < np.nanprod(gap[t + 1:, i]) < 1.1:
+                    continue                                               # it was a slip in the backup, or the ticker belonged to another company then
+                gap[t, i] = 1
+                n += self.store.put("actions", [dict(sym=s, day=days[t + 1], kind="split", value=round(x, 4), src="backup")])
+                self.owed(s, days[t + 1], main[t, i] * (1 - 1 / x))
+        return n
+
+    def owed(self, sym, day, usd):
+        """The practice accounts that held it on that day get the value now, like a dividend that comes late. A day that isn't booked yet needs nothing: it comes with the split."""
+        held = any(p["since"] < day for a in (self.store.get("accounts") or {}).values() for h in a["halves"].values() for q, p in h["pos"].items() if q == sym)
+        if held and day <= (self.store.get("last_day") or ""):
+            nxt = str(cal.fill_day(self.now))
+            self.store.put("actions", [dict(sym=sym, day=nxt, kind="late", value=round(usd, 4), src="backup")])
+            self.store.set("ahead", (self.store.get("ahead") or []) + [[nxt, sym, "late", round(usd, 4)]])
 
     def labels(self):
         """Names, sectors and the 70 or so industries, from the free company list."""
@@ -221,6 +263,12 @@ class Gather:
             finally:
                 keep()
             self.covers("filings", until - timedelta(400))
+            n += self.lost(s, want, until, patience)
+            for i, url in self.store.rows(f"""SELECT id, url FROM filings WHERE form IN ('SC 13D','SCHEDULE 13D') AND read=0 AND public_at>=?
+                                              AND cik IN ({','.join('?' * len(want))})""", (str(until - timedelta(130)), *want)):
+                about = patience.ask(lambda url=url: s.about(url))
+                if about:                                          # it counts for the company whose shares were bought, not for the one that bought them
+                    self.store.db.execute("UPDATE filings SET cik=?, read=1 WHERE id=?", (about, i))
             return n
         self.safe("sec", sec)
         have, want, y, q = self.store.get("insiders_quarters", []), [], until.year, (until.month - 1) // 3 + 1
@@ -256,7 +304,36 @@ class Gather:
                 self.covers("shorts", until - timedelta(60))
             return n
         self.safe("finra", shorts)
+
+        def people(s):
+            rows = list(s.fetch(until - timedelta(OLD_BOOK)))
+            if rows:
+                self.covers(s.name, until - timedelta(OLD_BOOK - PEOPLE_DAYS))
+                self.store.set(f"{s.name}_until", max(r.public_at for r in rows)[:10])
+            return save(self.store, rows)
+        for name in ("congress", "investors"):
+            self.safe(name, people)
         self.safe("finnhub", lambda s: save(self.store, s.fetch(until - timedelta(7))))
+
+    def lost(self, s, ciks, until, patience):
+        """Since the end of April 2026, the SEC's list of all numbers leaves out some reports, mostly those that a company files together with its subsidiaries.
+        They are read one by one."""
+        since, have, ciks, empty = str(until - timedelta(400)), defaultdict(set), set(ciks), self.store.get("reports_empty", [])
+        for c, d in self.store.rows("SELECT DISTINCT cik, filed FROM facts WHERE filed>=?", (since,)):
+            have[c].add(d)
+        n, k = 0, 0
+        for i, c, url, form, at in self.store.rows("SELECT id, cik, url, form, public_at FROM filings WHERE form IN ('10-K','10-Q') AND public_at>=? ORDER BY public_at", (since,)):
+            if c not in ciks or i in empty or not url or have[c] & {str(cal.as_date(at) + timedelta(d)) for d in range(5)}:
+                continue
+            got = patience.ask(lambda: s.report(c, url, form, at))
+            if got:
+                n, k = n + save(self.store, got), k + 1
+            elif got is not None:
+                empty.append(i)                                    # a report without numbers that a computer can read
+        self.store.set("reports_empty", empty)
+        if k:
+            self.say(f"  {k} reports were missing from the SEC's list of numbers and were read one by one")
+        return n
 
     def form4s(self, s, cik, forms4, since):
         return sum(save(self.store, s.form4(cik, acc, doc, at)) for acc, doc, at in forms4 if at[:10] >= since)

@@ -7,7 +7,7 @@ import pandas as pd
 
 from . import config
 from .book import Book
-from .fundamentals import FEATURES
+from .fundamentals import FEATURES, RULES, is_report, real_split
 from .history import coded
 from .market import Market
 
@@ -156,12 +156,12 @@ def _fund_table(store, cik, splits):
     n, last = store.rows("SELECT COUNT(*), MAX(filed) FROM facts WHERE cik=?", (cik,))[0]
     if not n:
         return None
-    key = hashlib.sha256(json.dumps([cik, n, last, splits, FEATURES]).encode()).hexdigest()[:20]
+    key = hashlib.sha256(json.dumps([cik, n, last, splits, FEATURES, RULES]).encode()).hexdigest()[:20]
     path = config.data_dir("cache", "fund") / f"{cik}-{key}.npz"
     if path.exists():
         z = np.load(path)
         return [str(d) for d in z["filed"]], z["table"]
-    c = Company(store.dicts("SELECT concept, start, end, value, filed, form FROM facts WHERE cik=?", (cik,)), splits)
+    c = Company([r for r in store.dicts("SELECT concept, start, end, value, filed, form FROM facts WHERE cik=?", (cik,)) if is_report(r["form"])], splits)
     filed, table = c.table()
     for old in path.parent.glob(f"{cik}-*.npz"):
         old.unlink()
@@ -173,8 +173,9 @@ def book(store, m, cfg):
     b = Book()
     by_cik = {c: s for s, c in m.cik.items() if c}
     splits = {}
-    for a in store.dicts("SELECT sym, day, value FROM actions WHERE kind='split'"):
-        splits.setdefault(a["sym"], []).append((a["day"], a["value"]))
+    for a in store.dicts("SELECT sym, day, value FROM actions WHERE kind='split' AND src!='backup'"):
+        if real_split(a["value"]):
+            splits.setdefault(a["sym"], []).append((a["day"], a["value"]))
     for s, cik in m.cik.items():
         b.splits[s] = sorted(splits.get(s, []))
         if cik:
@@ -188,6 +189,11 @@ def book(store, m, cfg):
         if r["cik"] in by_cik:
             b.add("insiders", by_cik[r["cik"]], r["public_at"], r["person"], r["code"], r["officer"], r["plan"], r["usd"])
     b.form4, b.form4_all = store.get("form4_read", {}), store.get("insiders_until", "9999")
+    for r in store.dicts("SELECT * FROM people"):
+        b.add(r["kind"], r["sym"], r["public_at"], r["person"])
+        if r["kind"] == "investors":
+            b.reports[r["person"]].add(r["public_at"])
+    b.congress_until = store.get("congress_until", "0000")
     allowed = cfg["sources"]["finra_on"]                        # counts saved before the terms were read aren't used either
     for r in store.dicts("SELECT sym, public_at, shares FROM shorts") if allowed else ():
         b.add("shorts", r["sym"], r["public_at"], r["shares"])
