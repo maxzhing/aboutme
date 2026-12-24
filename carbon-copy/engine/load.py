@@ -18,6 +18,21 @@ def _table(df, col, days, syms):
     return df.pivot(index="day", columns="sym", values=col).reindex(index=days, columns=syms).to_numpy(float)
 
 
+def new_owner(c, gap, jump):
+    """The day each stock's own history begins, 0 for nearly all of them. A ticker that is silent for `gap` trading days, or opens at
+    `jump` times its last price, went to another company: SpaceX got the ticker of a small fund. Nothing older may count.
+    Only days with prices for most stocks can be silent, so a source that was down doesn't look like that."""
+    live, start = np.isfinite(c), np.zeros(c.shape[1], int)
+    heard = np.cumsum(live.mean(1) > .5)
+    for i in range(c.shape[1]):
+        k = np.where(live[:, i])[0]
+        x, y = k[:-1], k[1:]
+        new = np.where((heard[y - 1] - heard[x] >= gap) | (c[y, i] >= jump * c[x, i]))[0]
+        if len(new):
+            start[i] = y[new[-1]]
+    return start
+
+
 def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
     """Everything up to `until`. `keep` names stocks that must be there even if they no longer count, like held ones."""
     until = str(until)
@@ -33,8 +48,8 @@ def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
     syms = sorted((syms | set(keep)) - {"SPY"})
     if not syms:
         return None
-    df = pd.read_sql_query("SELECT sym, day, o, h, l, c, v, vw, src FROM prices WHERE day>=? AND day<=?", store.db, params=(days[0], until))
-    df = df[df.sym.isin(set(syms) | {"SPY"})]
+    df = pd.read_sql_query("SELECT p.sym, p.day, p.o, p.h, p.l, p.c, p.v, p.vw, p.src FROM json_each(?) w CROSS JOIN prices p ON p.sym=w.value WHERE p.day>=? AND p.day<=?",
+                           store.db, params=(json.dumps(syms + ["SPY"]), days[0], until))          # stock by stock, because the whole table takes minutes
     main = df[df.src != "backup"]
     first = main.groupby("sym").day.min()
     back = df[df.src == "backup"]
@@ -54,10 +69,22 @@ def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
     adj = {k: raw[k] * f for k in ("o", "h", "l", "c", "vw")}
     seen, seen_avg = raw["c"].copy(), raw["vw"].copy()              # the prices people really paid
     dv = raw["c"] * raw["v"]
+    u, n = cfg["universe"], len(syms)
+
+    def forget():
+        """Another company's prices leave the tables that decide. The prices people paid stay, because the money code needs every one."""
+        born = new_owner(adj["c"][:, :n], u["new_owner_gap"], u["new_owner_jump"])
+        for i in np.where(born)[0]:
+            for x in (*adj.values(), dv):
+                x[:born[i], i] = np.nan
+        return born
+    born = forget()
     if len(back):                                                  # older or missing history from the backup, joined where the two meet
         b = {k: _table(back, k, days, syms + ["SPY"]) for k in ("o", "h", "l", "c", "v", "vw")}
         for s, i in at.items():
-            t0 = di.get(first.get(s), None)
+            t0, own = di.get(first.get(s), None), i == n or not born[i]
+            if not own:
+                t0 = born[i]
             if t0 is None:
                 sel, x = np.ones(len(days), bool), 1.0
             else:
@@ -67,8 +94,10 @@ def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
                 sel, x = np.arange(len(days)) < t0, adj["c"][near[0], i] / b["c"][near[0], i]
             for k in adj:
                 adj[k][sel, i] = b[k][sel, i] * x
-            seen[sel, i], seen_avg[sel, i] = b["c"][sel, i], b["vw"][sel, i]
+            if own:
+                seen[sel, i], seen_avg[sel, i] = b["c"][sel, i], b["vw"][sel, i]
             dv[sel, i] = (b["c"] * b["v"])[sel, i]
+        forget()
     j = at["SPY"]
     spy, spa = adj["c"][:, j].copy(), adj["vw"][:, j].copy()
     tr = dict(store.rows("SELECT day, value FROM series WHERE name='SPY_TR' AND day>=? AND day<=?", (days[0], until)))
@@ -86,7 +115,6 @@ def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
     e = int(np.where(good)[0][-1]) + 1                              # without a price for the fund a day can't be used
     lo = int(np.where(~good[:e])[0][-1]) + 1 if (~good[:e]).any() else 0
     cut = slice(lo, e)
-    n = len(syms)
     c = adj["c"][cut, :n]
     spa = np.where(np.isfinite(spa), spa, spy)
     with np.errstate(all="ignore"):
@@ -106,6 +134,9 @@ def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
                names=[x.get("name") or s for s, x in zip(syms, info)], sector=sector, sectors=sectors, industry=industry, industries=industries,
                vix=series("VIX"), hy=series("HY"))
     m.cik = {s: x.get("cik") for s, x in zip(syms, info)}
+    index = store.get("sp500")
+    if index and index["day"] <= until:
+        m.sp500 = np.isin(syms, index["syms"])
     m.px_syms, m.px_close, m.px_avg = syms + ["SPY"], seen[cut], seen_avg[cut]
     if with_book:
         m.book = book(store, m)

@@ -90,9 +90,10 @@ def of_stock(s, i, votes, good=3, bad=2):
 
 def of_ride(p):
     """Why the Rider or short term holds a stock."""
+    big = p.get("sp500")                                       # short term only looks at S&P 500 companies
     if p["why"] == "industry":
-        return [f"{p['industry']} is the {ORD[p['place']]}hottest industry: {pct(p['heat'], True)} in 12 months", "It is the industry's most traded company"]
-    return [f"Among the strongest 10% of stocks: {pct(p['strength'], True)} in the year to last month", "One of the most traded of those"]
+        return [f"{p['industry']} is the {ORD[p['place']]}hottest industry{' of the S&P 500' if big else ''}: {pct(p['heat'], True)} in 12 months", "It is the industry's most traded company"]
+    return [f"Among the strongest 10% of {'S&P 500 companies' if big else 'stocks'}: {pct(p['strength'], True)} in the year to last month", "One of the most traded of those"]
 
 
 def ride_worry(p):

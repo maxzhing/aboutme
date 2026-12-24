@@ -383,6 +383,9 @@ class Engine:
             blocked = skeptic.trouble(v, cfg) | {v.at[q]: "It is being sold in an emergency" for q in urgent if q in v.at}
             for mode, half, mod, slots in (("long", "rider", rider, cfg["rider"]), ("short", "short", short, cfg["short"])):
                 r = mod.decide(v, ok, cfg, blocked)
+                if r.get("missing"):
+                    self.tell("list", "The list of S&P 500 companies couldn't be loaded, so short term keeps what it has this month.")
+                    continue
                 off = accs[mode]["halves"][half]["brake"].get("out")
                 size = (self.share() if mode == "long" else 1.0) / (slots["industries"] + slots["winners"])
                 target = {} if r["wait"] or off else {v.syms[p["i"]]: size for p in r["picks"]}

@@ -18,7 +18,7 @@ class Market:
 
     def __init__(self, days, syms, o, h, l, c, v, raw, dv, spy_close, spy_avg, avg=None, names=None, sector=None, sectors=(),
                  industry=None, industries=(), member=None, vix=None, hy=None, book=None, themes=None,
-                 raw_known=True):
+                 raw_known=True, sp500=None):
         self.days = np.asarray(days)
         self.syms = [str(s) for s in syms]
         self.o, self.h, self.l, self.c, self.v, self.raw, self.dv = o, h, l, c, v, raw, dv
@@ -31,6 +31,7 @@ class Market:
         self.industry = np.full(n, -1) if industry is None else np.asarray(industry)
         self.industries = list(industries)
         self.member = member
+        self.sp500 = sp500                     # which stocks are in the S&P 500 now, or None when nobody knows
         self.raw_known = raw_known             # False when old prices were already changed for later splits, so a price floor would peek
         self.vix, self.hy = vix, hy
         self.book = book                       # book.Book: filings, news, posts, each with the time it became public
@@ -49,7 +50,7 @@ class Market:
         m = copy.copy(self)
         T = len(self.days)
         for k, x in list(vars(self).items()):
-            if isinstance(x, np.ndarray) and x.ndim and len(x) == T and k not in ("sector", "industry"):
+            if isinstance(x, np.ndarray) and x.ndim and len(x) == T and k not in ("sector", "industry", "sp500"):
                 setattr(m, k, x[:e])
         return m
 
@@ -73,6 +74,7 @@ class View:
         self.syms, self.names, self.sector, self.sectors = m.syms, m.names, m.sector, m.sectors
         self.industry, self.industries, self.themes, self.at = m.industry, m.industries, m.themes, m.at
         self.member, self.raw_known = None if m.member is None else m.member[t], m.raw_known
+        self.sp500 = m.sp500 if self.member is None else self.member
         self.vix = None if m.vix is None else m.vix[:e]
         self.hy = None if m.hy is None else m.hy[:e]
         self.book = None if m.book is None else m.book.as_of(cutoff or self.day)

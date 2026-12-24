@@ -17,7 +17,7 @@ VIX = "https://raw.githubusercontent.com/datasets/finance-vix/main/data/vix-dail
 
 class USData(Source):
     name, label = "usdata", "Backup prices (us-stock-data)"
-    used_for = "Prices of about 500 big companies if Massive is down, and older history"
+    used_for = "Which companies are in the S&P 500, their prices if Massive is down, and older history"
 
     def newest(self, day):
         """The newest file that exists, looking back a week."""
@@ -39,6 +39,17 @@ class USData(Source):
                     old.unlink()
             return d, path
         raise NotYet("No new backup file in the last week")
+
+    def members(self, day):
+        """The companies in the newest file, which holds the S&P 500 as it was that week."""
+        d, path = self.newest(day)
+        with tarfile.open(path) as t:
+            f = next((x for x in t if x.name.endswith("/instruments/all.txt") and "/._" not in x.name), None)
+            rows = [x.split("\t") for x in t.extractfile(f).read().decode().splitlines() if x.strip()] if f else []
+        names = sorted(r[0].upper() for r in rows if r[-1] >= str(cal.add_days(d, -5)))           # a stock whose prices stopped has left
+        if not 480 <= len(names) <= 520:
+            raise SourceError(f"The list of S&P 500 companies has {len(names)} names, so it isn't used")
+        return str(d), names
 
     def cleaned(self, day):
         """The same rules as modes.clean(), run on the newest file."""

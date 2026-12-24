@@ -58,6 +58,29 @@ What this says, good and bad:
 
 Final training after the exams moved the votes: Quality 13 to 21.6, Growth 12 to 15.9, Ripple 5 to 12.3, Owners 25 to 20.9, Trend 18 to 16.7, and Value 18 to 0.5. Value did badly in 2017 to 2020. That's what the formula says, and it's a big move on weak evidence.
 
+## Which stocks should it pick from? (past-data test, December 24, 2026)
+
+**The tests above only used S&P 500 companies, but the live AI picked from every stock that trades at least $20 million a day, about 1,750 of them.** Two new rounds looked at that. Plans and pass rules were committed first (`engine/lab_wide.py`, `engine/lab_fresh.py`). New prices: an open file on Hugging Face with 12,749 US and 2,745 Hong Kong stocks. Middle result of 4 start days, from $20,000:
+
+| | 1999 and 2000, never looked at before | 2001 to 2012 | 2013 to Nov 2020 | 2021 to Dec 2026 |
+|---|---|---|---|---|
+| Rider, long list | $33,452 | $23,867 | $95,780 | $36,712 |
+| Rider, S&P 500 only | $27,348 | $31,486 | $70,096 | $43,342 |
+| Short term, long list | $30,535 | $32,184 | $179,378 | $38,069 |
+| **Short term, S&P 500 only** | **$37,218** | **$36,990** | **$110,785** | **$56,736** |
+| Random picker, S&P 500 only | $27,164 | $71,692 | $48,436 | $38,230 |
+| S&P 500 fund | $21,415 | $26,701 | $54,124 | $41,117 |
+
+- **Short term changed: from January's list on it only picks S&P 500 companies.** It passed all four conditions: more money in the two years nobody had looked at, more in 2 of the 3 later periods, ahead of the fund on at least 3 of 4 start days since 2013, and smaller falls in 3 of 4 periods. The list comes from the backup price file, once a week.
+- **The Rider didn't pass,** because it made less in 1999 and 2000. It keeps the long list. On that list it was behind the fund on 3 of 4 start days since 2021.
+- **A warning from Hong Kong, 2004 to 2026.** On its 200 most traded stocks the Rider made HK$54,037 and short term HK$67,970. A random picker made HK$75,006 and the index fund HK$82,580. The plan said what that means: neither rule may get a bigger part of the money.
+- 3,456 recipes on 4 lists (13,824 tries) gave nothing. The best of them looked no better than the best on shuffled stocks.
+- Failed companies are missing before 2024, which is why the random picker looks so good in 2001 to 2012.
+
+## A mistake that was found and fixed (December 24, 2026)
+
+**Tickers get reused, and the program joined the prices of two companies.** SpaceX went public on June 12, 2026 under SPCX, which had been a small $22 fund until April. That looked like "+488% in a year", so on December 23 the Rider and short term both ordered it. It opened above their price limit, so nothing was bought. Now a ticker that was silent for 5 trading days, or that opens at 8 times its last price without a split, starts over with an empty history (`engine/load.py`, `tests/test_owner.py`). A new company can only be picked after a year of its own prices: SpaceX in June 2027. Twelve tickers were cut on the live data, among them Figma, Barrick and Bank of New York. Loading all prices also went from about 5 minutes to under 1.
+
 ## The search for a bigger lead (past-data test, December 23, 2026)
 
 The plan and the rule for judging it were committed before the first result (`engine/lab.py`). Money from $20,000, on 4 start days in the month:

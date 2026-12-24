@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 25900,
+ "tried_before": 39730,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -113,6 +113,41 @@
    "result": "0.000, then +0.030, then +0.018. 0 is a coin flip",
    "verdict": "mixed",
    "say": "Not far enough from 0 to rule out luck in any period"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "The Rider on the list it really trades, the 1,750 most traded stocks",
+   "result": "2013 to November 2020: $86,190 to $117,162. The fund made about $54,000. 2021 to December 2026: $33,827 to $53,608. The fund made about $41,000",
+   "verdict": "bad",
+   "say": "Since 2021 it was behind the fund on 3 of 4 start days. The older tests on this page only used S&P 500 companies, which made it look better"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "3,456 ways to ride winners, on 4 lists of stocks",
+   "result": "The best one of 2001 to 2012 made $24,836 to $33,594 in 2021 to 2026. The fund made about $41,000",
+   "verdict": "bad",
+   "say": "On shuffled stocks, where nothing has skill, the best ones looked just as good. Nothing was changed"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "Short term, with S&P 500 companies only",
+   "result": "1999 and 2000, two years that no test had looked at: $37,218. The longer list made $30,535 and the fund $21,415. 2001 to 2012: $36,990, $32,184 and $26,701. 2013 to 2020: $110,785, $179,378 and $54,124. 2021 to 2026: $56,736, $38,069 and $41,117",
+   "verdict": "good",
+   "say": "It passed the rule that was written down first, so it's in the app. These are the middle results of 4 start days. In 2001 to 2012 a random picker did better still, because failed companies are missing"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "The Rider, with S&P 500 companies only",
+   "result": "1999 and 2000: $27,348. The longer list made $33,452",
+   "verdict": "bad",
+   "say": "It had to win in those 2 years and it didn't, so the Rider keeps its longer list"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "Both rules on Hong Kong stocks, 2004 to November 2026",
+   "result": "From HK$20,000 the Rider made HK$54,037 and short term HK$67,970. A random picker made HK$75,006 and Hong Kong's index fund HK$82,580",
+   "verdict": "bad",
+   "say": "A warning: riding winners doesn't work everywhere. So neither rule may get a bigger part of the money"
   },
   {
    "group": "New search, December 2026: 3,456 ways to ride winners",

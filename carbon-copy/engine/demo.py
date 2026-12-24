@@ -134,6 +134,10 @@ class World:
     HEADLINES = [("{n} beats profit estimates as orders jump", 1), ("{n} raises its full-year guidance", 1), ("{n} wins $40 million contract", 1), ("{n} misses revenue estimates", -1),
                  ("{n} cuts its full-year outlook", -1), ("{n} unveils new product line", 1), ("Regulators open probe into {n}", -1), ("Analyst raises price target on {n}", 1)]
 
+    def big(self):
+        """The made-up index: the three quarters that trade the most."""
+        return sorted(self.syms[i] for i in np.argsort(-self.usd[0], kind="stable")[:self.n * 3 // 4])
+
     def fill(self, store):
         """Put the whole world into a database, with real publishing times. The engine still only sees one day at a time."""
         from . import text
@@ -183,6 +187,7 @@ class World:
         store.set("covers", {k: self.days[0] for k in ("filings", "insiders", "shorts", "guidance", "news")} | {"crowd": self.days[-300]})
         store.set("news_read", {s: self.days[::5] + [self.days[-1]] for s in self.syms})
         store.set("theme_parts", self.themes())
+        store.set("sp500", dict(day=self.days[0], syms=self.big()))
         self.radar(store)
         store.commit()
 
@@ -218,7 +223,7 @@ def small_market(**kw):
     ind = sorted(set(w.industry))
     return Market(w.days, w.syms, o, np.maximum(o, c) * 1.004, np.minimum(o, c) * .996, c, w.usd / c, c, np.where(np.isfinite(c), w.usd, np.nan),
                   w.spy, w.spy * .9995, avg=avg, names=w.names, sector=w.sector, sectors=SECTORS,
-                  industry=[ind.index(x) for x in w.industry], industries=ind)
+                  industry=[ind.index(x) for x in w.industry], industries=ind, sp500=np.isin(w.syms, w.big()))
 
 
 class DemoGather:

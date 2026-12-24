@@ -46,3 +46,20 @@ def test_the_two_rules_on_two_lists():
     p = lab.prepare(m, 0, a, b)
     assert x["the Rider"]["money"][0] == round(20000 * float(np.prod(1 + lab.run(p, [lab.TODAY])[0])))
     assert abs(F.fall(np.array([.1, -.5, .2, -.1])) - .5) < 1e-9 and F.fall(np.array([.1, .2])) == 0
+
+
+def test_the_calmer_half():
+    from engine import lab_calm
+    m = demo.small_market(n=90, years=3.4)
+    member = W.places(m) <= 60
+    q = lab_calm.calm(m, member)
+    days = np.where(q.any(1))[0]
+    assert len(days) > 30 and not (q & ~member).any()
+    t = int(days[len(days) // 2])
+    ok = member[t] & m.live[t] & m.live[t - 252]
+    wild = np.array([np.std(m.f[t - 251:t + 1, i] / m.f[t - 252:t, i] - 1) for i in range(len(m.syms))])
+    assert abs(q[t].sum() - ok.sum() / 2) <= 1 and wild[q[t]].max() <= wild[ok & ~q[t]].min()
+    f = m.f.copy()
+    m.f = f.copy()
+    m.f[t + 1:] *= 1 + np.random.default_rng(0).random(m.f[t + 1:].shape)          # later prices change nothing
+    assert (lab_calm.calm(m, member)[t] == q[t]).all()

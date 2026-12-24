@@ -48,6 +48,7 @@ strongest         = 0.10      # "winners" come from this top slice
 [short]                       # short-term mode
 industries        = 3         # hottest industries, one company from each
 winners           = 2         # companies from the strongest 10% of stocks
+only_sp500        = true      # picks only from the S&P 500. Passed the test in engine/lab_fresh.py. The Rider didn't, so it keeps the long list
 wait_months       = 24        # same crash check as the Rider
 min_change        = 0.03      # don't resize a holding this close to its slot
 behind_sp500      = 0.50      # its only brake
@@ -57,6 +58,8 @@ rounds            = [1, 3, 6, 12]   # how many months a round can last
 min_price         = 5.50      # dollars
 min_dollar_volume = 20000000  # typical trading a day, 63-day median of close x volume
 min_history       = 252       # trading days
+new_owner_gap     = 5         # a ticker without a price for this many trading days that comes back belongs to another company, so its history starts over
+new_owner_jump    = 8         # the same when it opens at this many times its last price, and no split explains it
 funnel_text       = 150       # how many top stocks get news and filing text
 funnel_crowd      = 30        # how many get posts and tweets
 

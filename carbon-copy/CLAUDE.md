@@ -11,6 +11,7 @@ Practice-money stock engine (Python) plus a one-file app. `SPEC.md` is the sourc
 - All numbers live in `config.toml`. No magic numbers in code. The learning part never writes to that file.
 - The ledger (`data/ledger/`) is append-only and hash-chained. Never edit, reset or back-date it.
 - Daytime visits (`daytime.py`) may only trade what a morning run already ordered, plus the emergency sale from `config.toml`. The hourly graph must match the official result to the cent (`tests/test_daytime.py`), and no decision, grade or score uses it.
+- Short term only picks S&P 500 companies, the Rider the long list. Neither may get a bigger part of the money: both lost to a random picker in Hong Kong (`engine/lab_fresh.py`).
 - Missing data stays missing. Sample data exists only under `carbon demo`, in its own folder.
 - A past-data result is always labelled "past-data test", next to how many recipes were tried.
 - A search for better rules goes in `engine/lab*.py`: write the plan and the pass rule, commit, and only then run it.

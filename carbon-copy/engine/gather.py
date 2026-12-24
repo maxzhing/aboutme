@@ -104,6 +104,9 @@ class Gather:
         got = self.safe("massive", massive)
 
         def backup(s):
+            index = self.store.get("sp500")
+            if not index or index["looked"] <= str(cal.add_days(until, -5)):          # which companies are in the S&P 500, once a week
+                self.store.set("sp500", dict(zip(("day", "syms"), s.members(until)), looked=str(until)))
             last = self.store.rows("SELECT MAX(day) FROM prices WHERE src='backup'")[0][0]
             if last and (last >= str(until) or have and got is not None):
                 return 0
