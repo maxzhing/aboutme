@@ -70,3 +70,10 @@ def test_a_company_with_two_tickers_counts_once():
     assert np.isfinite(c[:, 1]).all() and np.isfinite(c[:, 2]).all() and np.isfinite(c[:, 4]).all()
     left = np.isfinite(c[:, 3])
     assert not left[:250].any() and left[420:].all()
+
+
+def test_a_split_the_file_forgot_30_years_ago_is_no_crash():
+    assert W.forgotten_split("1996-06-13", 1.3062 / 13, [("2000-01-19", 2.), ("2026-06-12", 10.)])
+    assert W.forgotten_split("1996-08-22", 9.846 / 27.125, [("2026-08-17", 2.793)])
+    assert not W.forgotten_split("2000-09-29", .48, [("2005-02-28", 2.), ("2014-06-09", 7.), ("2020-08-31", 4.)])          # a real crash of half stays
+    assert not W.forgotten_split("1997-03-24", .375, [("2007-11-27", 2.), ("2026-06-12", 10.)])

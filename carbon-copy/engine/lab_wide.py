@@ -26,13 +26,14 @@ import json
 import os
 import sys
 import time
+from datetime import date
 
 import numpy as np
 
 from . import config, history, lab
 from .market import Market
 
-HF = "https://huggingface.co/datasets/defeatbeta/yahoo-finance-data/resolve/main/data/US/"
+HF = "https://huggingface.co/datasets/defeatbeta/yahoo-finance-data/resolve/main/data/"
 LISTS = (250, 500, 1000, 1750)
 NOW, LUCK = 1750, 8
 SHORT = tuple({**dict(zip(lab.GRID, lab.TODAY)), "n": 0}.values())
@@ -69,6 +70,15 @@ def split_dividends(rows, splits):
         out.append((day, a))
         after = a
     return out[::-1]
+
+
+def forgotten_split(day, ratio, splits):
+    """The file never divides prices older than 30 years by a new split, so 30 years before each split there is a fake jump of exactly that size."""
+    for d, f in splits:
+        old = date(int(d[:4]) - 30, int(d[5:7]), min(28, int(d[8:10])))
+        if abs((date.fromisoformat(day) - old).days) <= 10 and abs(ratio * f - 1) < .06:
+            return True
+    return False
 
 
 def repair(r, usd):
@@ -108,13 +118,13 @@ def one_company(C):
     return np.isfinite(C).sum(0) < YEAR
 
 
-def clean(days, names, P, moves):
+def clean(days, names, P, moves, most=NOW, frozen=FROZEN):
     """P: open, high, low, close, volume (days x stocks). moves: each day's total return. Keeps the stocks that were ever on the longest list."""
     c, usd, shares = P["close"], np.nan_to_num(P["close"] * P["volume"]), np.nan_to_num(P["volume"])
     ever = np.zeros(len(names), bool)
     for t in range(62, len(days), 21):
         x = usd[t - 62:t + 1].mean(0)
-        ever |= (x >= np.sort(x)[-min(NOW, len(x))]) & (x > 0)
+        ever |= (x >= np.sort(x)[-min(most, len(x))]) & (x > 0)
     keep, C, bad = [], np.full(c.shape, np.nan, "f8"), 0
     for j in np.where(ever)[0]:
         g = np.where(np.isfinite(c[:, j]) & (c[:, j] > 0))[0]
@@ -126,7 +136,7 @@ def clean(days, names, P, moves):
         r = np.nan_to_num(moves[g, j])
         r[0] = 0
         r, n = repair(r, shares[g, j])
-        if n > REPAIRS or (np.abs(r[1:]) < 1e-9).mean() > FROZEN:
+        if n > REPAIRS or (np.abs(r[1:]) < 1e-9).mean() > frozen:
             bad += 1
             continue
         x = np.cumprod(1 + r)
@@ -146,7 +156,6 @@ def clean(days, names, P, moves):
 
 
 def build():
-    import duckdb
     names_ok, d = companies(), config.data_dir("lab")
     d.mkdir(exist_ok=True)
     root = os.path.join(history.folder(), "us")
@@ -170,15 +179,28 @@ def build():
         last[on] = c[on]
     np.savez(d / "wide_old.npz", **clean(days, names, P, moves), spy=m.spy, spy_avg=m.spy_avg)
 
-    files = {n: d / f"{n}.parquet" for n in ("stock_prices", "stock_dividend_events", "stock_split_events")}
+    names, P, moves, days = from_file("US", names_ok, "SPY", "2018-01-02")
+    S = names.index("spy")
+    fund = np.cumprod(1 + np.nan_to_num(moves[:, S])) * 100
+    mid = np.mean([P[f][:, S] for f in ("open", "high", "low", "close")], 0) / P["close"][:, S] * fund
+    rest = [j for j in range(len(names)) if j != S]
+    P = {f: x[:, rest] for f, x in P.items()}
+    np.savez(d / "wide_new.npz", **clean(days, [names[j] for j in rest], P, moves[:, rest]), spy=fund, spy_avg=mid)
+
+
+def from_file(land, names_ok, clock, since, until="9999", fund="spy"):
+    """One country's prices from the open file: names, prices, every day's total return, days. `clock` is a symbol that trades every day."""
     import urllib.request
+
+    import duckdb
+    files = {n: config.data_dir("lab") / f"{'' if land == 'US' else land.lower() + '_'}{n}.parquet" for n in ("stock_prices", "stock_dividend_events", "stock_split_events")}
     for n, f in files.items():
         if not f.exists():
-            urllib.request.urlretrieve(HF + n + ".parquet", f)
+            urllib.request.urlretrieve(HF + land + "/" + n + ".parquet", f)
     q = duckdb.connect()
-    since, prices = "2018-01-02", f"'{files['stock_prices']}'"
-    days = np.array([str(x[0]) for x in q.execute(f"SELECT DISTINCT report_date FROM {prices} WHERE symbol='SPY' AND report_date >= '{since}' ORDER BY 1").fetchall()])
-    names = sorted({x[0] for x in q.execute(f"SELECT DISTINCT lower(symbol) FROM {prices}").fetchall()} & set(names_ok)) + ["spy"]
+    prices, span = f"'{files['stock_prices']}'", f"report_date >= '{since}' AND report_date < '{until}'"
+    days = np.array([str(x[0]) for x in q.execute(f"SELECT DISTINCT report_date FROM {prices} WHERE symbol='{clock}' AND volume > 0 AND {span} ORDER BY 1").fetchall()])
+    names = sorted({x[0] for x in q.execute(f"SELECT DISTINCT lower(symbol) FROM {prices} WHERE {span}").fetchall()} & (set(names_ok) | {fund}))
     q.execute("CREATE TABLE n (s VARCHAR, j INTEGER)"), q.execute("CREATE TABLE d (day VARCHAR, i INTEGER)")
     q.executemany("INSERT INTO n VALUES (?, ?)", [(x, j) for j, x in enumerate(names)]), q.executemany("INSERT INTO d VALUES (?, ?)", [(x, i) for i, x in enumerate(days.tolist())])
     t = q.execute(f"SELECT i, j, open::DOUBLE AS open, high::DOUBLE AS high, low::DOUBLE AS low, close::DOUBLE AS close, volume::DOUBLE AS volume FROM {prices} p JOIN n ON n.s = lower(p.symbol) JOIN d ON d.day = p.report_date").fetchnumpy()
@@ -190,7 +212,8 @@ def build():
     cut = {}
     for x, day, f in q.execute(f"SELECT lower(symbol), report_date::VARCHAR, split_factor FROM '{files['stock_split_events']}'").fetchall():
         a, b = (float(y) for y in f.split(":"))
-        cut.setdefault(x, []).append((day, a / b))
+        if a > 0 and b > 0:
+            cut.setdefault(x, []).append((day, a / b))
     rows = {}
     for x, day, a in q.execute(f"SELECT lower(symbol), report_date::VARCHAR, sum(amount::DOUBLE) FROM '{files['stock_dividend_events']}' WHERE amount > 0 GROUP BY 1, 2 ORDER BY 1, 2").fetchall():
         rows.setdefault(x, []).append((day, a))
@@ -208,11 +231,11 @@ def build():
             fell = 1 - c[on] / last[on]
         moves[k, on] = c[on] / last[on] - 1 + np.where((part < BIG) | (fell > part / 2), part, 0)      # a huge dividend only counts if the price really dropped that day
         last[on] = c[on]
-    S = len(names) - 1
-    fund = np.cumprod(1 + np.nan_to_num(moves[:, S])) * 100
-    mid = np.mean([P[f][:, S] for f in ("open", "high", "low", "close")], 0) / P["close"][:, S] * fund
-    P = {f: x[:, :S] for f, x in P.items()}
-    np.savez(d / "wide_new.npz", **clean(days, names[:S], P, moves[:, :S]), spy=fund, spy_avg=mid)
+    for x, v in cut.items():
+        for k in np.where(np.abs(moves[:, at[x]]) > JUMP)[0] if x in at else ():
+            if forgotten_split(str(days[k]), 1 + moves[k, at[x]], v):
+                moves[k, at[x]] = 0
+    return names, P, moves, days
 
 
 def market(which):
