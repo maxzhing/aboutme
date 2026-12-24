@@ -10,7 +10,6 @@ LIMITS = {"massive": "5 calls a minute, 2 years back", "usdata": "One file a day
 KEYS = [("MASSIVE_API_KEY", "Massive", "Prices for every US stock. The one key that really matters",
          ["Open https://massive.com and press Sign up. The free plan is called Stocks Basic", "Open https://massive.com/dashboard/keys", "Copy the key that is already there"]),
         ("FINNHUB_API_KEY", "Finnhub", "Company news and earnings dates", ["Open https://finnhub.io/register and make a free account", "The key is on the first page after you log in, at https://finnhub.io/dashboard"]),
-        ("FRED_API_KEY", "FRED", "Interest rates and the bond spread, for the economy reader", ["Open https://fredaccount.stlouisfed.org/apikeys and make a free account", "Press Request API Key, write a line like 'personal research', and copy the key"]),
         ("CONTACT_EMAIL", "The SEC", "Not a key. The SEC asks every program to say who runs it", ["Put any email address that you read. It is only sent to sec.gov"])]
 
 

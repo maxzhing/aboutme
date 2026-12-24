@@ -139,7 +139,7 @@ def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
         m.sp500 = np.isin(syms, index["syms"])
     m.px_syms, m.px_close, m.px_avg = syms + ["SPY"], seen[cut], seen_avg[cut]
     if with_book:
-        m.book = book(store, m)
+        m.book = book(store, m, cfg)
         m.themes = theme_parts(store)
     return m
 
@@ -169,7 +169,7 @@ def _fund_table(store, cik, splits):
     return filed, table
 
 
-def book(store, m):
+def book(store, m, cfg):
     b = Book()
     by_cik = {c: s for s, c in m.cik.items() if c}
     splits = {}
@@ -188,7 +188,8 @@ def book(store, m):
         if r["cik"] in by_cik:
             b.add("insiders", by_cik[r["cik"]], r["public_at"], r["person"], r["code"], r["officer"], r["plan"], r["usd"])
     b.form4, b.form4_all = store.get("form4_read", {}), store.get("insiders_until", "9999")
-    for r in store.dicts("SELECT sym, public_at, shares FROM shorts"):
+    allowed = cfg["sources"]["finra_on"]                        # counts saved before the terms were read aren't used either
+    for r in store.dicts("SELECT sym, public_at, shares FROM shorts") if allowed else ():
         b.add("shorts", r["sym"], r["public_at"], r["shares"])
     for r in store.dicts("SELECT * FROM stories ORDER BY public_at"):
         b.add("stories", r["sym"], r["public_at"], r["impulse"], r["event"], r["title"], r["source"])
@@ -206,5 +207,6 @@ def book(store, m):
     for r in store.dicts("SELECT name, month, stage FROM themes ORDER BY month"):
         b.stage_line[r["name"]].append((r["month"], r["stage"]))
     for kind, day in (store.get("covers") or {}).items():
-        b.covers(kind, day)
+        if kind != "shorts" or allowed:
+            b.covers(kind, day)
     return b

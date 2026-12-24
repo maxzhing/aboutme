@@ -256,7 +256,7 @@ def test_this_mornings_posts_count_this_morning(cfg, home):
     s.put("crowd", [dict(sym="A", day=f"2026-{11 + (i > 29)}-{i % 30 + 1:02}", posts=10 + i % 3, authors=5, mood=.1, copies=0, src="all") for i in range(40)])
     s.set("covers", dict(crowd="2026-10-01"))
     m = type("M", (), dict(syms=["A"], cik={}, days=np.array(["2026-12-10"], "datetime64[D]")))()
-    b = load.book(s, m).as_of("2026-12-10T06:15:00")
+    b = load.book(s, m, cfg).as_of("2026-12-10T06:15:00")
     assert len(b._line("crowd", "A")) == 40
 
 

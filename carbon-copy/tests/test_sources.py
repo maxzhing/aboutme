@@ -6,9 +6,10 @@ import zipfile
 from datetime import date, datetime
 
 import httpx
+import numpy as np
 import pytest
 
-from engine import cal
+from engine import cal, load
 from engine.gather import Gather, summarize
 from engine.sources import FINRA, FRED, GDELT, SEC, ArXiv, Bluesky, Down, Finnhub, HackerNews, Massive, NotYet, SourceError, USAspending, Wikipedia, X, save
 from engine.sources.sec import SECSearch
@@ -189,6 +190,7 @@ def test_a_failed_paid_call_still_counts(cfg, home, monkeypatch):
 def test_every_source_down_is_written_down_and_nothing_stops(cfg, home, monkeypatch):
     for k in ("MASSIVE_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "CONTACT_EMAIL"):
         monkeypatch.setenv(k, "a@b.c")
+    cfg["sources"]["finra_on"] = cfg["sources"]["fred_on"] = True
     st, g = Store(), None
     g = Gather(st, cfg, NOW, say=lambda *a: None)
     for n in g.src:
@@ -198,6 +200,25 @@ def test_every_source_down_is_written_down_and_nothing_stops(cfg, home, monkeypa
     g.company_math(["EXMP"])
     state = {r["source"]: r["status"] for r in st.dicts("SELECT * FROM health")}
     assert state["massive"] == state["finra"] == state["fred"] == state["finnhub"] == "down"
+
+
+def test_sources_whose_terms_forbid_it_are_never_asked_or_used(cfg, home, monkeypatch):
+    """finra.org doesn't allow programs that predict trades, and FRED doesn't allow its data in AI software."""
+    monkeypatch.setenv("FRED_API_KEY", "a-key")                                # not even with a key
+    st = Store()
+    g = Gather(st, cfg, NOW, say=lambda *a: None)
+    webs = {}
+    for n in g.src:
+        g.src[n], webs[n] = make(type(g.src[n]), cfg, {"/": 503}, **(dict(store=st) if n == "x" else {}))
+    g.company_math(["EXMP"])
+    state = {r["source"]: (r["status"], r["note"]) for r in st.dicts("SELECT * FROM health")}
+    for n in ("finra", "fred"):
+        assert not webs[n].calls and state[n][0] == "off" and "terms" in state[n][1]
+    st.put("shorts", [dict(sym="EXMP", day="2026-11-13", shares=5e6, public_at="2026-11-25")])          # a count that was saved before the terms were read
+    st.set("covers", {"shorts": "2026-10-01"})
+    m = type("M", (), dict(cik={"EXMP": 7}, syms=["EXMP"]))()
+    b = load.book(st, m, cfg).as_of("2026-12-05T06:15:00")
+    assert not b.has("shorts") and np.isnan(b.short_interest(["EXMP"])).all()
 
 
 def test_a_company_with_a_new_sec_number_keeps_its_history(cfg, home, monkeypatch):

@@ -234,19 +234,19 @@ class Engine:
         held = self.held()
         if (new or monthly) and not self.g.demo:
             self.g.company_math(sorted({v.syms[i] for i in np.where(ok)[0]} | {h for h in held if h in v.at}))
-            m.book, m.themes = load.book(self.s, m), load.theme_parts(self.s)
+            m.book, m.themes = load.book(self.s, m, self.cfg), load.theme_parts(self.s)
             v = self.view(m, day)
             self.g.serious(v)
             if monthly:
                 self.g.radar(v)
-            m.book, m.themes = load.book(self.s, m), load.theme_parts(self.s)
+            m.book, m.themes = load.book(self.s, m, self.cfg), load.theme_parts(self.s)
             v = self.view(m, day)
             sc = self.rate(v, ok)
             for stage, n in ((self.g.news, u["funnel_text"]), (self.g.crowd, u["funnel_crowd"])):
                 top = [v.syms[i] for i in np.argsort(-np.nan_to_num(sc.score, nan=-99))[:n] if np.isfinite(sc.score[i])]
                 syms = list(dict.fromkeys(top + [h for h in held if h in v.at]))
                 stage(v, syms) if stage == self.g.news else stage(v, syms, held)
-                m.book, m.themes = load.book(self.s, m), load.theme_parts(self.s)
+                m.book, m.themes = load.book(self.s, m, self.cfg), load.theme_parts(self.s)
                 v = self.view(m, day)
                 sc = self.rate(v, ok)
         else:

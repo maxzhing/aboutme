@@ -57,7 +57,7 @@ The first run takes up to 2 hours, because the free price plan allows 5 calls a 
 GitHub's free computers can do the morning run, and Vercel can show the locked page. Yours can stay off.
 
 1. Put this folder at the top of a **private** GitHub repository. Prices may only be seen by you, so it refuses to run in a public one.
-2. In that repository, open Settings, then Secrets and variables, then Actions. Add `MASSIVE_API_KEY`, `FINNHUB_API_KEY`, `FRED_API_KEY`, `CONTACT_EMAIL`, `CARBON_PASSPHRASE` and `VERCEL_TOKEN` (made at https://vercel.com/account/settings/tokens).
+2. In that repository, open Settings, then Secrets and variables, then Actions. Add `MASSIVE_API_KEY`, `FINNHUB_API_KEY`, `CONTACT_EMAIL`, `CARBON_PASSPHRASE` and `VERCEL_TOKEN` (made at https://vercel.com/account/settings/tokens).
 3. Open Actions, then **StockPrediction**, then **Run workflow**. The first run takes a few hours. After that it runs by itself, Tuesday to Saturday.
 
 The address of the page is at the bottom of each finished run. To pause, resume or take off a brake, use the same **Run workflow** button. The AI's memory is on the release called "state" and its permanent record on the branch called "record". Don't delete either one. Run it there or on your own computer, not both, or you get two different records.

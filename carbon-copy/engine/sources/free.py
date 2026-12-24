@@ -80,6 +80,9 @@ class FRED(Source):
     used_for = "Interest rates, bond spread and VIX"
     want = {"BAMLH0A0HYM2": "HY", "VIXCLS": "VIX", "DGS10": "TEN_YEAR"}
 
+    def ready(self):
+        return super().ready() if self.cfg["sources"]["fred_on"] else "Off, because its terms don't allow programs like this one"
+
     def fetch(self, since):
         for code, name in self.want.items():
             x = self.get("https://api.stlouisfed.org/fred/series/observations", {"series_id": code, "observation_start": str(since), "file_type": "json", "api_key": config.secret(self.key)})
@@ -91,6 +94,9 @@ class FRED(Source):
 class FINRA(Source):
     name, label = "finra", "FINRA short interest"
     used_for = "Shares sold short, twice a month"
+
+    def ready(self):
+        return super().ready() if self.cfg["sources"]["finra_on"] else "Off, because its terms don't allow programs like this one"
 
     def dates(self, since, until):
         """Settlement days: the 15th and the last day of each month, or the trading day before."""

@@ -217,9 +217,10 @@ The ninth round, plan and rule committed first (`engine/lab_new.py`), 4 ways to 
 | Backup prices | Works | 2,020 stocks up to December 21, but its fund prices stop on November 20 |
 | SEC company data | Works | 677 companies loaded |
 | SEC ticker list, search, insider files | Refused without an email | Set `CONTACT_EMAIL` |
-| FINRA, Bluesky, Hacker News, arXiv, USAspending | Work | |
+| Bluesky, Hacker News, arXiv, USAspending | Work | |
+| FINRA, FRED | Off since December 24 | They work, but their terms don't allow programs that predict trades, or AI. So no count of shares sold short, and no bond spread |
 | FinBERT | Works | Runs on your computer only |
-| Finnhub, FRED | No key yet | No company news, no bond spread |
+| Finnhub | No key yet | No company news |
 | GDELT | Didn't answer | Not needed. It adds coverage |
 | Wikipedia | Refused this shared cloud address | Probably works at home |
 | X, Stocktwits | Off | X costs money. Stocktwits blocks scripts |
