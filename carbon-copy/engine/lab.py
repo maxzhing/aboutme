@@ -75,7 +75,7 @@ def prepare(m, late, first, last):
             h = {}
             for i in range(len(m.industries)):
                 q = np.where(ok & (m.industry == i) & np.isfinite(then))[0]
-                if len(q) >= 3:
+                if len(q) >= 3 and then[q].sum() > 0:
                     h[i] = np.average(y[q], weights=then[q])
                     heat[ok & (m.industry == i)] = h[i]
             path = r[:-21]
