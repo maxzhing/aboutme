@@ -165,30 +165,28 @@ def riders(m, first, last, cfg):
     with ThreadPoolExecutor(4) as pool, np.errstate(all="ignore"):
         lists = np.array(list(pool.map(names, weeks)))
 
-    def walk(when, target):
+    def walk(when, target, slot):
         """Buy the target at the next day's average price, then let it run. The rest sits in the fund."""
-        cash, own, wealth, out = 1.0, np.zeros(m.f.shape[1]), 1.0, []
-        fund, last_px, at = 0.0, None, {int(t): w for t, w in zip(when, target)}
+        own, fund, wealth, out, last_px = np.zeros(m.f.shape[1]), 0.0, 1.0, [], np.ones(m.f.shape[1])
+        at, close_to = {int(t): w for t, w in zip(when, target)}, cfg["rider"]["min_change"] / cfg["rider"]["share"] * slot / single_slot
+        at.setdefault(t0, target[np.where(when <= t0)[0][-1]])                    # on the first day: the newest list that existed by then
         for t in range(t0, t1):
-            px = np.where(np.isfinite(mid[t + 1]), mid[t + 1], np.nan)
-            if t in at or t == t0:
-                w = at.get(t, target[0])
-                px0 = np.where(np.isfinite(px), px, last_px if last_px is not None else 1.0)
-                now = float(own @ px0) + fund * m.spy_avg[t + 1] + cash
-                was = own * px0
-                want = np.where(np.isfinite(px), w * now, was)                  # what has no price today stays as it is
-                small = (was > 0) & (want > 0) & (np.abs(want - was) < cfg["rider"]["min_change"] * now * w.sum() / max(1, (w > 0).sum()) * 10)
-                want = np.where(small, was, want)
+            if t in at:
+                px = np.where(np.isfinite(mid[t + 1]), mid[t + 1], last_px)
+                was, spy = own * px, m.spy_avg[t + 1]
+                now = was.sum() + fund * spy if t > t0 else 1.0
+                want = np.where(np.isfinite(mid[t + 1]), at[t] * now, 0.0)         # a stock that is gone is sold at its last price
+                want = np.where((was > 0) & (want > 0) & (np.abs(want - was) < close_to * now), was, want)
                 rest = now - want.sum()
-                cost = lab.SIDE * (np.abs(want - was).sum() + abs(rest - fund * m.spy_avg[t + 1]))
-                own, fund, cash = want / px0, (rest - cost) / m.spy_avg[t + 1], 0.0
-            close = m.f[t + 1]
-            last_px = np.where(np.isfinite(close), close, last_px if last_px is not None else 1.0)
-            wealth = float(own @ last_px) + fund * m.spy[t + 1] + cash
+                cost = lab.SIDE * (np.abs(want - was).sum() + abs(rest - fund * spy))
+                own, fund = want / px, (rest - cost) / spy
+            last_px = np.where(np.isfinite(m.f[t + 1]), m.f[t + 1], last_px)
+            wealth = float(own @ last_px) + fund * m.spy[t + 1]
             out.append(wealth)
         return np.array(out)
-    single = [walk(weeks[3 + s::4], lists[3 + s::4]) for s in range(4)]
-    four = walk(weeks[3:], np.array([lists[i - 3:i + 1].mean(0) for i in range(3, len(weeks))]))
+    single_slot = 1 / (cfg["rider"]["industries"] + cfg["rider"]["winners"])
+    single = [walk(weeks[s::4], lists[s::4], single_slot) for s in range(4)]
+    four = walk(weeks[3:], np.array([lists[i - 3:i + 1].mean(0) for i in range(3, len(weeks))]), single_slot / 4)
     return single, four, m.spy[t0 + 1:t1 + 1] / m.spy_avg[t0 + 1]
 
 
