@@ -3,6 +3,7 @@ function App(D, storeKey, clock, online, fresh) {
   const box = {get() { try { return JSON.parse(localStorage.getItem(storeKey)); } catch { return null; } },
     set(v) { try { localStorage.setItem(storeKey, JSON.stringify(v)); box.ok = true; } catch { box.ok = false; } }, ok: true};
   let desk = Desk(D, box.get(), clock);
+  const iphone = /iP(hone|ad|od)/.test(navigator.userAgent);
   const S = () => desk.S, save = () => box.set(desk.S);
   const app = document.getElementById("app");
   const ui = {tab: "tickets", ask: null, slide: null, go: "go go-deal", was: null, fresh: new Set(), odds: "1 year", query: "", since: "auto", hour: {day: null, all: false}, more: 12, busy: null, say: ""};
@@ -70,8 +71,7 @@ ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">$
     const marks = Object.values(S().marks).some(m => m.status === "copied"), today = desk.eastern().day;
     if (marks && !D.demo && (S().backup || S().first) && plus(S().backup || S().first, 30) <= today && (S().hush.backup || "") < plus(today, -6))
       out.push(`<div class="note"><p>${S().backup ? "Your last backup is more than a month old." : "You haven't saved a backup yet."} Your marks live only in this browser.</p><div class="row"><button class="btn" data-act="backup">Save a backup</button><button class="btn link" data-hush="backup">Not now</button></div></div>`);
-    const ios = /iP(hone|ad|od)/.test(navigator.userAgent);
-    if (online && ios && !navigator.standalone && !S().hush.ios) out.push(`<div class="note"><p>On iPhone, Safari can erase what you marked after 7 days without a visit. Tap Share, then "Add to Home Screen", and open it from there.</p><div class="row"><button class="btn link" data-hush="ios">I did it</button></div></div>`);
+    if (online && iphone && !navigator.standalone && !S().hush.ios) out.push(`<div class="note"><p>On iPhone, Safari can erase what you marked after 7 days without a visit. Tap Share, then "Add to Home Screen", and open it from there.</p><div class="row"><button class="btn link" data-hush="ios">I did it</button></div></div>`);
     return out.join("");
   }
   const progress = () => `<div class="note"><h2>Loading price history</h2><p>${D.loading.done} of ${D.loading.total} days. The free plan allows 5 a minute, so the first load takes up to 2 hours. If it stops, it picks up where it left off.</p><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${D.loading.total}" aria-valuenow="${D.loading.done}" aria-label="Days loaded"><i style="width:${100 * D.loading.done / D.loading.total}%"></i></div></div>`;
@@ -306,7 +306,7 @@ ${t ? `<h3>This ticket</h3><p>Decided ${when(t.at)} Eastern, using prices throug
 <h3>When each fact was public</h3>${facts.length || r ? `<table><tbody>${r ? `<tr><th scope="row">Closing price of ${nice(D.ideas.day)}</th><td>${nice(D.ideas.day, 1)}</td></tr>` : ""}${facts.map(([x, d]) => `<tr><th scope="row">${esc(x)}</th><td>${when(d)}</td></tr>`).join("")}</tbody></table>` : `<p class="quiet">Nothing on file.</p>`}
 <div class="row" style="margin-top:18px"><button class="btn" data-pin="${esc(sym)}">${pin ? "Unpin it" : "Pin it"}</button><span class="small quiet">Pin stocks that you already own to keep an eye on them.</span></div></div>`;
     d.setAttribute("aria-labelledby", "dt");
-    if (!d.open) d.showModal();
+    popup(true);
     d.scrollTop = 0;
   }
   const signedNum = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(1);
@@ -493,15 +493,17 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
   function act(a) {
     if (a === "cancel") { const id = ui.ask; ui.ask = null; draw(); focus(`[data-copy="${CSS.escape(id)}"]`); }
     if (a === "more") { ui.more += 24; draw(); }
-    if (a === "close") document.getElementById("dlg").close();
+    if (a === "close") popup(false);
     if (a === "reload") location.reload();
     if (a === "stopround") { desk.round().stopped = true; change("h1"); }
     if (a === "closeround") { const r = desk.round(); r.closed = desk.eastern().day; r.result = desk.roundResult(r); change("h1"); }
     if (a === "forget") forget().then(() => location.reload());
     if (a === "backup") {
-      S().backup = desk.eastern().day; save();
-      const u = URL.createObjectURL(new Blob([JSON.stringify({app: "carbon-copy", saved: S()}, null, 1)], {type: "application/json"})), l = document.createElement("a");
-      l.href = u; l.download = `carbon-copy-backup-${S().backup}.json`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); draw();
+      const day = desk.eastern().day, name = `carbon-copy-backup-${day}.json`, text = JSON.stringify({app: "carbon-copy", saved: {...S(), backup: day}}, null, 1), done = () => { S().backup = day; save(); draw(); };
+      const load = () => { const u = URL.createObjectURL(new Blob([text], {type: "application/json"})), l = document.createElement("a"); l.href = u; l.download = name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); done(); };
+      let f = null;                                                 /* an app on an iPhone's Home Screen can't download, but it can share a file, for example to Files */
+      try { f = iphone && new File([text], name, {type: "application/json"}); if (!f || !navigator.canShare?.({files: [f]})) f = null; } catch { f = null; }
+      f ? navigator.share({files: [f]}).then(done, e => { if (e.name !== "AbortError") load(); }) : load();
     }
   }
   document.addEventListener("submit", e => {
@@ -528,8 +530,15 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     for (const m of Object.values(s.marks)) if (typeof m.sym !== "string" || !["long", "short"].includes(m.mode) || m.status === "copied" && !(m.price > 0 && m.usd >= 0)) return null;
     return s;
   }
-  document.getElementById("dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
-  document.getElementById("dlg").addEventListener("close", () => { if (ui.repaint) { ui.repaint = false; draw(); } });
+  /* iPhones from before 2022 have no showModal, so there the sheet is a plain box over the page */
+  const dlg = document.getElementById("dlg"), shutSheet = () => { if (ui.repaint) { ui.repaint = false; draw(); } };
+  function popup(on) {
+    if (dlg.showModal) { if (on && !dlg.open) dlg.showModal(); if (!on) dlg.close(); return; }
+    dlg.className = "flat"; dlg.setAttribute("role", "dialog"); dlg.toggleAttribute("open", on);
+    if (!on) shutSheet();
+  }
+  dlg.addEventListener("click", e => { if (e.target === dlg) popup(false); });
+  dlg.addEventListener("close", shutSheet);
   /* the same page in another tab: take over what was marked there, so neither tab wipes the other's marks */
   addEventListener("storage", e => { if (e.key === storeKey && e.newValue) { desk = Desk(D, box.get(), clock); if (document.querySelector("dialog[open]") || ui.ask) ui.repaint = true; else draw(); } });
   let wide = innerWidth;

@@ -19,6 +19,15 @@
 <dialog id="dlg"></dialog>
 <script id="data" type="application/json">/*DATA*/</script>
 <script>
+/* old spelling on purpose: this part has to run where the rest can't */
+window.onerror = function (m) {
+  if (document.body.getAttribute("data-ready")) return;
+  var p = document.createElement("p"), a = document.getElementById("app");
+  p.style.padding = "24px"; p.appendChild(document.createTextNode("This browser is too old to show the page. Update your phone, or open the page in another browser. (" + m + ")"));
+  a.innerHTML = ""; a.appendChild(p);
+};
+</script>
+<script>
 "use strict";
 /*SCRIPT*/
 (() => {

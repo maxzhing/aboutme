@@ -10,8 +10,8 @@ import os from "os";
 import path from "path";
 import zlib from "zlib";
 const HERE = path.dirname(path.dirname(new URL(import.meta.url).pathname)), need = createRequire(import.meta.url);
-let chromium;
-try { ({chromium} = need("playwright")); } catch { ({chromium} = need(path.join(execFileSync("npm", ["root", "-g"]).toString().trim(), "playwright"))); }
+let chromium, devices;
+try { ({chromium, devices} = need("playwright")); } catch { ({chromium, devices} = need(path.join(execFileSync("npm", ["root", "-g"]).toString().trim(), "playwright"))); }
 const DEMO = process.env.CARBON_PAGE || path.join(HERE, "data/demo/out/carbon-copy.html"), OUT = path.join(HERE, "data/app_check"), only = process.argv[2] || "";
 if (!fs.existsSync(DEMO)) { console.log("There is no demo page yet. Run: carbon demo --no-open"); process.exit(1); }
 fs.mkdirSync(OUT, {recursive: true});
@@ -297,6 +297,39 @@ const acts = {
     const p = await open("evil", page("evil", D), {seed: L}); await p.waitForTimeout(150);
     say("an evil company name does nothing", await p.title() === "StockPrediction"); await p.context().close();
   },
+};
+/* the locked page the way phones open it: unlock, every screen, one stock. Nothing may ever be wider than the screen, not even while it moves */
+const PHONES = {
+  "small iPhone": {w: 320}, "iPhone": {}, "Android": {like: "Galaxy S9+"}, "a space at the end": {typed: PHRASE + " "}, "a wrong try first": {wrong: "A long sentence"},
+  "iPhone from 2021": {w: 375, before: "delete window.DecompressionStream; delete Blob.prototype.stream; delete HTMLDialogElement.prototype.showModal; delete HTMLDialogElement.prototype.close;"},
+  "storage that never answers": {before: "indexedDB.open = () => ({});"},
+  "no storage": {before: "for (const k of ['indexedDB', 'localStorage']) Object.defineProperty(window, k, {get() { throw Error('blocked'); }});"},
+  "a browser that is too old": {before: "delete window.matchMedia;", stop: "isn't the reason"},
+};
+for (const [name, {w, like = "iPhone 13", before, typed = PHRASE, wrong, stop}] of Object.entries(PHONES)) acts["phone: " + name] = async () => {
+  const c = await browser.newContext({...devices[like], ...(w && {viewport: {width: w, height: 600}})}), p = await c.newPage(), errors = [], wide = [];
+  p.setDefaultTimeout(9000); p.on("pageerror", e => errors.push(e.message));
+  if (before) await p.addInitScript(before);
+  await p.clock.setFixedTime(new Date(NOW));
+  await p.goto(WEB); await p.waitForSelector("#pw");
+  if (wrong) {
+    await p.fill("#pw", wrong); await p.tap("form .main"); await p.getByText("didn't work").waitFor(); await p.check("#seen");
+    say(`phone: ${name}: what was typed stays, and can be seen`, await p.inputValue("#pw") === wrong && await p.getAttribute("#pw", "type") === "text");
+  }
+  await p.fill("#pw", typed); await p.tap("form .main");
+  if (stop) { await p.getByText(stop).waitFor(); say(`phone: ${name}`, true); return c.close(); }
+  await p.tap("[data-pick=long]"); await p.waitForSelector("nav.tabs");
+  await p.evaluate(() => { window.most = 0; (function look() { window.most = Math.max(window.most, innerWidth, document.scrollingElement.scrollWidth); requestAnimationFrame(look); })(); });
+  for (const t of ["board", "ideas", "booms", "report", "settings", "tickets", "ideas"]) { await p.tap(`[data-go=${t}]`); await p.waitForSelector(`[data-go=${t}][aria-current]`); await p.waitForTimeout(120); }
+  const full = p.viewportSize().width, most = await p.evaluate(() => window.most);
+  if (most > full) wide.push(`${most} wide on a ${full} screen`);
+  await p.locator("[data-stock]").first().tap(); await p.waitForSelector("#dlg[open]");
+  const b = await p.locator("[data-act=close]").boundingBox();
+  if (b.y < 0 || b.x + b.width > full) wide.push("the Close button is off the screen");
+  await p.tap("[data-act=close]"); await p.waitForSelector("#dlg:not([open])", {state: "attached"});
+  await p.tap("[data-go=tickets]"); await p.locator("[data-copy]").first().tap(); await p.tap(".ask .main"); await p.waitForSelector("[data-undo]"); await p.tap("[data-undo]"); await p.waitForSelector("[data-undo]", {state: "detached"});
+  say(`phone: ${name}`, !errors.length && !wide.length, [...errors, ...wide].join("; "));
+  await c.close();
 };
 for (const [n, f] of Object.entries(acts)) if (n.includes(only)) jobs.unshift(() => f().catch(e => fail(n, e.message.split("\n")[0])));
 const width = Math.max(2, Math.min(8, os.cpus().length + 1));
