@@ -30,3 +30,23 @@ def test_todays_two_rules_are_in_the_search():
     m = demo.small_market(n=90, years=3.4)
     one, luck = W.one_list(m, W.places(m), 60, [lab.TODAY, W.SHORT], str(m.days[300]), str(m.days[700]), (1,))
     assert len(one) == 4 and one[0][0].shape[0] == 2 and len(luck[0]) == 4 and (m.member.sum(1)[300:] <= 60).all()
+
+
+def test_dividends_written_before_a_split_are_put_right():
+    rows = [("2023-09-12", 2.0), ("2023-12-12", .2), ("2024-03-12", 2.0), ("2024-12-11", .23)]
+    assert [round(a, 3) for _, a in W.split_dividends(rows, [("2024-10-03", 10.)])] == [.2, .2, .2, .23]
+    rows = [("2023-11-17", 35.), ("2024-10-04", 75.), ("2025-09-02", 90.)]
+    assert W.split_dividends(rows, []) == rows                      # special dividends stay
+
+
+def test_a_ticker_given_to_another_company_starts_again():
+    T = 700
+    rng = np.random.default_rng(0)
+    c = 10 * np.cumprod(1 + rng.normal(0, .01, (T, 3)), 0)
+    c[300:330, 0] = np.nan
+    c[330:, 0] *= 12
+    P = dict(open=c, high=c, low=c, close=c, volume=np.full(c.shape, 1e6))
+    moves = np.zeros(c.shape)
+    moves[1:] = np.nan_to_num(c[1:] / c[:-1] - 1)
+    out = W.clean(np.arange(T).astype(str), ["a", "b", "c"], P, moves)
+    assert not np.isfinite(out["c"][:330, 0]).any() and np.isfinite(out["c"][330:, 0]).all() and np.isfinite(out["c"][:, 1]).all()

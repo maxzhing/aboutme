@@ -9,7 +9,8 @@ Prices: 2001 to 2020 from the starter kit's file with 8,994 US symbols, and 2018
 THE CATCH: companies that died before 2020 are missing from the first file, and those that died before 2024 from the second. That makes long lists look too good.
 So what counts here is the FAIR LEAD: what a recipe made, divided by what a random picker made from the very same list. The random picker has the same flattery.
 Cleaning, by fixed rules: a jump over 40% without 3 times the usual trading, or one that reverses within 3 days, is a bad print and counts as no move. A stock with
-more than 5 of them, or with no price change on over 12% of its days, is left out. Funds, blank-check companies and foreign companies are left out too.
+more than 5 of them, or with no price change on over 12% of its days, is left out. A ticker with a hole of over 10 days starts after the hole, and a company listed under two tickers counts once. Dividends that the
+second file forgot to divide by a later split are put right, and a dividend over 10% of the price only counts if the price really dropped that day. Funds, blank-check companies and foreign companies are left out too.
 
 Question 1: WHICH LIST for today's two rules (the Rider's 10 stocks and short term's 5)? 250, 500 or 1,000 against today's 1,750. Nothing is picked first, so all
   three periods are exams. A shorter list goes into the app if in ALL three periods its fair lead (middle of 4 start days) is higher than today's, and it ends
@@ -38,7 +39,7 @@ SHORT = tuple({**dict(zip(lab.GRID, lab.TODAY)), "n": 0}.values())
 ERAS = (*lab.ERAS[:2], ("2021 to Dec 2026", "new", "2020-12-28", "2026-12-22"))
 HOME = ("United States", "Ireland", "Bermuda")
 BOARDS = ("NMS", "NYQ", "ASE", "NCM", "NGM")
-JUMP, BUSY, BACK, REPAIRS, FROZEN = .4, 3, .12, 5, .12
+JUMP, BUSY, BACK, REPAIRS, FROZEN, GAP, BIG = .4, 3, .12, 5, .12, 10, .1
 
 
 # ---- the prices ---------------------------------------------------------------------------------------------------
@@ -53,8 +54,24 @@ def companies():
     return out
 
 
+def split_dividends(rows, splits):
+    """[(day, amount)] of one stock, oldest first, with amounts the file forgot to divide by a later split put right.
+    From the newest back: of the amount as written and the amount divided by later splits, the one closest to the next dividend is taken."""
+    out, after = [], None
+    for day, a in reversed(rows):
+        later, all_ = 1., [a]
+        for _, f in sorted((x for x in splits if x[0] > day), reverse=True):
+            later *= f
+            all_.append(a / later)
+        if after:
+            a = min(all_, key=lambda x: abs(np.log(x / after)))
+        out.append((day, a))
+        after = a
+    return out[::-1]
+
+
 def repair(r, usd):
-    """One stock's daily moves without the bad prints. Returns the moves and how many were repaired."""
+    """One stock's daily moves without the bad prints. `usd` is how much was traded each day. Returns the moves and how many were repaired."""
     r, n = r.copy(), 0
     for i in np.where(np.abs(r) > JUMP)[0]:
         if abs(r[i]) <= JUMP:
@@ -72,19 +89,26 @@ def repair(r, usd):
 
 def clean(days, names, P, moves):
     """P: open, high, low, close, volume (days x stocks). moves: each day's total return. Keeps the stocks that were ever on the longest list."""
-    c, usd = P["close"], np.nan_to_num(P["close"] * P["volume"])
+    c, usd, shares = P["close"], np.nan_to_num(P["close"] * P["volume"]), np.nan_to_num(P["volume"])
     ever = np.zeros(len(names), bool)
     for t in range(62, len(days), 21):
         x = usd[t - 62:t + 1].mean(0)
-        ever |= (x >= np.sort(x)[-NOW]) & (x > 0)
-    keep, C, bad = [], np.full(c.shape, np.nan, "f8"), 0
+        ever |= (x >= np.sort(x)[-min(NOW, len(x))]) & (x > 0)
+    keep, C, bad, seen = [], np.full(c.shape, np.nan, "f8"), 0, set()
     for j in np.where(ever)[0]:
         g = np.where(np.isfinite(c[:, j]) & (c[:, j] > 0))[0]
+        gap = np.where(np.diff(g) > GAP)[0]
+        if len(gap):
+            g = g[gap[-1] + 1:]                                        # a long hole: the ticker was given to another company
         if len(g) < 253:
             continue
+        same = c[g[-min(250, len(g)):], j].tobytes()
+        if same in seen:
+            continue                                                   # one company under its old and its new ticker
+        seen.add(same)
         r = np.nan_to_num(moves[g, j])
         r[0] = 0
-        r, n = repair(r, usd[g, j])
+        r, n = repair(r, shares[g, j])
         if n > REPAIRS or (np.abs(r[1:]) < 1e-9).mean() > FROZEN:
             bad += 1
             continue
@@ -126,7 +150,7 @@ def build():
         last[on] = c[on]
     np.savez(d / "wide_old.npz", **clean(days, names, P, moves), spy=m.spy, spy_avg=m.spy_avg)
 
-    files = {n: d / f"{n}.parquet" for n in ("stock_prices", "stock_dividend_events")}
+    files = {n: d / f"{n}.parquet" for n in ("stock_prices", "stock_dividend_events", "stock_split_events")}
     import urllib.request
     for n, f in files.items():
         if not f.exists():
@@ -143,13 +167,26 @@ def build():
         P[f] = np.full((len(days), len(names)), np.nan)
         P[f][t["i"], t["j"]] = np.ma.filled(t[f].astype(float), np.nan)
     paid = np.zeros(P["close"].shape)
-    for i, j, a in q.execute(f"SELECT i, j, sum(amount::DOUBLE) FROM '{files['stock_dividend_events']}' p JOIN n ON n.s = lower(p.symbol) JOIN d ON d.day = p.report_date GROUP BY 1, 2").fetchall():
-        paid[i, j] = a
+    cut = {}
+    for x, day, f in q.execute(f"SELECT lower(symbol), report_date::VARCHAR, split_factor FROM '{files['stock_split_events']}'").fetchall():
+        a, b = (float(y) for y in f.split(":"))
+        cut.setdefault(x, []).append((day, a / b))
+    rows = {}
+    for x, day, a in q.execute(f"SELECT lower(symbol), report_date::VARCHAR, sum(amount::DOUBLE) FROM '{files['stock_dividend_events']}' WHERE amount > 0 GROUP BY 1, 2 ORDER BY 1, 2").fetchall():
+        rows.setdefault(x, []).append((day, a))
+    at, on_day = {x: j for j, x in enumerate(names)}, {x: i for i, x in enumerate(days.tolist())}
+    for x, v in rows.items():
+        for day, a in split_dividends(v, cut.get(x, [])) if x in at else ():
+            if day in on_day:
+                paid[on_day[day], at[x]] = a
     last, moves = np.full(len(names), np.nan), np.full(P["close"].shape, np.nan)
     for k in range(len(days)):
         c = P["close"][k]
         on = np.isfinite(c) & (c > 0)
-        moves[k, on] = (c[on] + np.where(paid[k, on] < .5 * last[on], paid[k, on], 0)) / last[on] - 1
+        with np.errstate(all="ignore"):
+            part = paid[k, on] / last[on]
+            fell = 1 - c[on] / last[on]
+        moves[k, on] = c[on] / last[on] - 1 + np.where((part < BIG) | (fell > part / 2), part, 0)      # a huge dividend only counts if the price really dropped that day
         last[on] = c[on]
     S = len(names) - 1
     fund = np.cumprod(1 + np.nan_to_num(moves[:, S])) * 100
