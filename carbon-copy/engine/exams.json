@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 25745,
+ "tried_before": 25900,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -211,6 +211,34 @@
    "result": "The best of 24 ways: 0.15% a day worse than keeping the stock in the first year, 0.30% worse in the second",
    "verdict": "bad",
    "say": "It would have cost money, so only the emergency rule may sell on its own"
+  },
+  {
+   "group": "Machines that learn, December 2026: 155 more recipes",
+   "name": "72 machines that learn from old prices",
+   "result": "The best one of 2004 to 2012 made $47,976 to $55,034 from $20,000 in 2013 to 2020, and $32,029 to $49,152 in 2021 to 2026. The fund made about $54,000 and $43,000",
+   "verdict": "bad",
+   "say": "It didn't hold up. Today's Rider did better in both"
+  },
+  {
+   "group": "Machines that learn, December 2026: 155 more recipes",
+   "name": "The same machines with company reports too",
+   "result": "On average $45,784 to $51,167 and $45,893 to $51,311. The fund made about $54,000 and $43,000",
+   "verdict": "bad",
+   "say": "Behind the fund in the first period, ahead in the second. The simple votes of the analysts did as well"
+  },
+  {
+   "group": "Machines that learn, December 2026: 155 more recipes",
+   "name": "Always switching to the recipes that work lately",
+   "result": "The best way: $59,689 to $91,567, then $27,626 to $54,554",
+   "verdict": "bad",
+   "say": "Good once, then worse than today's Rider on all 4 start days"
+  },
+  {
+   "group": "Machines that learn, December 2026: 155 more recipes",
+   "name": "Four small Riders, a week apart",
+   "result": "The same money, and a worst fall behind the fund that was 9% and 3% smaller",
+   "verdict": "mixed",
+   "say": "It had to be 10% smaller both times, so the rule stays as it is"
   }
  ],
  "worst_drop": {

@@ -76,6 +76,38 @@ The plan and the rule for judging it were committed before the first result (`en
 - **The split between the Rider and the analysts stays at half.** 56 ways to split were tried on groups of stocks that include dead companies. The best one up to 2012 (25% Rider) did worse than today's after that. Giving the Rider more money raised the average lead in every era, and the falls too. On real stocks with price clues, 75% gave $39,841, $61,065 and $45,035, against $41,552, $55,550 and $42,151 today.
 - The lab's Rider matches the starter kit's own code to the dollar on all 12 runs.
 
+## Can it learn its way to a bigger lead? (past-data test, December 24, 2026)
+
+The plan and the pass rules were committed before the first result (`engine/lab_learn.py`), 82 more recipes. Money from $20,000, on 4 start days in the month:
+
+| Recipe | 2004 to 2012, practice | 2013 to Nov 2020 | 2021 to Nov 2026 |
+|---|---|---|---|
+| Best of 72 learning machines | $68,167 to $89,519 | $47,976 to $55,034 | $32,029 to $49,152 |
+| All 72 averaged | $45,694 to $52,371 | $49,092 to $57,559 | $44,028 to $50,626 |
+| Best way to switch between the 3,456 old recipes | $70,963 to $103,075 | $59,689 to $91,567 | $27,626 to $54,554 |
+| Today's Rider | $31,103 to $40,961 | $70,523 to $78,861 | $46,443 to $55,557 |
+| S&P 500 fund | about $31,500 | about $54,000 | about $43,000 |
+
+- **Nothing passed, so nothing was changed.** A machine that learns from old prices looked best on the practice years and then about tied with the fund. Today's Rider beat it in both later periods.
+- The best machine did beat what machines get out of shuffled results (t 0.99 against at most 0.78), so there may be a little to learn, but not enough to trade on.
+- **Four small Riders, a week apart, just missed.** The worst fall behind the fund had to shrink by a tenth in both later periods. It shrank by 9% and 3%, for the same money.
+
+## Does it help to read company reports too? (past-data test, December 24, 2026)
+
+The plan and the pass rules were committed first (`engine/lab_company.py`), 73 more recipes. The same machines, plus 22 clues from SEC filings, each as it was public that day. Filings start in 2009, so nothing was picked: every line is the average of all recipes.
+
+| From $20,000, on 4 start days | 2013 to Nov 2020 | 2021 to Nov 2026 |
+|---|---|---|
+| 72 machines with company reports | $45,784 to $51,167 | $45,893 to $51,311 |
+| Half Rider, half machine | $59,943 to $61,988 | $49,188 to $55,122 |
+| Half Rider, half best votes (close to today's long term) | $55,043 to $60,916 | $52,268 to $57,378 |
+| Today's Rider | $70,523 to $78,861 | $46,443 to $55,557 |
+| S&P 500 fund | about $54,000 | about $43,000 |
+| Score for the next 3 months: machine, its price-only twin, the votes | 0.016, 0.000, 0.001 | 0.017, 0.025, 0.035 |
+
+- **Nothing passed, so nothing was changed.** With company reports the machine scored a little above 0 in both periods, but the simple votes did better in the later one. It doesn't become the shadow brain either.
+- The setup that's running now did as well as or better than everything that was tried against it. Its lead over the fund is partly luck and partly missing dead companies: a random picker from the same list also came close to the fund.
+
 ## Does the time of day matter? (past-data test, December 23, 2026)
 
 The plan and the pass rule were committed before the first result (`engine/lab_times.py`). 38 of 40 stocks drawn at random, 500 trading days, 121 recipes. Cheaper than the day's average price, less the same for the fund:
