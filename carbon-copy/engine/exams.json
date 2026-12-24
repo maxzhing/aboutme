@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39755,
+ "tried_before": 39757,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -68,23 +68,23 @@
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2010 to 2016 (practice)",
-   "result": "$20,000 became $42,167. The fund made $45,504 and a typical random picker $41,951",
+   "result": "$20,000 became $41,884. The fund made $45,504 and a typical random picker $42,655",
    "verdict": "bad",
-   "say": "Behind the fund"
+   "say": "Behind the fund, and a little behind random pickers"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2017 to November 2020 (sealed)",
-   "result": "$20,000 became $33,177. The fund made $33,615 and a typical random picker $26,249",
+   "result": "$20,000 became $32,771. The fund made $33,615 and a typical random picker $26,247",
    "verdict": "mixed",
-   "say": "Almost a tie with the fund. Value was the worst analyst"
+   "say": "A little behind the fund. Value was the worst analyst"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2021 to November 2026 (second exam)",
-   "result": "$20,000 became $46,479. The fund made $40,245 and a typical random picker $34,774",
+   "result": "$20,000 became $46,647. The fund made $40,245 and a typical random picker $34,794",
    "verdict": "mixed",
-   "say": "Ahead, but don't lean on it: small fixes to the program have moved these years between $33,867 and $46,479"
+   "say": "Ahead, but don't lean on it: small fixes to the program have moved these years between $33,867 and $46,914"
   },
   {
    "group": "This engine with company clues from SEC filings",
@@ -110,9 +110,9 @@
   {
    "group": "This engine with company clues from SEC filings",
    "name": "The same program after wrong company numbers were fixed",
-   "result": "$45,305, $31,330 and $43,897, before the two newest clues came in. With the wrong numbers it was $43,891, $30,945 and $42,693",
-   "verdict": "good",
-   "say": "A little better in all three periods. The AI had read some wrong profits, share counts and numbers that were years old"
+   "result": "$44,155, $30,967 and $42,761, before the two newest clues came in. With the wrong numbers it was $43,891, $30,945 and $42,693",
+   "verdict": "mixed",
+   "say": "Almost the same. The AI had read some wrong profits, share counts and numbers that were years old. Now they're right, but that alone doesn't beat the fund"
   },
   {
    "group": "This engine with company clues from SEC filings",
@@ -225,7 +225,7 @@
   {
    "group": "Copy people who may know more? December 2026",
    "name": "The whole long-term program with both new clues, on S&P 500 companies",
-   "result": "2010 to 2016: $42,167, and $45,305 without them. 2017 to November 2020: $33,177, and $31,330 without them. 2021 to November 2026: $46,479, and $43,897 without them. The fund made $45,504, $33,615 and $40,245",
+   "result": "2010 to 2016: $41,884, and $44,155 without them. 2017 to November 2020: $32,771, and $30,967 without them. 2021 to November 2026: $46,647, and $42,761 without them. The fund made $45,504, $33,615 and $40,245",
    "say": "Worse in the first period, better in the other two. This was looked at afterwards, so nothing was decided with it. And the famous investors were chosen in 2026, so a part of it is hindsight",
    "verdict": "mixed"
   },
@@ -468,9 +468,9 @@
    "right": 0.509,
    "coin": 0.484,
    "picks": 10770,
-   "made": 0.134,
+   "made": 0.133,
    "fund": 0.13,
-   "random": 0.098
+   "random": 0.099
   },
   "hong_kong": {
    "short": 67970,

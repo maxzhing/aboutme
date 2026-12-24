@@ -22,16 +22,16 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,755 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,757 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
 | Short term, per year, 1999 to 2026 | 15.8% | 7.9% | 12.1% |
-| Long term, per year, 2010 to 2026 | 13.4% | 13.0% | 9.8% |
+| Long term, per year, 2010 to 2026 | 13.3% | 13.0% | 9.9% |
 | Short term: picks that beat the fund (5,385 picks) | 53% | | 50% |
 | Long term, the Rider's half only: picks that beat the fund (10,770 picks) | 51% | | 48% |
 
-`engine/lab_right.py` measures it. Companies that failed are missing from the old prices, which flatters all of it. Long term made 12.6% a year before wrong company numbers were fixed, 13.1% after that, and 13.4% with the two newest clues, which have some hindsight in them. So it's a tie with the fund. Alone, the Rider made 11.3% a year from 1999 on, and random stocks from its list 11.1%: no skill to see there.
+`engine/lab_right.py` measures it. Companies that failed are missing from the old prices, which flatters all of it. Long term made 12.6% a year with the wrong company numbers, 12.6% with the right ones, and 13.3% with the two newest clues, which have some hindsight in them. So it's a tie with the fund. Alone, the Rider made 11.3% a year from 1999 on, and random stocks from its list 11.1%: no skill to see there.
 
 ## Skill test (200 runs at each level)
 
@@ -58,15 +58,15 @@ With company clues from real SEC filings:
 
 | Period | Long term | Short term | S&P 500 fund | Typical random picker (long, short) |
 |---|---|---|---|---|
-| 2010 to 2016, practice | $42,167 | $50,234 | $45,504 | $41,951, $42,844 |
-| 2017 to Nov 2020, sealed | $33,177 | $59,439 | $33,615 | $26,249, $27,629 |
-| 2021 to Nov 2026, second exam | $46,479 | $54,205 | $40,245 | $34,774, $35,349 |
+| 2010 to 2016, practice | $41,884 | $50,234 | $45,504 | $42,655, $42,844 |
+| 2017 to Nov 2020, sealed | $32,771 | $59,439 | $33,615 | $26,247, $27,629 |
+| 2021 to Nov 2026, second exam | $46,647 | $54,205 | $40,245 | $34,794, $35,349 |
 
-Long term was run again on December 24, 2026, after wrong company numbers were fixed and with the two newest clues. Before, it was $43,891, $30,945 and $42,693. With the fixed numbers and without the two clues: $45,305, $31,330 and $43,897.
+Long term was run again on December 24, 2026, after wrong company numbers were fixed and with the two newest clues. Before, it was $43,891, $30,945 and $42,693. With the fixed numbers and without the two clues: $44,155, $30,967 and $42,761.
 
 What this says, good and bad:
 
-- **Long term with company clues trailed the fund in two of three periods,** the second time by 1%, and beat it by 15% over 6 years in the third.
+- **Long term with company clues trailed the fund in two of three periods,** the second time by 3%, and beat it by 16% over 6 years in the third.
 - **Don't lean on that third one.** Before the review's fixes, the same years gave $33,867. The old code wrongly blocked stocks for routine filings. Undoing the fixes in different mixes gave $38,208 to $46,914, so small rules move the result more than any skill does. Six other start days all ended $2,900 to $7,600 ahead, and scrambled later prices changed no earlier day, so it isn't a leak. These periods have now been looked at more than once, so they are no longer clean exams.
 - **The analysts have no proven skill.** Their scores were +0.001, +0.034 and +0.018 on a scale where 0 is a coin flip. None is far enough from 0 to rule out luck.
 - **Short term did better, with wild swings.** Its worst fall was 60%, and it was up to 42% behind the fund. Five stocks at a time is mostly luck.
@@ -123,7 +123,7 @@ The tenth round, plan committed first (`engine/lab_people.py`). It brought facts
 - **Two new clues passed, and Owners uses them now:** how many famous investors have a stock among their 10 biggest (score 0.018, t 2.9), and how many members of Congress reported buying it in 90 days (0.031, t 4.2). Each counts once.
 - **How strong are they really?** Much of it is just "big company". Compared with stocks of the same size, Congress keeps 0.017 (t 3.6) and famous investors 0.007 (t 1.5). On S&P 500 companies alone both scores are above 0 but small (0.013 and 0.014).
 - Buying by company bosses, which was in from the start, scored 0.001: a coin flip. It wasn't below 0 on both lists, so by the rule it keeps its one vote. Stocks with 3 buyers weren't missing from the prices more often than others (29% and 29%, 14% and 13%, 1% and 4%).
-- Looked at afterwards: the whole long-term program on S&P 500 companies made $42,167, $33,177 and $46,479 with both clues, and $45,305, $31,330 and $43,897 without them. The fund made $45,504, $33,615 and $40,245. Worse in the first period, better in the other two, and the investors were chosen with hindsight.
+- Looked at afterwards: the whole long-term program on S&P 500 companies made $41,884, $32,771 and $46,647 with both clues, and $44,155, $30,967 and $42,761 without them. The fund made $45,504, $33,615 and $40,245. Worse in the first period, better in the other two, and the investors were chosen with hindsight.
 
 ## A mistake that was found and fixed (December 24, 2026)
 
@@ -142,8 +142,13 @@ The tenth round, plan committed first (`engine/lab_people.py`). It brought facts
 | Spin-offs and special dividends that the price service forgot, so the stock seemed to crash. Prices are now compared with the backup once a week, and an account that held one gets the value afterwards | 4 |
 | "An investor who pushes for changes bought in", when the company itself had bought shares of another one | 2 found, and all are checked now |
 | The number of a whole year, filed as the one of its last quarter | 14 |
+| The profit of all owners, divided by the money of only some of them. Interactive Brokers looked almost 4 times as good as it is, and American Tower almost 3 times | 9 |
+| Profit per dollar of its own money, when a company has almost none of its own. Porch "earned 127%" that way | 2 |
+| Insiders who "bought", but do it every quarter by a plan, mostly with their dividends, like 11 directors of Simon Property | 15 of 61 purchases since September 26 |
 
-On past data the fixes made long term a little better in all three periods, from $43,891, $30,945 and $42,693 to $45,305, $31,330 and $43,897. Still open: 180 companies now have no free cash flow, because they call their spending on buildings and machines something the program doesn't know. Missing is better than wrong, and those names come next.
+The last three were found in a rehearsal of the next Saturday, on a copy of the live memory. The AI would have bought Porch because of its 127%.
+
+On past data the fixes changed almost nothing: from $43,891, $30,945 and $42,693 to $44,155, $30,967 and $42,761. So the numbers are right now, but that alone doesn't beat the fund. Still open: 180 companies now have no free cash flow, because they call their spending on buildings and machines something the program doesn't know. Missing is better than wrong, and those names come next.
 
 ## The search for a bigger lead (past-data test, December 23, 2026)
 

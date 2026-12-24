@@ -12,6 +12,7 @@ COL = {k: i for i, k in enumerate(FEATURES)}
 STALE = 270                      # days after which the last filed numbers no longer count
 PEOPLE_DAYS = 90                 # how far back purchases in Congress count
 OLD_BOOK = 200                   # days after which a famous investor's last report no longer counts
+QUARTER = (75, 105)              # days between two purchases of the same insider that follow a plan
 QUIET = 14                       # days without any new report from Congress after which its list counts as missing
 TROUBLE_FORMS = ("NT 10-K", "NT 10-Q")
 OFFER_FORMS = ("424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "S-1", "F-1")      # an S-3 only registers shares that may be sold one day
@@ -161,10 +162,17 @@ class BookView:
         return np.array([float(np.clip(sum(r[1] for r in self._line("guidance", s, 91)), -1, 1)) for s in syms])
 
     def insider_buyers(self, syms, days):
-        """How many different insiders bought on the open market."""
+        """How many different insiders bought on the open market. Whoever bought a quarter earlier too does it by a plan, mostly with the dividends, so it says nothing."""
         if not self.has("insiders"):
             return np.full(len(syms), np.nan)
-        return np.array([float(len({r[1] for r in self._line("insiders", s, days) if r[2] == "P"})) if self.knows_insiders(s) else np.nan for s in syms])
+
+        def count(s):
+            bought, first = defaultdict(list), date.fromisoformat(self.back(days))
+            for r in self._line("insiders", s, days + QUARTER[1]):
+                if r[2] == "P":
+                    bought[r[1]].append(date.fromisoformat(r[0][:10]))
+            return float(sum(any(d >= first and not any(QUARTER[0] <= (d - x).days <= QUARTER[1] for x in line) for d in line) for line in bought.values()))
+        return np.array([count(s) if self.knows_insiders(s) else np.nan for s in syms])
 
     def knows_insiders(self, sym):
         """The SEC's file of everyone's trades ends with the last quarter. After that, a stock counts only if its own forms were read."""

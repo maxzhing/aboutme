@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from engine import account, cal, demo, load
+from engine.book import Book
 from engine.fundamentals import FEATURES, Company, quarters
 from engine.gather import Gather, Patience
 from engine.pastfacts import only_reports
@@ -247,3 +248,32 @@ def test_the_demo_companies_have_every_number_too(cfg, home):
     v = m.as_of(m.days[-1])
     ok = v.eligible(cfg)
     assert ok.sum() > 50 and not [k for k in FEATURES if k != "shares_year_ago" and np.isfinite(v.book.fact(m.syms, k)[ok]).mean() < .95]
+
+
+# ---- numbers that are right and still say nothing ---------------------------------------------------------------------
+def test_the_profit_of_all_owners_goes_with_the_money_of_all_owners():
+    """Interactive Brokers only names the profit of all its owners. Divided by the money of the quarter of them that is on the stock market, it looked almost 4 times as good."""
+    at = lambda c, v: dict(concept=c, start="", end="2026-09-30", value=v, filed="2026-11-02", form="10-Q")
+    everyone, own, money = history("ProfitLoss", [100.] * 9), history("NetIncomeLoss", [25.] * 9), [at("Assets", 20_000.), at("StockholdersEquity", 500.)]
+    whole = at("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", 2_000.)
+    roe = lambda *rows: Company(sum(rows, [])).features("2026-12-24")["return_on_equity"]
+    assert roe(everyone, money, [whole]) == .2 and roe(everyone, own, money, [whole]) == .2 and roe(own, money, [whole]) == .2
+    assert roe(everyone, money) == .8                                                       # it has no other owners
+
+
+def test_with_almost_no_money_of_its_own_a_company_has_no_return_on_it():
+    """Porch had lost all of it before, and had just $8 million again, next to everything else it owns."""
+    at = lambda c, v: dict(concept=c, start="", end="2026-09-30", value=v, filed="2026-11-02", form="10-Q")
+    roe = lambda own: Company(history("NetIncomeLoss", [2.5] * 9) + [at("Assets", 900.), at("StockholdersEquity", own)]).features("2026-12-24")["return_on_equity"]
+    assert np.isnan(roe(8.)) and np.isnan(roe(-20.)) and roe(20.) == .5
+
+
+def test_an_insider_who_buys_every_quarter_follows_a_plan():
+    """The directors of Simon Property put their dividends back into its shares on the first day of every quarter. That isn't a sign of anything."""
+    b = Book()
+    b.covers("insiders", "2020-01-01")
+    for who, day in [("plan", "2026-07-01T13:43:44"), ("plan", "2026-10-01T15:09:06"), ("sure", "2026-10-01T15:09:06"), ("again", "2026-07-01T13:43:44"), ("again", "2026-10-01T15:09:06"), ("again", "2026-11-12T10:00:00"),
+                     ("twice", "2026-10-20T10:00:00"), ("twice", "2026-11-12T10:00:00"), ("early", "2026-07-01T10:00:00")]:
+        b.add("insiders", "A", day, who, "P", 0, 0, 1e4)
+    assert b.as_of("2026-12-24").insider_buyers(["A", "B"], 90).tolist() == [3, 0]          # sure, again (in November) and twice
+    assert b.as_of("2026-09-20").insider_buyers(["A"], 90).tolist() == [3]                  # in the first quarter nobody can know yet

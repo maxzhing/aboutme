@@ -39,8 +39,9 @@ FEATURES = ["eps_surprise", "sales_growth", "sales_speedup", "gross_to_assets", 
             "debt_to_income", "return_on_equity", "runway_quarters", "earnings_ttm", "fcf_ttm", "sales_ttm", "debt", "cash",
             "buybacks_ttm", "shares", "shares_year_ago"]
 NAN = float("nan")
-RULES = 3                                         # goes up when something here is worked out in a new way, so that saved tables are made again
+RULES = 4                                         # goes up when something here is worked out in a new way, so that saved tables are made again
 MOST_BOUGHT_BACK = .7                              # no company buys back more than 30% of itself in a year
+LEAST_OWNED = .02                                  # with less of its own money than 2% of everything it has, profit per dollar of it says nothing
 STOPPED = 100                                      # days. A number that isn't in the newest report, nor in the one before, isn't today's number any more
 
 
@@ -175,6 +176,8 @@ class Company:
                     if k not in merged:
                         merged[k] = v
             out[c] = merged
+        out["income_own"] = quarters(by_tag["income", "NetIncomeLoss"])                    # without the part that belongs to other owners of its subsidiaries
+        out["equity_all"] = by_tag["equity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"]
         for e, v in out["bank_interest"].items():             # a bank's sales are the interest it keeps plus its fees
             if e in out["bank_fees"]:
                 out["revenue"][e] = max(v + out["bank_fees"][e], out["revenue"].get(e, 0))
@@ -214,7 +217,10 @@ class Company:
             f["gross_to_assets"] = gross / assets
             if cfo_end and inc_end == cfo_end:
                 f["accruals"] = (f["earnings_ttm"] - cash_in) / assets
-        if equity > 0:
+        if inc_end and inc_end not in k["income_own"]:                 # only the profit of all owners together is known, so it goes with the money of all of them
+            everyone = _near(k["equity_all"], last)
+            equity = everyone if np.isfinite(everyone) else equity
+        if equity > 0 and not equity < LEAST_OWNED * assets:
             f["return_on_equity"] = f["earnings_ttm"] / equity
         if sales > 0:
             f["fcf_margin"] = f["fcf_ttm"] / sales
