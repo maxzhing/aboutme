@@ -134,8 +134,8 @@ ${row("Biggest fall on the way", k => fell(k) < .00005 ? "None" : fell(k) < .000
   function coming() {
     const x = D.ipos, r = x?.soon[0], fresh = (x?.open || []).filter(o => o.days <= x.new);
     if (!r && !fresh.length) return "";
-    const opened = fresh.map(o => `<p class="do">${esc(o.name)} is open now</p><p>It trades as ${esc(o.sym)} since ${nice(o.opened)}. Its first day ended at ${usd(o.close)}, and now it's at ${usd(o.last)}. ${early()}</p>`).join("");
-    const next = !r ? "" : r.stage === "dated" ? `<p class="do">${esc(r.name)} opens ${onDay(r.date.day)}</p><p>${howToBuy} The day can still move.</p>`
+    const opened = fresh.map(o => `<p class="do">${esc(o.name)} is open now</p><p>It trades as ${esc(o.sym)} since ${nice(o.opened)}. Its first day ended at ${usd(o.close)}, and now it's at ${usd(o.last)}. ${calmly()}</p>`).join("");
+    const next = !r ? "" : r.stage === "dated" ? `<p class="do">${esc(r.name)} opens ${onDay(r.date.day)}</p><p>${howToBuy} The day can still move.</p><p>${calmly()}</p>`
       : r.stage === "papers" ? `<p class="do">${esc(r.name)} is getting close</p><p>Its public papers came out ${on(r.papers.day)}. ${usual(r.papers.day)} You can't buy it yet.</p>`
       : `<p class="do">You can't buy ${esc(r.name)} yet</p><p>${r.stage === "secret" ? secret(r) : r.asked ? "It hasn't handed in any papers." : NOLOOK}${r.note ? ` ${esc(r.note)}` : ""}</p><p>${then()}</p>`;
     return `<section class="way"><h3>Famous companies coming to the stock market</h3>${opened}${next}<div class="row"><button class="btn" data-go="ipos">See the whole list</button></div></section>`;
@@ -437,7 +437,6 @@ ${t ? `<h3>This ticket</h3><p>Decided ${when(t.at)} Eastern, using prices throug
   const told = d => d.length === 7 ? `${MONTHS[+d.slice(5) - 1]} ${d.slice(0, 4)}` : nice(d, 1), on = d => `${d.length === 7 ? "in" : "on"} ${told(d)}`;
   const howToBuy = "You can buy it once it trades, often some hours after the market opens. The price in the news is the one that big investors paid the night before, and you can't get that one.";
   const secret = r => `${r.by ? `${esc(r.by)} reported` : "It said"} ${on(r.secret)} that it handed in secret papers.`;
-  const every = n => n === 2 ? "Both" : `All ${n}`;
   /* from the public papers to the first day: how long it took the ones that opened */
   function took() {
     const n = D.ipos.open.map(o => o.wait).filter(x => x > 0), a = Math.min(...n), b = Math.max(...n);
@@ -445,10 +444,8 @@ ${t ? `<h3>This ticket</h3><p>Decided ${when(t.at)} Eastern, using prices throug
   }
   const usual = (day, t = took()) => !t ? "" : plus(day, t.b) < desk.eastern().day ? `${t.text} theirs, so this one takes longer.` : `${t.text} theirs, so that would be ${t.a === t.b ? `around ${nice(plus(day, t.a))}` : `between ${nice(plus(day, t.a))} and ${nice(plus(day, t.b))}`}.`;
   const then = (t = took()) => `When it hands in public papers, this page says so.${t ? ` ${t.text} that.` : ""}`;
-  function early() {
-    const x = D.ipos.open.filter(o => o.days > 20), n = x.filter(o => o.low < o.close).length;
-    return x.length > 1 && n ? `${n === x.length ? every(n) : `${n} of the ${x.length}`} famous ones before it were cheaper later than at the end of their first day.` : "";
-  }
+  /* did waiting help others? A past-data test, engine/lab_new.py. The page only says what passed the rule there */
+  const waited = () => D.exams.new_stocks?.waits["3"].both, calmly = (x = waited()) => x ? `Don't rush: ${x.cheaper} of the ${x.n} big ones that opened since January 2025 were a better buy 3 months later (past-data test).` : "";
   const worth = v => v >= 1e9 ? `$${(v / 1e9).toFixed(1).replace(".0", "")} billion` : `$${Math.round(v / 1e6)} million`;
   const NOLOOK = "Its papers couldn't be looked up yet.";
   const WAY = ["Secret papers", "Public papers", "Date set", "Open"], STEP = {none: 0, secret: 1, papers: 2, dated: 3};
@@ -460,19 +457,23 @@ ${t ? `<h3>This ticket</h3><p>Decided ${when(t.at)} Eastern, using prices throug
     const read = [r.papers && src((r.newer || r.papers).url, "Read its papers at the SEC"), r.url && src(r.url, `${esc(r.source)}, ${told(r.day || r.secret)}`), h && h.url !== r.url && src(h.url, `Newest headline: ${esc(h.title)} (${esc(h.site)}, ${nice(h.day, 1)})`)].filter(Boolean);
     return `<li class="ipo"><h3>${esc(r.name)} <span class="quiet">${esc(r.what)}</span></h3>${n ? `<ol class="steps" aria-label="Step ${n} of 4: ${WAY[n - 1].toLowerCase()}">${WAY.map((w, i) => `<li${i < n ? ' class="on"' : ""}>${w}</li>`).join("")}</ol>` : ""}${say ? `<p>${say}</p>` : ""}${r.note ? `<p>${esc(r.note)}</p>` : ""}${read.join("")}</li>`;
   }
+  function pause() {
+    const x = D.exams.new_stocks, w = x?.waits, cell = (k, n) => `<div><dt>${n} later</dt><dd>${w[k].both.cheaper} of ${w[k].both.n}</dd><dd class="small">cheaper, the middle one by ${pct(1 - w[k].both.middle)}</dd></div>`;
+    return !x ? "" : `<p class="do">Waiting 3 months was better most of the time</p><dl class="three">${cell("1", "1 month")}${cell("3", "3 months")}${cell("6", "6 months")}</dl>
+<p class="small quiet">Past-data test, ${x.tried} ways to wait: every company that opened since ${nice(x.since, 1)} with at least $100 million traded on its first day. The price is compared with the end of that day, while the money waited in the S&amp;P 500 fund. Of ordinary big stocks, ${hundred(w["3"].others.cheaper)} of 100 were cheaper after 3 months, the middle one by ${pct(1 - w["3"].others.middle)}. Two years are a short time, and a few ran away at once, so the next one can be different.</p>`;
+  }
   function ipos() {
     const x = D.ipos, top = `<h1 tabindex="-1">On their way</h1>`;
     if (!x || !x.soon.length && !x.open.length) return `${top}<div class="panel" style="margin-top:12px"><p>This fills in after the next morning run.</p></div>`;
     const near = x.soon.filter(r => r.stage !== "none"), far = x.soon.filter(r => r.stage === "none"), no = x.missed || [];
-    const lost = [no.includes("sec") && "the SEC", no.includes("hackernews") && "the headlines"].filter(Boolean), falls = x.open.filter(o => o.days > 20).map(o => [o.name, o.low / o.close - 1]).filter(f => f[1] < 0), pick = x.open[0];
+    const lost = [no.includes("sec") && "the SEC", no.includes("hackernews") && "the headlines"].filter(Boolean), pick = x.open[0];
     return `<div class="head">${top}${x.day ? `<span class="quiet small">Looked up ${nice(x.day, 1)}</span>` : ""}</div><p class="small ondesk">Famous companies that aren't on the stock market yet, so nobody can simply buy them. The first day on it is called an IPO. The AI looks for new papers, dates and headlines every morning.${!x.day ? " Its first look is still to come." : lost.length ? ` ${cap(and(lost))} didn't fully answer this time, so something new can be missing.` : ""}</p>
 ${near.length ? `<section class="panel"><h2>Getting ready</h2><p class="small quiet">Most companies go through these 4 steps. The papers tell how a company earns its money and what could go wrong. At first only the SEC sees them, the office that watches over the stock market.</p><ul class="lines">${near.map(company).join("")}</ul></section>` : ""}
 <section class="panel"><h2>Dates that are set</h2>${x.dates && x.dates_day !== x.day ? `<p class="small quiet">The calendar didn't answer since ${nice(x.dates_day, 1)}, so this can be old.</p>` : ""}${!x.dates ? `<p class="quiet">The calendar of openings didn't answer, so this part is missing.</p>` : x.dates.length ? `<ul class="lines">${x.dates.map(d => `<li><b>${esc(d.name)}</b>${d.sym ? ` (${esc(d.sym)})` : ""}, ${WEEK[weekday(d.day)]}, ${nice(d.day)}${d.usd ? `<br><span class="small quiet">It wants to raise ${worth(d.usd)}.</span>` : ""}</li>`).join("")}</ul>` : `<p>No big opening has a date in the next ${x.ahead} days.</p>`}</section>
+<section class="panel"><h2>When one of them opens</h2>${pause()}<ul class="bullets"><li>${howToBuy}</li><li>The AI itself waits longer. It only picks stocks with a year of prices${pick ? `, so it could buy ${esc(pick.name)} from ${nice(pick.pick_from, 1)} on` : ""}.</li></ul></section>
 ${far.length ? `<section class="panel"><h2>No papers yet</h2><ul class="lines">${far.map(company).join("")}</ul></section>` : ""}
 ${x.open.length ? `<section class="panel"><h2>Opened not long ago</h2><ul class="lines">${x.open.map(o => `<li class="ipo"><h3>${esc(o.name)} <span class="quiet">${esc(o.sym)}, since ${nice(o.opened)}</span></h3><dl class="three"><div><dt>Big investors paid</dt><dd>${o.offer ? usd(o.offer) : "Not known"}</dd></div><div><dt>First day's end</dt><dd>${usd(o.close)}</dd></div><div><dt>Now</dt><dd>${usd(o.last)}</dd></div></dl>
-<p class="small quiet">${o.first ? `The first trade was at ${usd(o.first)}. ` : ""}Since the end of its first day it ${o.last >= o.close ? "rose" : "fell"} ${pct(Math.abs(o.last / o.close - 1))}. Its cheapest day ended at ${usd(o.low)}, on ${nice(o.low_day)}.</p>${o.offer ? src(o.offer_from.url, `What big investors paid: ${esc(o.offer_from.source)}`) : ""}</li>`).join("")}</ul></section>` : ""}
-<section class="panel"><h2>When one of them opens</h2><ul class="bullets"><li>${howToBuy}</li>${falls.length > 1 ? `<li>You don't have to hurry. ${falls.length === x.open.length ? every(falls.length) : `${falls.length} of the ${x.open.length}`} that opened were cheaper later than at the end of their first day: ${and(falls.map(f => `${esc(f[0])} by ${pct(-f[1])}`))}. The next one can be different.</li>` : ""}
-<li>The AI itself waits. It only picks stocks with a year of prices${pick ? `, so it could buy ${esc(pick.name)} from ${nice(pick.pick_from, 1)} on` : ""}.</li></ul></section>`;
+<p class="small quiet">${o.first ? `The first trade was at ${usd(o.first)}. ` : ""}Since the end of its first day it ${o.last >= o.close ? "rose" : "fell"} ${pct(Math.abs(o.last / o.close - 1))}. Its cheapest day ended at ${usd(o.low)}, on ${nice(o.low_day)}.</p>${o.offer ? src(o.offer_from.url, `What big investors paid: ${esc(o.offer_from.source)}`) : ""}</li>`).join("")}</ul></section>` : ""}`;
   }
 
   function booms() {

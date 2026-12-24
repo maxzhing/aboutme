@@ -177,6 +177,22 @@ The plan and the pass rule were committed before the first result (`engine/lab_s
 
 `ipos.toml` lists them, and `engine/ipos.py` looks them up every morning: papers at the SEC, the calendar of openings at Finnhub, one headline from Hacker News, and our own prices once a stock trades. Tried for real on December 24: the SEC and Hacker News answered for all 15. It found the papers of Anthropic, SpaceX and Cerebras (24, 23 and 27 days before their first day) and none yet from the 12 that are still on their way. The calendar needs the Finnhub key, so its first real try is on GitHub. What people said in the news is typed in by hand, each with its day and link, and gets old: check it when a company makes news.
 
+### Buy a new stock on its first day, or wait? (past-data test, December 24, 2026)
+
+The ninth round, plan and rule committed first (`engine/lab_new.py`), 4 ways to wait. Every company that opened since January 13, 2025 with at least $100 million traded on its first day. The price later against the end of the first day, both measured against the S&P 500 fund:
+
+| Wait | Cheaper, opened in 2025 | Cheaper, opened in 2026 | The middle one | 200 most traded other stocks | Answer |
+|---|---|---|---|---|---|
+| From the first trade to the end of that day | 25 of 53 | 21 of 43 | the same | 52%, the same | Not clear |
+| 1 month | 37 of 53 | 25 of 43 | 8% cheaper | 52%, the same | Not clear |
+| **3 months** | **39 of 53** | **30 of 41** | **21% cheaper** | 57%, 3% cheaper | **It paid to wait** |
+| **6 months** | **41 of 53** | **26 of 36** | **24% cheaper** | 59%, 5% cheaper | **It paid to wait** |
+
+- The IPO screen says so, and the first screen does on the days when one opens. Counting the few big winners doesn't change it: on average the price was 15% lower after 3 months.
+- The middle new stock got as low as 62% of its first day's end within 6 months.
+- Two years are a short time, and all of these companies lived through the same markets.
+- The first run had 3 empty shells in it, because our own list was missing their code. The table is without them, and the answers are the same.
+
 ## Sources, tried on December 23, 2026
 
 | Source | State | What that means |

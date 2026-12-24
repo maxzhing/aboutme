@@ -231,5 +231,5 @@ class SECSearch(SEC):
         if not papers:
             return None
         day = papers["day"]
-        return dict(cik=cik, name=x["name"], sym=(x.get("tickers") or [None])[0], exchange=(x.get("exchanges") or [None])[0], papers=papers, newer=pick(("S-1/A", "F-1/A"), after=day, before=end), secret=(pick(("DRS",), before=day) or {}).get("day"),
+        return dict(cik=cik, name=x["name"], sic=int(x.get("sic") or 0), sym=(x.get("tickers") or [None])[0], exchange=(x.get("exchanges") or [None])[0], papers=papers, newer=pick(("S-1/A", "F-1/A"), after=day, before=end), secret=(pick(("DRS",), before=day) or {}).get("day"),
                     gone=(pick(("RW",), after=day, before=end) or {}).get("day"), final=final and final["day"])

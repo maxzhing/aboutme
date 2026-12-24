@@ -1,11 +1,13 @@
 """Famous companies on their way to the stock market: answers written by hand, no real data and no network."""
+import json
 import re
 import tomllib
 from datetime import date, datetime, timedelta
 
+import numpy as np
 import pytest
 
-from engine import cal, cli, config, ipos
+from engine import cal, cli, config, ipos, lab_new
 from engine.sources import Down, Finnhub, HackerNews, SourceError
 from engine.sources.sec import SECSearch
 from engine.store import Store
@@ -195,3 +197,15 @@ def test_the_calendar_and_the_headlines(cfg, home, monkeypatch):
         got = s.headline("Chat", "IPO", date(2026, 9, 25), 10)
         assert (got and got["title"]) == want and (not got or (got["site"], got["day"]) == ("example.com", "2026-12-11"))
         assert "points>=10" in web.calls[0].url.params["numericFilters"]
+
+
+def test_the_page_only_says_about_waiting_what_passed_the_rule(store):
+    x = json.loads((config.ROOT / "engine/exams.json").read_text(encoding="utf-8"))["new_stocks"]
+    says = {n: lab_new.verdict(n, {y: dict(n=v["n"], cheaper=v["cheaper"] / v["n"], middle=v["middle"]) for y, v in x["waits"][k].items() if y != "others"}) for n, k in (("the first day", "0"), ("1 month", "1"), ("3 months", "3"), ("6 months", "6"))}
+    assert says == {"the first day": "no clear answer", "1 month": "no clear answer", "3 months": "it paid to wait", "6 months": "it paid to wait"}
+    days = np.array([str(d) for d in cal.range_days(date(2026, 11, 2), date(2026, 11, 13))])            # a split, a dividend, an older owner, and a company that is gone
+    prices(store, "NEW", [(days[0], 3, 3), (days[3], 100, 80), (days[4], 80, 84), (days[5], 42, 42), (days[6], 40, 41)])
+    store.put("actions", [dict(sym="NEW", day=days[5], kind="split", value=2.0), dict(sym="NEW", day=days[6], kind="dividend", value=1.0)])
+    store.db.execute("UPDATE prices SET src='massive'")
+    o, c = lab_new.growth(store, "NEW", days, days[3])
+    assert np.isnan(c[:3]).all() and np.allclose(c[3:] / c[3], [1, 1.05, 1.05, 42 / 40, 42 / 40, 42 / 40, 42 / 40], atol=1e-3) and np.isclose(c[3] / o[3], .8)

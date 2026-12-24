@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39732,
+ "tried_before": 39736,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -164,6 +164,34 @@
    "say": "On its own list it made less money in all 4 periods. So it isn't in the app"
   },
   {
+   "group": "Buy a new stock on its first day, or wait? December 2026",
+   "name": "Wait 3 months after the first day",
+   "result": "69 of 94 new stocks were cheaper than at the end of their first day, measured against the S&P 500 fund. The middle one by 21%. In 2025 it was 39 of 53, in 2026 30 of 41",
+   "verdict": "good",
+   "say": "It passed the rule that was written down first. For ordinary big stocks it was 57 of 100, and the middle one was 3% cheaper. Two years are a short time"
+  },
+  {
+   "group": "Buy a new stock on its first day, or wait? December 2026",
+   "name": "Wait 6 months",
+   "result": "67 of 89 were cheaper, the middle one by 24%",
+   "verdict": "good",
+   "say": "Passed too, and not much better than 3 months"
+  },
+  {
+   "group": "Buy a new stock on its first day, or wait? December 2026",
+   "name": "Wait 1 month",
+   "result": "62 of 96 were cheaper, the middle one by 8%",
+   "verdict": "mixed",
+   "say": "Not clear enough: in 2026 it was only 25 of 43"
+  },
+  {
+   "group": "Buy a new stock on its first day, or wait? December 2026",
+   "name": "Wait until the end of the first day",
+   "result": "46 of 96 were cheaper than at the first trade. The middle one stayed the same",
+   "verdict": "mixed",
+   "say": "No clear answer. The first day can go either way"
+  },
+  {
    "group": "New search, December 2026: 3,456 ways to ride winners",
    "name": "The best recipe on the practice years, 2001 to 2012",
    "result": "$20,000 became $173,008 to $666,516, depending on the day of the month it traded. The fund made about $27,000",
@@ -294,5 +322,97 @@
   "short": 61,
   "long": 53,
   "fund": 55
+ },
+ "new_stocks": {
+  "since": "2025-01-13",
+  "until": "2026-12-23",
+  "tried": 4,
+  "low": 0.62,
+  "waits": {
+   "0": {
+    "2025": {
+     "n": 53,
+     "cheaper": 25,
+     "middle": 1.001
+    },
+    "2026": {
+     "n": 43,
+     "cheaper": 21,
+     "middle": 1.006
+    },
+    "both": {
+     "n": 96,
+     "cheaper": 46,
+     "middle": 1.004
+    },
+    "others": {
+     "cheaper": 0.52,
+     "middle": 0.999
+    }
+   },
+   "1": {
+    "2025": {
+     "n": 53,
+     "cheaper": 37,
+     "middle": 0.927
+    },
+    "2026": {
+     "n": 43,
+     "cheaper": 25,
+     "middle": 0.92
+    },
+    "both": {
+     "n": 96,
+     "cheaper": 62,
+     "middle": 0.923
+    },
+    "others": {
+     "cheaper": 0.52,
+     "middle": 0.995
+    }
+   },
+   "3": {
+    "2025": {
+     "n": 53,
+     "cheaper": 39,
+     "middle": 0.786
+    },
+    "2026": {
+     "n": 41,
+     "cheaper": 30,
+     "middle": 0.788
+    },
+    "both": {
+     "n": 94,
+     "cheaper": 69,
+     "middle": 0.787
+    },
+    "others": {
+     "cheaper": 0.57,
+     "middle": 0.972
+    }
+   },
+   "6": {
+    "2025": {
+     "n": 53,
+     "cheaper": 41,
+     "middle": 0.75
+    },
+    "2026": {
+     "n": 36,
+     "cheaper": 26,
+     "middle": 0.794
+    },
+    "both": {
+     "n": 89,
+     "cheaper": 67,
+     "middle": 0.76
+    },
+    "others": {
+     "cheaper": 0.59,
+     "middle": 0.952
+    }
+   }
+  }
  }
 }

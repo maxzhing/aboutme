@@ -21,7 +21,10 @@ WHAT THE PAGE MAY SAY. "It paid to wait" for one of the four, if for those that 
 Everything else is "no clear answer", and the page says so.
 
 FOR COMPARISON, the same numbers for the 200 most traded stocks that were open already, from the same days on, because most ordinary stocks trail the fund too.
-And how low the middle new stock got within 6 months. Both are shown and decide nothing. The AI's own rule stays: it only picks a stock with a year of prices."""
+And how low the middle new stock got within 6 months. Both are shown and decide nothing. The AI's own rule stays: it only picks a stock with a year of prices.
+
+CORRECTED AFTER THE FIRST RUN: three shells had slipped through (CEPT, CAEP, CEPF), because our own list of companies was missing their SEC code. Now the code comes
+from the SEC itself. The answers are the same without them."""
 import json
 
 import numpy as np
@@ -65,7 +68,7 @@ def new_ones(s, cfg):
         except (SourceError, KeyError, ValueError):
             bad.append(sym)
             continue
-        if w and w["final"] and abs((cal.as_date(w["final"]) - cal.as_date(day)).days) <= NEAR:
+        if w and w["sic"] != 6770 and w["final"] and abs((cal.as_date(w["final"]) - cal.as_date(day)).days) <= NEAR:
             out.append(dict(sym=sym, day=day, usd=usd, name=name))
     out = dict(rows=sorted(out, key=lambda r: r["day"]), started=len(all_), no_answer=bad)
     f.write_text(json.dumps(out))
