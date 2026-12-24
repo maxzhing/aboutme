@@ -9,8 +9,8 @@ Prices: 2001 to 2020 from the starter kit's file with 8,994 US symbols, and 2018
 THE CATCH: companies that died before 2020 are missing from the first file, and those that died before 2024 from the second. That makes long lists look too good.
 So what counts here is the FAIR LEAD: what a recipe made, divided by what a random picker made from the very same list. The random picker has the same flattery.
 Cleaning, by fixed rules: a jump over 40% without 3 times the usual trading, or one that reverses within 3 days, is a bad print and counts as no move. A stock with
-more than 5 of them, or with no price change on over 12% of its days, is left out. A ticker with a hole of over 10 days starts after the hole, and a company listed under two tickers counts once. Dividends that the
-second file forgot to divide by a later split are put right, and a dividend over 10% of the price only counts if the price really dropped that day. Funds, blank-check companies and foreign companies are left out too.
+more than 5 of them, or with no price change on over 12% of its days, is left out. A ticker with a hole of over 10 days starts after the hole, and a company that is in the file under two tickers counts once. Dividends that the
+second file forgot to divide by a later split are put right, and a dividend over 10% of the price only counts if the price really dropped that day. Funds, preferred shares, blank-check companies and foreign companies are left out too.
 
 Question 1: WHICH LIST for today's two rules (the Rider's 10 stocks and short term's 5)? 250, 500 or 1,000 against today's 1,750. Nothing is picked first, so all
   three periods are exams. A shorter list goes into the app if in ALL three periods its fair lead (middle of 4 start days) is higher than today's, and it ends
@@ -39,7 +39,7 @@ SHORT = tuple({**dict(zip(lab.GRID, lab.TODAY)), "n": 0}.values())
 ERAS = (*lab.ERAS[:2], ("2021 to Dec 2026", "new", "2020-12-28", "2026-12-22"))
 HOME = ("United States", "Ireland", "Bermuda")
 BOARDS = ("NMS", "NYQ", "ASE", "NCM", "NGM")
-JUMP, BUSY, BACK, REPAIRS, FROZEN, GAP, BIG = .4, 3, .12, 5, .12, 10, .1
+JUMP, BUSY, BACK, REPAIRS, FROZEN, GAP, BIG, SAME, YEAR = .4, 3, .12, 5, .12, 10, .1, .999, 252
 
 
 # ---- the prices ---------------------------------------------------------------------------------------------------
@@ -49,7 +49,8 @@ def companies():
     with bz2.open(os.path.join(history.folder(), "eq.bz2"), "rt", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             s = (r["symbol"] or "").lower()
-            if s and "." not in s and r["exchange"] in BOARDS and r["country"] in HOME and r["industry"] and "acquisition" not in (r["name"] or "").lower():
+            odd = "-p" in s or (len(s) == 5 and s[-1] in "pwur")       # preferred shares, warrants, units and rights
+            if s and "." not in s and not odd and r["exchange"] in BOARDS and r["country"] in HOME and r["industry"] and "acquisition" not in (r["name"] or "").lower():
                 out[s] = 1
     return out
 
@@ -87,6 +88,26 @@ def repair(r, usd):
     return r, n
 
 
+def one_company(C):
+    """The same company under an old and a new ticker. Two columns that moved together over a year (0.999 or more) are one listing: the one that ended first loses
+    its prices up to the last day they were the same. Changes C. Says which columns have less than a year left. Share classes such as GOOG and GOOGL stay under 0.999."""
+    live = np.isfinite(C)
+    T, N = C.shape
+    last = np.array([np.where(live[:, j])[0][-1] for j in range(N)])
+    order = np.lexsort((np.arange(N), -live.sum(0), -last))
+    moves = np.zeros(C.shape, "f4")
+    moves[1:] = np.nan_to_num(C[1:] / C[:-1] - 1)
+    ends = sorted({*range(YEAR, T, YEAR // 2), T - 1, *(last + 1)[last >= YEAR].tolist()})
+    for t in ends:
+        q = order[live[t - YEAR:t].all(0)[order]]
+        x = moves[t - YEAR:t, q]
+        x = x - x.mean(0)
+        x = x / np.maximum(np.sqrt((x ** 2).sum(0)), 1e-9)
+        for a, b in zip(*np.where(np.triu(x.T @ x, 1) > SAME)):
+            C[:t, q[b]] = np.nan
+    return np.isfinite(C).sum(0) < YEAR
+
+
 def clean(days, names, P, moves):
     """P: open, high, low, close, volume (days x stocks). moves: each day's total return. Keeps the stocks that were ever on the longest list."""
     c, usd, shares = P["close"], np.nan_to_num(P["close"] * P["volume"]), np.nan_to_num(P["volume"])
@@ -94,7 +115,7 @@ def clean(days, names, P, moves):
     for t in range(62, len(days), 21):
         x = usd[t - 62:t + 1].mean(0)
         ever |= (x >= np.sort(x)[-min(NOW, len(x))]) & (x > 0)
-    keep, C, bad, seen = [], np.full(c.shape, np.nan, "f8"), 0, set()
+    keep, C, bad = [], np.full(c.shape, np.nan, "f8"), 0
     for j in np.where(ever)[0]:
         g = np.where(np.isfinite(c[:, j]) & (c[:, j] > 0))[0]
         gap = np.where(np.diff(g) > GAP)[0]
@@ -102,10 +123,6 @@ def clean(days, names, P, moves):
             g = g[gap[-1] + 1:]                                        # a long hole: the ticker was given to another company
         if len(g) < 253:
             continue
-        same = c[g[-min(250, len(g)):], j].tobytes()
-        if same in seen:
-            continue                                                   # one company under its old and its new ticker
-        seen.add(same)
         r = np.nan_to_num(moves[g, j])
         r[0] = 0
         r, n = repair(r, shares[g, j])
@@ -115,13 +132,15 @@ def clean(days, names, P, moves):
         x = np.cumprod(1 + r)
         C[g, j] = x / x[-1] * c[g[-1], j]
         keep.append(j)
-    out = dict(days=days, names=np.array([names[j] for j in keep]), c=C[:, keep].astype("f4"), dv=usd[:, keep].astype("f4"))
+    twice = one_company(C[:, keep])
+    keep = [j for i, j in enumerate(keep) if not twice[i]]
+    out = dict(days=days, names=np.array([names[j] for j in keep]), c=C[:, keep].astype("f4"), dv=np.where(np.isfinite(C[:, keep]), usd[:, keep], 0).astype("f4"))
     for f in ("open", "high", "low"):
         with np.errstate(all="ignore"):
             x = P[f][:, keep] / c[:, keep]
         x[~(np.abs(x - 1) < JUMP)] = 1
         out[f[0]] = (x * C[:, keep]).astype("f4")
-    print(f"  {len(keep):,} stocks were on the list at some point. {bad} were left out for bad prices", flush=True)
+    print(f"  {len(keep):,} stocks were on the list at some point. Left out: {bad} for bad prices, {sum(twice)} that were in the file twice", flush=True)
     return out
 
 

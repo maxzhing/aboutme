@@ -50,3 +50,18 @@ def test_a_ticker_given_to_another_company_starts_again():
     moves[1:] = np.nan_to_num(c[1:] / c[:-1] - 1)
     out = W.clean(np.arange(T).astype(str), ["a", "b", "c"], P, moves)
     assert not np.isfinite(out["c"][:330, 0]).any() and np.isfinite(out["c"][330:, 0]).all() and np.isfinite(out["c"][:, 1]).all()
+
+
+def test_a_company_with_two_tickers_counts_once():
+    T = 900
+    rng = np.random.default_rng(1)
+    c = 10 * np.cumprod(1 + rng.normal(0, .02, (T, 5)), 0)
+    c[:, 1] = c[:, 0] * 3                                           # new ticker with the whole history, and an old one that ends
+    c[700:, 0] = np.nan
+    c[:400, 3] = c[:400, 2]                                         # a spin-off: the same past, then its own life
+    c[:, 4] = 10 * np.cumprod(1 + (c[:, 2] / np.r_[c[:1, 2], c[:-1, 2]] - 1) + rng.normal(0, .001, T))      # another share class
+    gone = W.one_company(c)
+    assert gone.tolist() == [True, False, False, False, False]
+    assert np.isfinite(c[:, 1]).all() and np.isfinite(c[:, 2]).all() and np.isfinite(c[:, 4]).all()
+    left = np.isfinite(c[:, 3])
+    assert not left[:250].any() and left[420:].all()
