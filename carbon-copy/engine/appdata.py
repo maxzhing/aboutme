@@ -212,7 +212,7 @@ def hours(marks):
     out = {k: [] for k in marks}
     for d in daytime.hours()[-KEEP:]:
         for k in out:
-            pts = [dict(m=p["m"], end=p["closed"], **p[k]) for p in d["points"] if k in p]
+            pts = [dict(m=p["m"], at=p["at"], end=p["closed"], **p[k]) for p in d["points"] if k in p]
             if pts:
                 r = next((r for r in reversed(marks[k]) if r["day"] == d["day"]), None)
                 out[k].append(dict(day=d["day"], length=d["length"], rough=bool(d.get("rough")), pts=pts, real=[round(r["value"], 2), round(r["bench"], 2)] if r else None))
