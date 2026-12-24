@@ -17,6 +17,22 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | Extra: runs without your computer | Works on GitHub: two real runs, and the second got the first one's memory back. Real prices and Vercel wait for keys | `.github/workflows/morning.yml` and `engine/cloud.py`. Ten made-up mornings on empty machines keep one unbroken record (`tests/test_cloud.py`) |
 | 10 Review | Done | A second reviewer found 14 gaps. All are fixed or listed below, with a test for each fix in `tests/test_review.py` |
 
+## How good is it? (asked for on December 24, 2026)
+
+The first screen answers it now, in two parts that never mix:
+
+- **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
+- **Past-data test** (more than 39,736 recipes were tried, and the best of many tries is partly luck):
+
+| | The AI | The fund | Random stocks |
+|---|---|---|---|
+| Short term, per year, 1999 to 2026 | 15.8% | 7.9% | 12.1% |
+| Long term, per year, 2010 to 2026 | 12.6% | 13.0% | 10.6% |
+| Short term: picks that beat the fund (5,385 picks) | 53% | | 50% |
+| Long term, the Rider's half only: picks that beat the fund (10,770 picks) | 51% | | 48% |
+
+`engine/lab_right.py` measures it. Companies that failed are missing from the old prices, which flatters all of it. Alone, the Rider made 11.3% a year from 1999 on, and random stocks from its list 11.1%: no skill to see there.
+
 ## Skill test (200 runs at each level)
 
 | Planted skill | Ahead of the fund after 3 years | Average lead | Final trust |

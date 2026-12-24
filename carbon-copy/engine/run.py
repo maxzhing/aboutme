@@ -215,6 +215,8 @@ class Engine:
                 g = learn.grade(m, p, h, None)
                 if g:
                     s.put("grades", [dict(g, graded_on=new[-1] if new else self.stamp()[:10])])
+                    if not p["late"]:
+                        s.set("checked", [*(s.get("checked") or []), learn.checked(m, p, h, ideas.TOP)])
                     out.append([d, h, round(g["ic"], 5)])
         return out
 

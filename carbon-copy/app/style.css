@@ -67,7 +67,7 @@ section>h2{margin-bottom:8px}
 .way{margin:16px 0 0;padding-top:12px;border-top:1.5px solid var(--text)}.way h3{font-size:19px;font-stretch:80%}
 .way>p+p,.way .row{margin-top:8px}.do{font-size:30px;line-height:1.05;font-weight:850;font-stretch:68%;margin-top:8px}.way .do.two{font-size:23px;margin-top:16px}
 .way .idea .num{align-self:center}.way .idea .num b{font-stretch:92%}.way .lines{margin-top:6px}
-.first td{white-space:nowrap}.first td small{display:block;font-size:13px;color:var(--quiet)}.first tbody th{font-weight:400}
+.how~p{margin-top:9px}.how~.do{margin-top:6px}.how~.do.two{font-size:23px;margin-top:20px}.first td{white-space:nowrap}.first :is(td,th) small{display:block;font-size:13px;color:var(--quiet)}.first tbody th{font-weight:400}
 .ipo h3{font-size:21px;font-stretch:78%}.ipo h3 .quiet{font-size:15px;font-weight:400;font-stretch:90%}.ipo p{margin-top:7px}.src{display:flex;align-items:center;min-height:44px;font-size:14px;line-height:1.35;color:var(--quiet);text-underline-offset:3px}.src+.src{margin-top:-4px}
 .steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:9px 0 3px;padding:0}.steps li{border-top:7px solid var(--line);padding-top:4px;font-size:13px;line-height:1.25;font-stretch:80%;color:var(--quiet)}.steps li.on{border-color:var(--text);color:var(--text);font-weight:700}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 0}.three dt{font-size:13px;line-height:1.25;font-stretch:88%;color:var(--quiet)}.three dd{font-size:21px;font-weight:800;font-stretch:76%}.three+p{margin-top:10px}.three+p+.bullets{margin-top:10px}.three dd.small{font-size:14px;font-weight:400;font-stretch:90%;line-height:1.3}

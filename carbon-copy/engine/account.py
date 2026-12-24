@@ -54,6 +54,8 @@ def corporate(acc, orders, actions, px):
                     h["fund"] *= x
                 elif kind == "dividend":
                     h["fund"] *= 1 + x / px["SPY"]              # the fund's dividends go back into the fund
+                    for p in h["pos"].values():                 # only for showing how a stock did against the fund: what the same money would have been paid there
+                        p["fund_income"] = p.get("fund_income", 0.0) + p["n"] * p["paid"] / p["spy"] * x
             if kind in ("split", "adjust"):
                 acc["bench"] *= x
                 px["SPY"] /= x

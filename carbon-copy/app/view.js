@@ -77,7 +77,7 @@ ${first ? `<div class="wrap">${part(plain, "The part in plain words")}</div>` : 
   const pricesOf = k => { const now = live(k), d = now ? D.today.day : D.status.data_day; return `${WEEK[weekday(d)]}, ${nice(d)}, ${now && !D.today.closed ? `${oclock(D.today.at)} in New York` : "when the market closed"}`; };
   function owns(k) {
     const by = new Map();
-    for (const h of live(k) || D.modes[k].holdings) { const x = by.get(h.sym) || {sym: h.sym, name: h.name, put: 0, made: 0}; x.put += h.put; x.made += h.made; by.set(h.sym, x); }
+    for (const h of live(k) || D.modes[k].holdings) { const x = by.get(h.sym) || {sym: h.sym, name: h.name, put: 0, made: 0, fund: 0}; x.put += h.put; x.made += h.made; x.fund += h.fund_made ?? NaN; by.set(h.sym, x); }
     return [...by.values()].sort((a, b) => b.made / b.put - a.made / a.put);
   }
   /* the value of both accounts since they began, in dollars: every official close, and the looks at the market in between on the newest days. x counts trading days */
@@ -118,7 +118,7 @@ ${own.length ? `<details><summary>What each stock made or lost</summary><table><
     const j = journey(), on = KINDS.filter(k => j.lines[k].length > 1), base = D.limits.start, money = usd(base, 0);
     const head = `<h2>In plain words</h2><div class="ways">${KINDS.map(k => part(() => todo(k), NAME[k])).join("")}</div>${part(coming, "Companies that are about to open")}`;
     const foot = `<p class="small quiet">The AI plays with practice money, and this isn't financial advice. Nobody can promise a profit. Only use money that you can afford to lose.</p>`;
-    if (!on.length) return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p>Each version starts with ${money} of practice money. The graph starts with the first buys.</p>${foot}</section>`;
+    if (!on.length) return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p>Each version starts with ${money} of practice money. The graph starts with the first buys.</p>${part(howGood, "How good it is")}${foot}</section>`;
     const now = Object.fromEntries(on.map(k => [k, z(j.lines[k])])), fund = now[j.fund], n = j.days.length, newest = on.map(k => now[k]).sort((a, c) => c.x - a.x)[0];
     const total = (name, c, v) => `<div><dt>${KEY(c)}${name}</dt><dd class="${tone(Math.round((v - base) * 100))}">${cents(v - base)}<small>Total return ${signed(v / base - 1)}</small><small>${money} is now ${usd(v)}</small></dd></div>`;
     const race = k => { const g = now[k].v - now[k].f; return Math.abs(g) < .5 ? `${NAME[k]} is level with the S&amp;P 500 fund` : `${NAME[k]} is <b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b> the S&amp;P 500 fund`; };
@@ -128,7 +128,23 @@ ${own.length ? `<details><summary>What each stock made or lost</summary><table><
 <dl class="totals">${on.map(k => total(NAME[k], k === "long" ? "ai" : "alt", now[k].v)).join("")}${total("The same money in the S&amp;P 500 fund", "fund", fund.f)}</dl><div class="chart" data-chart="whole"></div>
 <p>${on.map(race).join(". ")}.${n < 252 ? ` It has run for ${plural(n, "day")}, and one day can turn that around. Less than a year is mostly luck.` : ""}</p>
 <details><summary>More numbers</summary><table><thead><tr><th scope="col"><span class="vh">What</span></th>${on.map(k => `<th scope="col">${NAME[k]}</th>`).join("")}</tr></thead><tbody>${row("Money at the start", () => money)}${row("Money now", k => usd(now[k].v))}${row("Total return", k => dir(now[k].v / base - 1, 2))}${row("The S&amp;P 500 fund's total return", k => dir(now[k].f / base - 1, 2))}
-${row("Biggest fall on the way", k => fell(k) < .00005 ? "None" : fell(k) < .0005 ? "Under 0.1%" : `−${pct(fell(k), 1)}`)}${row("Days that ended ahead of the fund", k => `${won(k)} of ${new Set(j.lines[k].filter(p => p.end).map(p => p.day)).size}`)}${row("Stocks it owns", k => own[k].length)}${row("Best one so far", k => stock(own[k][0]))}${row("Worst one so far", k => stock(own[k].length > 1 ? z(own[k]) : null))}</tbody></table></details>${foot}</section>`;
+${row("Biggest fall on the way", k => fell(k) < .00005 ? "None" : fell(k) < .0005 ? "Under 0.1%" : `−${pct(fell(k), 1)}`)}${row("Days that ended ahead of the fund", k => `${won(k)} of ${new Set(j.lines[k].filter(p => p.end).map(p => p.day)).size}`)}${row("Stocks it owns", k => own[k].length)}${row("Best one so far", k => stock(own[k][0]))}${row("Worst one so far", k => stock(own[k].length > 1 ? z(own[k]) : null))}</tbody></table></details>${part(howGood, "How good it is")}${foot}</section>`;
+  }
+  /* how often it was right. The live part comes first, because only that counts */
+  function howGood() {
+    const r = D.report, g = r.guesses, x = D.exams.how_good, TIME = {21: "1 month", 63: "3 months", 252: "a year"}, today = desk.eastern().day;
+    const say = !D.modes.long.opened && !D.modes.short.opened ? "Nobody can know yet" : r.days < 252 ? "Too early to tell" : r.chance >= .95 ? "It looks like real skill" : r.chance <= .5 ? "It doesn't look like skill" : "It isn't clear yet";
+    const mine = KINDS.map(k => [k, owns(k)]).filter(([, o]) => o.length && o.every(s => Number.isFinite(s.fund))), sold = KINDS.map(k => D.modes[k].sold).reduce((a, b) => ({n: a.n + b.n, won: a.won + b.won}));
+    const done = g.checks.filter(c => c.days), next = g.checks.filter(c => !c.days && c.due && c.h <= r.horizon), cell = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
+    const due = c => c.due > today ? `on ${nice(c.due, c.due.slice(0, 4) !== today.slice(0, 4))}` : "with the next run";
+    const table = (head, rows) => `<table><thead><tr>${head.map((h, i) => `<th scope="col">${i ? h : `<span class="vh">${h}</span>`}</th>`).join("")}</tr></thead><tbody>${rows.map(([a, ...b]) => `<tr><th scope="row">${a}</th>${b.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    return `<h3 class="how">How good is it?</h3><p class="do">${say}</p>
+${mine.length || sold.n ? `<p>Stocks that did better than the S&amp;P 500 fund after it bought them. A coin flip gets about half.</p><dl class="three">${mine.map(([k, o]) => cell(`${NAME[k]}, now`, `${o.filter(s => s.made > s.fund).length} of ${o.length}`)).join("")}${sold.n ? cell("Already sold", `${sold.won} of ${sold.n}`) : ""}</dl>` : ""}
+${done.length ? `<p>Its ${g.top} best ideas of each day, checked later: how many were ahead of the fund?</p>${table(["After", "Its ideas", "All stocks", "Days checked"], done.map(c => [`After ${TIME[c.h]}`, `<b>${pct(c.right)}</b>`, pct(c.all), c.days]))}` : ""}
+${next.length ? `<p>${done.length ? `The first ones to be checked after ${TIME[next[0].h]} come ${due(next[0])}.` : `It writes down its guesses every morning, since ${nice(g.first)}. They get checked after ${next.map(c => `${TIME[c.h]}, the first ones ${due(c)}`).join(", and after ")}.`}</p>` : ""}
+<p class="do two">In tests on old prices</p><p class="small quiet">Past-data test, not a real result. More than ${D.exams.tried_before.toLocaleString("en-US")} recipes were tried, and the best of many tries is partly luck.</p>
+${table(["What", "The AI", "The fund", "Random stocks"], [...KINDS.map(k => [`${NAME[k]}, per year<small>${x[k].years}</small>`, `<b>${pct(x[k].made, 1)}</b>`, pct(x[k].fund, 1), pct(x[k].random, 1)]), ...KINDS.map(k => [`${NAME[k]}: picks that beat the fund`, `<b>${pct(x[k].right)}</b>`, "", pct(x[k].coin)])])}
+<details><summary>What these numbers can't tell</summary><p class="small quiet">Companies that failed are missing from old prices, so all of it looks better than it was, the random stocks too. A pick is right if it beat the fund until the next monthly list. For long term only the half that buys strong stocks in hot industries is counted there. The other half, the analysts who vote, hasn't shown any clear skill in tests. And in Hong Kong, a market that no test had touched, both ended behind the index fund.</p></details>`;
   }
   /* famous companies that aren't on the stock market yet: the one that is closest, and one that has just opened */
   function coming() {

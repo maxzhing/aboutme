@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import numpy as np
 
-from . import VERSION, analysts, cal, config, daytime, ipos, learn, load, themes
+from . import VERSION, analysts, cal, config, daytime, ideas, ipos, learn, load, themes
 from .text import readable
 from .sources import EVERY
 
@@ -99,7 +99,7 @@ def drop(x):
 def mode(s, cfg, k, acc, marks, tick):
     out = dict(tickets=tick, opened=None, days=0, days_line=[r["day"] for r in marks], ai=[round(r["ai"], 2) for r in marks], fund=[round(r["fund"], 2) for r in marks],
                random=[round(r["random"], 2) for r in marks], halves={h: [round(r["sides"][h], 2) for r in marks] for h in (marks[-1]["sides"] if marks else {})}, holdings=[], fund_part=1.0, cash_part=0.0,
-               brakes=[], list=s.get(f"list:{k}"))
+               brakes=[], list=s.get(f"list:{k}"), sold=sold(s, k))
     if not marks or not acc:
         return out
     last = marks[-1]
@@ -113,7 +113,8 @@ def mode(s, cfg, k, acc, marks, tick):
             c = px.get(q, p["paid"])
             worth = p["n"] * c
             out["holdings"].append(dict(sym=q, name=names.get(q) or q, half=h, w=round(worth / v, 4), usd=round(worth, 2), paid=round(p["paid"], 2), last=round(c, 2), since=p["since"],
-                                        gain=round((c + p.get("income", 0) / p["n"]) / p["paid"] - 1, 4), put=round(p["n"] * p["paid"], 2), made=round(p["n"] * (c - p["paid"]) + p.get("income", 0), 2), fund_gain=round(px["SPY"] / p["spy"] - 1, 4) if px.get("SPY") else None, why=p.get("why", [])))
+                                        gain=round((c + p.get("income", 0) / p["n"]) / p["paid"] - 1, 4), put=round(p["n"] * p["paid"], 2), made=round(p["n"] * (c - p["paid"]) + p.get("income", 0), 2), fund_gain=round(px["SPY"] / p["spy"] - 1, 4) if px.get("SPY") else None,
+                                        fund_made=round(p["n"] * p["paid"] * (px["SPY"] / p["spy"] - 1) + p.get("fund_income", 0), 2) if px.get("SPY") else None, why=p.get("why", [])))
         b = half["brake"]
         if b.get("out"):
             out["brakes"].append(dict(half=h, kind="out", text=f"{NAMES[h]} fell too far behind the S&P 500, so {'its' if h != 'analysts' else 'their'} money is in the fund."
@@ -129,6 +130,13 @@ def mode(s, cfg, k, acc, marks, tick):
                fund_part=round(max(0.0, 1 - cash - stocks), 4), beats=last["beats"], econ=last["econ"], share=last.get("share"),
                drops=dict(ai=drop(out["ai"]), fund=drop(out["fund"])))
     return out
+
+
+def sold(s, k):
+    """The stocks it sold completely, and how many of them had done better than the fund by then."""
+    x = [json.loads(b) for (b,) in s.rows("SELECT body FROM orders WHERE mode=? AND side='sell' AND status='filled'", (k,))]
+    x = [o for o in x if o.get("gain") is not None and o["part"] >= 1 - 1e-9]
+    return dict(n=len(x), won=sum(o["gain"] > o["fund_gain"] for o in x))
 
 
 NAMES = {"rider": "The Rider's half", "analysts": "The analysts' half", "short": "Short term"}
@@ -185,12 +193,22 @@ def report(s, cfg, t, marks):
             b[0], b[1], b[2] = b[0] + n, b[1] + want, b[2] + got
     mistakes = [dict(sym=r["sym"], tag=learn.TAGS.get(r["tag"]), at=r["at"], **{k: json.loads(r["detail"]).get(k) for k in ("mode", "half", "gain", "fund_gain")}) for r in s.dicts("SELECT * FROM mistakes ORDER BY at DESC LIMIT 40")]
     rep = s.get("report") or {}
-    ideas = Counter(r[0] for r in s.rows("SELECT status FROM research WHERE status!='skeptic'"))
+    tries = Counter(r[0] for r in s.rows("SELECT status FROM research WHERE status!='skeptic'"))
     return dict(trust=round(t["trust"], 4), chance=round(t["chance"], 3), days=t["days"], ic=t["ic"], horizon=cfg["decisions"]["main_horizon"],
                 predictions=s.rows("SELECT COUNT(*) FROM predictions")[0][0], late=s.rows("SELECT COUNT(*) FROM predictions WHERE late=1")[0][0],
                 calibration=[[lo, n, round(want / n, 4), round(got / n, 4)] for lo, (n, want, got) in sorted(bins.items()) if n], votes=s.get("votes") or config.brain()["votes"],
                 votes_line=s.get("votes_line") or [], mistakes=mistakes, tags={learn.TAGS.get(k, k): n for k, n in rep.get("tags", {}).items()}, losing=rep.get("losing", 0), look=rep.get("look", []), skeptic=rep.get("skeptic", []),
-                econ=marks["long"][-1]["econ"] if marks["long"] else 0.0, challenger=s.get("challenger"), in_charge=s.get("in_charge") or "votes", research=dict(ideas), found=found(s), at=rep.get("at"), times=times(s))
+                econ=marks["long"][-1]["econ"] if marks["long"] else 0.0, challenger=s.get("challenger"), in_charge=s.get("in_charge") or "votes", research=dict(tries), found=found(s), at=rep.get("at"), times=times(s), guesses=guesses(s, cfg))
+
+
+def guesses(s, cfg):
+    """How often its best ideas really ended ahead of the fund, next to all stocks, and on which morning the first ones get checked."""
+    first, rows, checks = s.rows("SELECT day, made_at FROM predictions WHERE late=0 ORDER BY day LIMIT 1"), s.get("checked") or [], []
+    for h in sorted(learn.priors(cfg)):
+        x = [r for r in rows if r["h"] == h]
+        part = lambda a, b: round(sum(r[a] for r in x) / max(1, sum(r[b] for r in x)), 4) if x else None
+        checks.append(dict(h=h, days=len(x), right=part("won", "n"), all=part("all_won", "all"), due=str(cal.add_days(first[0][0], h) + timedelta(1)) if first else None))
+    return dict(top=ideas.TOP, first=first[0][1][:10] if first else None, checks=checks)
 
 
 def times(s):

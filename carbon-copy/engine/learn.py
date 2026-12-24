@@ -50,6 +50,16 @@ def grade(m, p, h, normal):
                 challenger=answers.ic(x["challenger"], r, ok), calibration=json.dumps(cal))
 
 
+def checked(m, p, h, top):
+    """The same check in plain numbers: how many of that day's `top` best ideas ended ahead of the fund, and how many of all stocks that were scored."""
+    y, x = answers.forward(m, m.index(p["day"]), h), unpack(p["blob"])
+    at = np.array([m.at.get(str(s), -1) for s in x["syms"]])
+    y = np.where(at >= 0, y[at], np.nan)
+    use = np.where(x["ok"] & np.isfinite(y) & np.isfinite(x["score"]))[0]
+    best = use[np.argsort(-x["score"][use], kind="stable")[:top]]
+    return dict(day=p["day"], h=h, n=len(best), won=int((y[best] > 0).sum()), all=len(use), all_won=int((y[use] > 0).sum()))
+
+
 def _live(grades, h):
     return [g for g in grades if g["horizon"] == h and not g["late"] and np.isfinite(g["ic"])]
 

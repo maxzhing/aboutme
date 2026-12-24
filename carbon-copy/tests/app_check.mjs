@@ -115,7 +115,7 @@ const noon = (opened, big) => D => {
     return [k, [...days, {day, length: 390, rough: false, real: null, pts: [point(day, 16, -8.12, 6.4, v, b), point(day, 76, -31.07, 22.35, v, b, did), point(day, 136, -55.51, 41.02, v, b, [{...deal(h[8], "sell", day + "T11:46", 2), why: "emergency"}], 1), point(day, 196, -42.4, 61.2, v, b)]}]];
   }));
   D.today = {day, at: day + "T12:46", closed: false, modes: Object.fromEntries(["long", "short"].map(k => [k, {value: 1, bench: 1, change: -42.4, fund: 61.2, missing: [h[3].sym],
-    stocks: h.map((x, i) => ({sym: x.sym, name: x.name, usd: i === 3 ? 0 : (3 - i) * 9.4, move: i === 3 ? null : (3 - i) / 100, held: i !== 6, missing: i === 3, ...(i !== 6 && {put: 900, made: (4 - i) * 21.7})})),
+    stocks: h.map((x, i) => ({sym: x.sym, name: x.name, usd: i === 3 ? 0 : (3 - i) * 9.4, move: i === 3 ? null : (3 - i) / 100, held: i !== 6, missing: i === 3, ...(i !== 6 && {put: 900, made: (4 - i) * 21.7, fund_made: 9.3})})),
     waiting: [{sym: h[9].sym, name: h[9].name, side: "buy", usd: 900, over: null, high: true, price: 41.2}, {sym: h[10].sym, name: h[10].name, side: "sell", usd: 900, over: null, high: false, price: null}]}]))};
   D.report.times = {buy: {n: 12, edge: -.0004}, sell: {n: 0, edge: null}};
   for (const t of D.modes.long.tickets) if (t.ai.status === "open") t.ai = {status: "open", price: t.ref, at: day + "T10:46"};
@@ -254,6 +254,28 @@ const acts = {
     await q.click("[data-act=begin]");
     say("start now leads to the round", await q.locator("[data-mode=short]").getAttribute("aria-pressed") === "true" && await q.evaluate(() => !!document.activeElement.closest("#round")) && await q.locator("[data-round]").count() > 3);
     await q.context().close();
+  },
+  async "how good it is, counted by hand"() {
+    const read = p => p.evaluate(() => { const h = [...document.querySelectorAll("#plain h3.how")].pop(), part = []; for (let e = h.nextElementSibling; e; e = e.nextElementSibling) part.push(e); const text = part.map(e => e.innerText).join("\n");
+      return {verdict: part[0].textContent, cells: [...document.querySelectorAll("#plain .how ~ .three div")].map(d => d.innerText.replace(/\s+/g, " ").trim()), text, tables: part.filter(e => e.tagName === "TABLE").map(t => [...t.rows].slice(1).map(r => [...r.cells].map(c => c.innerText.replace(/\s+/g, " ").trim())))}; });
+    const own = k => { const by = {}; for (const h of BASE.modes[k].holdings) { const x = by[h.sym] ||= [0, 0]; x[0] += h.made; x[1] += h.fund_made; } const v = Object.values(by); return `${v.filter(x => x[0] > x[1]).length} of ${v.length}`; };
+    const sold = BASE.modes.short.sold, more = BASE.modes.long.sold, x = BASE.exams.how_good, c = BASE.report.guesses.checks, whole = v => Math.round(v * 100) + "%", one = v => (v * 100).toFixed(1) + "%";
+    const p = await open("good", LIVE, {seed: S}), a = await read(p);
+    say("how good it is, counted by hand", a.verdict === "Too early to tell" && JSON.stringify(a.cells) === JSON.stringify([`Short term, now ${own("short")}`, `Long term, now ${own("long")}`, `Already sold ${sold.won + more.won} of ${sold.n + more.n}`])
+      && JSON.stringify(a.tables[0].map(r => r.slice(1))) === JSON.stringify(c.filter(q => q.days).map(q => [whole(q.right), whole(q.all), String(q.days)]))
+      && JSON.stringify(a.tables[1].map(r => r.slice(1))) === JSON.stringify([...["short", "long"].map(k => [one(x[k].made), one(x[k].fund), one(x[k].random)]), ...["short", "long"].map(k => [whole(x[k].right), "", whole(x[k].coin)])]) && a.text.includes("Past-data test, not a real result"), JSON.stringify(a));
+    await p.context().close();
+    const young = D => { D.report.days = 0; D.report.guesses = {top: 30, first: "2026-12-01", checks: [[21, "2027-01-02"], [63, "2027-03-03"], [252, "2027-12-02"]].map(([h, due]) => ({h, days: 0, right: null, all: null, due}))}; for (const m of Object.values(D.modes)) m.sold = {n: 0, won: 0}; };
+    const q = await open("good-young", page("good-young", real(young)), {seed: S}), b = await read(q);
+    say("the first checks have a date", b.text.includes("since Dec 1. They get checked after 1 month, the first ones on Jan 2, 2027, and after 3 months, the first ones on Mar 3, 2027.") && !b.text.includes("a year") && b.cells.length === 2 && b.tables.length === 1, JSON.stringify(b));
+    await q.context().close();
+    const old = D => { noon(true)(D); for (const m of Object.values(D.today.modes)) for (const h of m.stocks) delete h.fund_made; D.report.days = 400; D.report.chance = .97; };          /* a visit from before the fund was counted: no number is better than a wrong one */
+    const r = await open("good-old", page("good-old", real(old)), {seed: S}), d = await read(r);
+    say("without the fund's side nothing is counted", d.verdict === "It looks like real skill" && d.cells.length === 1 && !/NaN|undefined/.test(d.text), JSON.stringify(d.cells));
+    await r.context().close();
+    const none = await open("good-none", page("good-none", real(first)), {seed: null}), e = await none.evaluate(() => document.getElementById("plain")?.innerText || "");
+    say("before the first buys it says so", !e || e.includes("Nobody can know yet") && !/NaN|undefined/.test(e), e.slice(-300));
+    await none.context().close();
   },
   async "it works with only a keyboard"() {
     const p = await open("keys", LIVE), where = () => p.evaluate(() => { const e = document.activeElement; return {t: e.textContent.trim(), d: {...e.dataset}, ring: getComputedStyle(e).outlineStyle !== "none" && parseFloat(getComputedStyle(e).outlineWidth) >= 2, tag: e.tagName, id: e.id}; });

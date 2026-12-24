@@ -414,5 +414,30 @@
     }
    }
   }
+ },
+ "how_good": {
+  "short": {
+   "years": "1999 to 2026",
+   "right": 0.53,
+   "coin": 0.501,
+   "picks": 5385,
+   "made": 0.158,
+   "fund": 0.079,
+   "random": 0.121
+  },
+  "long": {
+   "years": "2010 to 2026",
+   "right": 0.509,
+   "coin": 0.484,
+   "picks": 10770,
+   "made": 0.126,
+   "fund": 0.13,
+   "random": 0.106
+  },
+  "hong_kong": {
+   "short": 67970,
+   "rider": 54037,
+   "fund": 82580
+  }
  }
 }

@@ -103,7 +103,7 @@ def test_the_last_point_of_the_day_is_the_official_result_to_the_cent(cfg, home)
         for k, rows in owned.items():                                    # what each stock did for it: the last look of a day against the next morning
             real = {}
             for h in appdata.build(s, cfg, morning)["modes"][k]["holdings"]:
-                real[h["sym"]] = np.add(real.get(h["sym"], (0, 0)), (h["put"], h["made"]))
+                real[h["sym"]] = np.add(real.get(h["sym"], (0, 0, 0)), (h["put"], h["made"], h["fund_made"]))
             assert rows.keys() == real.keys() and all(rows[q] == pytest.approx(tuple(real[q]), abs=.021) for q in rows), (morning, k)
             same += len(rows)
         owned = {}
@@ -118,7 +118,7 @@ def test_the_last_point_of_the_day_is_the_official_result_to_the_cent(cfg, home)
             if day.weekday() == 0 and hour in (9, 10, 16):               # the page a person would open at that hour, with the engine's own numbers
                 file = page.build(appdata.build(s, cfg, tape.now))[0]
                 walks.append(tour.walk(file))
-        owned = {k: {r["sym"]: (r["put"], r["made"]) for r in x["stocks"] if r["held"]} for k, x in s.get("today")["modes"].items()}
+        owned = {k: {r["sym"]: (r["put"], r["made"], r["fund_made"]) for r in x["stocks"] if r["held"]} for k, x in s.get("today")["modes"].items()}
         held = {q for a in s.get("accounts").values() for h in a["halves"].values() for q in h["pos"]}
         paid += any(q in held | {"SPY"} for _, q, _, _ in s.get("ahead"))
     marks = {k: [json.loads(b) | dict(day=d) for d, b in s.rows("SELECT day, body FROM marks WHERE mode=? ORDER BY day", (k,))] for k in ("long", "short")}
