@@ -62,6 +62,12 @@ const measure = () => {
     if (box.height < 43.5 || box.width < 30) out.push(`small target ${Math.round(box.width)}x${Math.round(box.height)} ${say(e)}`);
     if (!(e.textContent.trim() || e.getAttribute("aria-label") || e.labels?.length)) out.push(`no name for screen readers: ${e.outerHTML.slice(0, 60)}`);
   }
+  for (const e of dlg ? [] : document.querySelectorAll("nav.tabs button")) {
+    const r = document.createRange(), b = e.getBoundingClientRect();
+    r.selectNodeContents(e.lastChild);
+    const t = r.getBoundingClientRect();
+    if (t.left < b.left - .5 || t.right > b.right + .5 || r.getClientRects().length > 1) out.push(`the tab ${say(e)} doesn't fit, ${Math.round(t.width)}px of ${Math.round(b.width)}px`);
+  }
   if (document.body.dataset.broke) out.push("broken part: " + document.body.dataset.broke);
   return [...new Set(out)];
 };
@@ -139,6 +145,10 @@ const states = {
   "plain-waits-in-the-fund": [real(D => { idle(D); for (const m of Object.values(D.modes)) { m.holdings = []; m.list = {...m.list, wait: true}; } }), L], "plain-late": [real(D => { idle(D); D.decided = {week: "2026-11-28", month: "2026-11-07"}; }), L],
   "plain-on-the-day": [real(noon(true)), L, async p => { await p.clock.setFixedTime(new Date(plus(BASE.status.data_day, 3).slice(0, 10) + "T17:46:00Z")); await p.reload(); await p.waitForSelector("body[data-ready]"); }],
   "plain-half-in-the-other": [real(), {...S, marks: {x: {id: "x", mode: "long", sym: BASE.modes.long.holdings[0].sym, name: BASE.modes.long.holdings[0].name, side: "buy", status: "copied", at: "2026-10-01T15:00:00Z", day: "2026-10-01", decided: "2026-09-30", usd: 38.4, price: BASE.modes.long.holdings[0].last}}}],
+  "ipos": [real(), L, tab("ipos")], "ipos-nothing-looked-up": [real(D => { Object.assign(D.ipos, {day: null, dates: null, open: []}); D.ipos.soon = D.ipos.soon.slice(-1); }), L, tab("ipos")], "ipos-gone": [real(D => { delete D.ipos; }), L, tab("ipos")],
+  "ipos-half-missing": [real(D => { Object.assign(D.ipos, {missed: ["finnhub", "hackernews", "sec"], dates: null}); const r = D.ipos.soon.find(r => r.stage === "papers"); Object.assign(r, {stage: "none", gone: "2026-11-30"}); }), S, tab("ipos")],
+  "ipos-no-dates": [real(D => { D.ipos.dates = []; }), L, tab("ipos")], "plain-ipo-papers": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage !== "dated"); }), S], "plain-ipo-slow": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "papers"); D.ipos.soon[0].papers.day = "2026-08-01"; }), S], "plain-ipo-secret": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "secret"); }), L],
+  "plain-ipo-just-opened": [real(D => { Object.assign(D.ipos.open[0], {days: 2, name: "Made-up Minds"}); D.ipos.soon = D.ipos.soon.filter(r => r.stage === "none"); }), L],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],
   "settings": [real(), L, tab("settings")], "newer-page": [null, L], "locked": [null], "wrong-passphrase": [null, null, async p => { await p.fill("#pw", "not it"); await p.click("form .main"); await p.getByText("didn't work").waitFor(); }],
   "unlocked": [null, L, async p => { await p.fill("#pw", PHRASE); await p.click("form .main"); await p.waitForSelector("nav.tabs"); }],
@@ -233,7 +243,7 @@ const acts = {
   },
   async "the part in plain words says the same as the numbers behind it"() {
     const p = await open("plain", LIVE, {seed: S}), money = x => "$" + x.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    const got = await p.evaluate(() => ({ways: [...document.querySelectorAll("#plain .way")].map(w => [...w.querySelectorAll("li")].map(l => l.querySelector("b").textContent + " " + l.querySelector(".num").textContent)),
+    const got = await p.evaluate(() => ({ways: [...document.querySelectorAll("#plain .ways .way")].map(w => [...w.querySelectorAll("li")].map(l => l.querySelector("b").textContent + " " + l.querySelector(".num").textContent)),
       totals: [...document.querySelectorAll("#plain .totals dd small:last-child")].map(x => x.textContent), lines: document.querySelectorAll("#plain svg .ln:not(.totals *)").length, first: document.getElementById("plain").compareDocumentPosition(document.querySelector(".pads")) & 4}));
     const want = ["short", "long"].map(k => { const due = BASE.modes[k].tickets.filter(t => t.fill > BASE.status.data_day), of = side => due.filter(t => t.side === side);
       return [...of("buy").map(t => `${t.sym} ${money(t.w * 100)}`), ...of("sell").map(t => `${t.sym} ${t.part >= .9995 ? "All" : Math.round(t.part * 100) + "%"} of it`)]; });
@@ -320,6 +330,22 @@ const acts = {
     say("one broken part leaves the rest standing", text.includes("The hourly graph couldn't be shown") && text.includes("What the AI holds") && await p.locator("[data-stock]").count() > 5 && /hourly graph/.test(await p.evaluate(() => document.body.dataset.broke)));
     await p.context().close();
   },
+  async "the tabs fit on every phone"() {
+    const p = await open("tabs", page("tabs", real()), {seed: L}), out = [];
+    for (const w of [320, 344, 360, 375, 393, 412, 430, 479, 480, 600, 768, 999, 1000, 1100]) for (const t of ["board", "ipos"]) {
+      await p.setViewportSize({width: w, height: 700}); await tab(t)(p);
+      out.push(...(await p.evaluate(measure)).filter(x => /tab |sideways|off the screen/.test(x)).map(x => `${w}px: ${x}`));
+    }
+    say("the tabs fit on every phone", !out.length, [...new Set(out)].join("; ")); await p.context().close();
+  },
+  async "news about an opening can't bring anything bad with it"() {
+    const D = real(d => { const r = d.ipos.soon.find(r => r.headline); r.headline = {title: "<img src=x onerror=\"document.title='bad'\"> & more", url: "javascript:document.title='bad'", site: "<b>x</b>", day: "2026-11-30"}; r.url = "http://example.com/"; });
+    const p = await open("news", page("news", D), {seed: L}); await p.click("#plain [data-go=ipos]");
+    await p.waitForSelector("h1:text('On their way')");
+    const text = await p.innerText("main"), links = await p.$$eval("main a", x => x.map(a => [a.protocol, a.target, a.rel].join(" ")));
+    say("news about an opening can't bring anything bad with it", await p.title() === "StockPrediction" && text.includes("<img src=x") && text.includes("<b>x</b>") && links.length > 1 && links.every(l => l === "https: _blank noopener noreferrer"), JSON.stringify(links));
+    await p.context().close();
+  },
   async "an evil company name does nothing"() {
     const D = real(d => { for (const t of d.modes.long.tickets) { t.name = "<img src=x onerror=\"document.title='bad'\">"; t.why = ["</script><script>document.title='bad'</script>"]; } });
     const p = await open("evil", page("evil", D), {seed: L}); await p.waitForTimeout(150);
@@ -348,7 +374,7 @@ for (const [name, {w, like = "iPhone 13", before, typed = PHRASE, wrong, stop}] 
   if (stop) { await p.getByText(stop).waitFor(); say(`phone: ${name}`, true); return c.close(); }
   await p.tap("[data-pick=long]"); await p.waitForSelector("nav.tabs");
   await p.evaluate(() => { window.most = 0; (function look() { window.most = Math.max(window.most, innerWidth, document.scrollingElement.scrollWidth); requestAnimationFrame(look); })(); });
-  for (const t of ["board", "ideas", "booms", "report", "settings", "tickets", "ideas"]) { await p.tap(`[data-go=${t}]`); await p.waitForSelector(`[data-go=${t}][aria-current]`); await p.waitForTimeout(120); }
+  for (const t of ["board", "ideas", "booms", "ipos", "report", "settings", "tickets", "ideas"]) { await p.tap(`[data-go=${t}]`); await p.waitForSelector(`[data-go=${t}][aria-current]`); await p.waitForTimeout(120); }
   const full = p.viewportSize().width, most = await p.evaluate(() => window.most);
   if (most > full) wide.push(`${most} wide on a ${full} screen`);
   await p.locator("[data-stock]").first().tap(); await p.waitForSelector("#dlg[open]");

@@ -11,6 +11,7 @@ import pytest
 from engine import cal
 from engine.gather import Gather, summarize
 from engine.sources import FINRA, FRED, GDELT, SEC, ArXiv, Bluesky, Down, Finnhub, HackerNews, Massive, NotYet, SourceError, USAspending, Wikipedia, X, save
+from engine.sources.sec import SECSearch
 from engine.store import Store
 
 NOW = datetime(2026, 12, 5, 8, 0, tzinfo=cal.ET)
@@ -126,6 +127,15 @@ def test_sec(cfg, home, monkeypatch):
     assert [(r.value["value"], r.public_at) for r in f] == [(5.0, "2026-11-04"), (4.0, "2026-12-01")]          # the correction counts from its own day
     r = list(s.form4(5, *forms4[0]))
     assert len(r) == 1 and r[0].value["usd"] == 2000 and r[0].value["officer"] == 1 and "/xsl/" not in str(web.calls[-1].url)
+
+
+def test_the_sec_search_and_the_words_of_a_filing(cfg, home, monkeypatch):
+    monkeypatch.setenv("CONTACT_EMAIL", "someone@example.com")
+    found = dict(hits=dict(total=dict(value=96), hits=[]), aggregations=dict(entity_filter=dict(buckets=[dict(key="A  (CIK 0000000001)"), dict(key="B  (CIK 0000000002)")])))
+    s, web = make(SECSearch, cfg, {"https://efts.sec.gov/LATEST/search-index?": found})                 # the older address, LatestSearch, answers 403 since late 2026
+    assert s.count("liquid cooling", "2026-11-01", "2026-12-01") == dict(filings=96, companies=2) and web.calls[0].url.params["q"] == '"liquid cooling"'
+    page = b"<html><style>p{}</style><div style='display:none'><ix:header><ix:hidden>0</ix:hidden><xbrldi:explicitMember>us-gaap:ResearchMember</xbrldi:explicitMember></ix:header></div><p>We sell <b>liquid</b>&#160;cooling.</p></html>"
+    assert make(SEC, cfg, {"q.htm": page})[0].text("https://www.sec.gov/q.htm").split() == ["We", "sell", "liquid", "cooling."]
 
 
 def test_the_quarterly_insider_file(cfg, home, monkeypatch):

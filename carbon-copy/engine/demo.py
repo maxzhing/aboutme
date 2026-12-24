@@ -209,7 +209,25 @@ class World:
                 raw[n] = {q: float(b[q] + .05 * np.sin(k / 3 + j) + r.normal(0, .03)) for q in themes.LABELS}
                 raw[n] |= {q: float(np.log1p(max(0, round(3 + 6 * raw[n][q])))) for q in ("offerings", "insider_selling")}       # these two are counts
             radar.save(store, raw, {}, dt.date.fromisoformat(mth))
+        self.openings(store)
         store.set("suggested_themes", [dict(phrase="liquid cooling loops", companies=9, before=2), dict(phrase="synthetic aviation fuel", companies=6, before=1)])
+
+
+    def openings(self, store):
+        """Made-up companies on their way to the stock market, one for every step."""
+        end = dt.date.fromisoformat(self.days[-1])
+        far, d = lambda n: str(end + dt.timedelta(n)), lambda n: str(cal.add_days(end, n))
+        paper = lambda n: dict(day=far(n), url="https://example.com/papers")
+        way = lambda name, day, **kw: dict(cik=1, name=name, sym=None, exchange=None, papers=paper(day), newer=None, secret=None, gone=None, final=None) | kw
+        store.set("ipos_watch", [dict(key="chat", name="Sample Chat", what="A made-up chat app", sec="Sample Chat"), dict(key="robot", name="Example Robots", what="Makes made-up robots", sec="Example Robots"),
+                                 dict(key="think", name="Made-up Minds", what="A made-up AI", sec="Made-up Minds", secret=far(-150), note="It hopes to open next spring, says a made-up newspaper.", day=far(-20), source="The Example Times", url="https://example.com/minds"),
+                                 dict(key="games", name="Invented Games", what="Makes made-up games", sec="Invented Games", note="Its boss says that there is no hurry.", day=far(-90)[:7], source="The Example Times", url="https://example.com/games"),
+                                 dict(key="pay", name="Pretend Pay", what="Made-up payments", sec="Pretend Pay"),
+                                 dict(key="old", name="Raven Circuits", what="Made-up chips", sec="Raven Circuits", sym="ZABE", opened=d(-60), offer=150.0, source="The Example Times", url="https://example.com/raven"),
+                                 dict(key="new", name="Copper Labs", what="A made-up lab", sec="Copper Labs", sym="ZADZ", opened=d(-120), offer=250.0, source="The Example Times", url="https://example.com/copper")])
+        store.set("ipos", dict(day=str(end), at=f"{end}T06:20:00", missed=[], asked={}, dates_day=str(end), papers=dict(robot=way("Example Robots, Inc.", -12, newer=paper(-5)), old=way("Raven Circuits, Inc.", -112), new=way("Copper Labs, Inc.", -199)),
+                               news=dict(think=dict(title="Made-up Minds talks to made-up banks about its IPO", url="https://example.com/banks", site="example.com", day=far(-9))),
+                               dates=[dict(name="Sample Chat, Inc.", day=d(8), sym="CHAT", exchange="Example Exchange", price="21.00-24.00", usd=9e8), dict(name="Nowhere Airlines Corp", day=d(12), sym="NOWH", exchange="Example Exchange", price="14.00-16.00", usd=7e8)]))
 
 
 def small_market(**kw):

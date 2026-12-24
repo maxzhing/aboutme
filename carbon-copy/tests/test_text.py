@@ -64,6 +64,11 @@ def test_filings():
     assert text.customers_in(t, names) == {"WMT": .14, "AAPL": .215}
 
 
+def test_codes_for_computers_are_no_phrases():
+    got = text.phrases_of("us-gaap researchanddevelopmentexpense us-gaap makes liquid cooling loops")
+    assert "liquid cooling loops" in got and not [p for p in got if "gaap" in p or "researchand" in p]
+
+
 def test_new_phrases_need_growth_and_five_companies():
     old = {i: {"supply chain"} for i in range(30)}
     now = {i: {"supply chain"} | ({"liquid cooling"} if i < 6 else set()) | ({"tiny niche"} if i < 3 else set()) for i in range(30)}

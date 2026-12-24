@@ -90,6 +90,7 @@ If the newest memory is ever damaged, the next run uses the copy before it, as l
 | Place | What's in it |
 |---|---|
 | `config.toml` | Every number and limit, with what it means. The learning part never changes it |
+| `ipos.toml` | The famous companies it follows on their way to the stock market, and what was said about them, with links |
 | `themes.toml`, `voices.toml` | The booms it watches and the official accounts it reads when X is on |
 | `engine/` | The AI: sources, analysts, accounts, learning, ledger |
 | `app/` | The app, one file with no outside requests |

@@ -118,6 +118,14 @@ research_t        = 4.0       # lowest t an idea needs on data with dead compani
 x_monthly_usd     = 0         # 0 = tweets from X are off
 x_post_usd        = 0.005     # price of one post read
 
+[ipos]                        # famous companies on their way to the stock market (ipos.toml). It only watches them
+search_days       = 730       # how far back it looks for the papers of a company
+ahead_days        = 60        # how far ahead the calendar of openings goes
+min_usd           = 500000000 # a smaller opening is only shown if the company is in ipos.toml
+headline_days     = 90
+headline_points   = 10        # on Hacker News, so a title that nobody cared about isn't shown
+new_days          = 5         # trading days in which an opening counts as new, and stands on the first screen
+
 [sources]                     # seconds to wait between two calls, kept a little slower than each site's limit
 massive           = 12.5      # 5 calls a minute
 sec               = 0.13      # at most 8 a second

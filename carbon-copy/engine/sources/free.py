@@ -1,8 +1,9 @@
 """The smaller free sources. Each class is one adapter."""
 import csv
 import io
+import re
 from datetime import date, datetime, timedelta, timezone
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from xml.etree import ElementTree
 
 from .. import cal, config
@@ -36,6 +37,12 @@ class Finnhub(Source):
         if not x.get("c") or not x.get("pc") or not x.get("t"):
             return None
         return dict(price=x["c"], before=x["pc"], at=datetime.fromtimestamp(x["t"], timezone.utc).astimezone(cal.ET))
+
+    def openings(self, since, until):
+        """Companies with a date for their first day on the stock market."""
+        for r in self.get(f"{self.api}/calendar/ipo", {"from": str(since), "to": str(until)}).get("ipoCalendar") or []:
+            if r.get("status") in ("expected", "priced") and r.get("name") and r.get("date"):
+                yield dict(name=r["name"], day=r["date"], sym=r.get("symbol") or None, exchange=r.get("exchange") or None, price=str(r.get("price") or "") or None, usd=float(r.get("totalSharesValue") or 0), priced=r["status"] == "priced")
 
     def fetch(self, since, until=None):
         """The earnings calendar, past and next 30 days."""
@@ -174,6 +181,16 @@ class HackerNews(Source):
     def count(self, phrase, start, end, also=""):
         a, b = (int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp()) for d in map(cal.as_date, (start, end)))
         return self.get("https://hn.algolia.com/api/v1/search_by_date", {"query": f'"{phrase}"' + (f' "{also}"' if also else ""), "tags": "story", "hitsPerPage": 0, "numericFilters": f"created_at_i>{a},created_at_i<{b}"})["nbHits"]
+
+    def headline(self, name, word, since, points):
+        """The newest title with both words in it that enough people voted for."""
+        a = int(datetime(since.year, since.month, since.day, tzinfo=timezone.utc).timestamp())
+        x = self.get("https://hn.algolia.com/api/v1/search_by_date", {"query": f'"{name}" {word}', "restrictSearchableAttributes": "title", "tags": "story", "hitsPerPage": 20, "numericFilters": f"points>={points},created_at_i>{a}"})
+        for h in x["hits"]:
+            u = urlsplit(h.get("url") or "")
+            if u.scheme == "https" and u.hostname and all(re.search(rf"\b{re.escape(w)}\b", h["title"], re.I) for w in (name, word)):
+                return dict(title=h["title"][:160], url=h["url"], site=u.hostname.removeprefix("www."), day=_et(h["created_at"])[:10])
+        return None
 
     def fetch(self, since):
         return iter(())

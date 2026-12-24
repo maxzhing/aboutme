@@ -10,6 +10,7 @@ function App(D, storeKey, clock, online, fresh) {
   const NAME = {long: "Long term", short: "Short term"}, WHO = {rider: "the Rider", analysts: "the analysts", short: "short term", round: "StockPrediction"};
   const TABS = [["tickets", "Tickets", `<path d="M7 3.5h13v12H7z" fill="none"/><path d="M4 7v13h13" fill="none"/><path d="M10 7.5h7M10 11h4"/>`], ["board", "Scoreboard", `<path d="M2.5 4.5h19v15h-19z" fill="none"/><path d="M5 15l4-5 3.5 3 5-6" fill="none"/><circle cx="17.5" cy="7" r="1.6" fill="currentColor"/>`],
     ["ideas", "Ideas", `<path d="M4 3.5h16v17H4zM8.5 3.5v17M11 8h6M11 12h6M11 16h4" fill="none"/>`], ["booms", "Booms", `<path d="M2 19.5C8 19.5 8 5 13 5s4 9 9 10" fill="none"/><circle cx="13" cy="5" r="2" fill="currentColor"/>`],
+    ["ipos", "IPOs", `<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5M4 16.5h16M10 20h4M12 5.5v-2" fill="none"/>`],
     ["report", "Report", `<path d="M5 3.5h14v17H5zM5 8h14M14.5 8v12.5" fill="none"/><path d="M7.5 12h4M7.5 16h4"/>`]];
   const still = matchMedia("(prefers-reduced-motion: reduce)"), move = (e, frames, o) => still.matches || !e?.animate ? null : e.animate(frames, o);
   const cap = x => x[0].toUpperCase() + x.slice(1), hundred = x => Math.round(x * 100 + 1e-6);
@@ -32,7 +33,7 @@ function App(D, storeKey, clock, online, fresh) {
     app.className = ui.go;
     if (!hasData()) app.innerHTML = frame(noData(), false);
     else if (!S().mode) app.innerHTML = frame(choose(), false);
-    else app.innerHTML = frame(part({tickets, board, ideas, booms, report, settings}[ui.tab], "This screen"), true);
+    else app.innerHTML = frame(part({tickets, board, ideas, booms, ipos, report, settings}[ui.tab], "This screen"), true);
     try { charts(); } catch (e) { broke("The charts", e); }
     scrollTo(0, top);
     if (main) {                                            /* the form shrinks to its stub, or grows back, in place of a jump */
@@ -115,7 +116,7 @@ ${own.length ? `<details><summary>What each stock made or lost</summary><table><
   }
   function plain() {
     const j = journey(), on = KINDS.filter(k => j.lines[k].length > 1), base = D.limits.start, money = usd(base, 0);
-    const head = `<h2>In plain words</h2><div class="ways">${KINDS.map(k => part(() => todo(k), NAME[k])).join("")}</div>`;
+    const head = `<h2>In plain words</h2><div class="ways">${KINDS.map(k => part(() => todo(k), NAME[k])).join("")}</div>${part(coming, "Companies that are about to open")}`;
     const foot = `<p class="small quiet">The AI plays with practice money, and this isn't financial advice. Nobody can promise a profit. Only use money that you can afford to lose.</p>`;
     if (!on.length) return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p>Each version starts with ${money} of practice money. The graph starts with the first buys.</p>${foot}</section>`;
     const now = Object.fromEntries(on.map(k => [k, z(j.lines[k])])), fund = now[j.fund], n = j.days.length, newest = on.map(k => now[k]).sort((a, c) => c.x - a.x)[0];
@@ -129,6 +130,17 @@ ${own.length ? `<details><summary>What each stock made or lost</summary><table><
 <details><summary>More numbers</summary><table><thead><tr><th scope="col"><span class="vh">What</span></th>${on.map(k => `<th scope="col">${NAME[k]}</th>`).join("")}</tr></thead><tbody>${row("Money at the start", () => money)}${row("Money now", k => usd(now[k].v))}${row("Total return", k => dir(now[k].v / base - 1, 2))}${row("The S&amp;P 500 fund's total return", k => dir(now[k].f / base - 1, 2))}
 ${row("Biggest fall on the way", k => fell(k) < .00005 ? "None" : fell(k) < .0005 ? "Under 0.1%" : `−${pct(fell(k), 1)}`)}${row("Days that ended ahead of the fund", k => `${won(k)} of ${new Set(j.lines[k].filter(p => p.end).map(p => p.day)).size}`)}${row("Stocks it owns", k => own[k].length)}${row("Best one so far", k => stock(own[k][0]))}${row("Worst one so far", k => stock(own[k].length > 1 ? z(own[k]) : null))}</tbody></table></details>${foot}</section>`;
   }
+  /* famous companies that aren't on the stock market yet: the one that is closest, and one that has just opened */
+  function coming() {
+    const x = D.ipos, r = x?.soon[0], fresh = (x?.open || []).filter(o => o.days <= x.new);
+    if (!r && !fresh.length) return "";
+    const opened = fresh.map(o => `<p class="do">${esc(o.name)} is open now</p><p>It trades as ${esc(o.sym)} since ${nice(o.opened)}. Its first day ended at ${usd(o.close)}, and now it's at ${usd(o.last)}. ${early()}</p>`).join("");
+    const next = !r ? "" : r.stage === "dated" ? `<p class="do">${esc(r.name)} opens ${onDay(r.date.day)}</p><p>${howToBuy} The day can still move.</p>`
+      : r.stage === "papers" ? `<p class="do">${esc(r.name)} is getting close</p><p>Its public papers came out ${on(r.papers.day)}. ${usual(r.papers.day)} You can't buy it yet.</p>`
+      : `<p class="do">You can't buy ${esc(r.name)} yet</p><p>${r.stage === "secret" ? secret(r) : r.asked ? "It hasn't handed in any papers." : NOLOOK}${r.note ? ` ${esc(r.note)}` : ""}</p><p>${then()}</p>`;
+    return `<section class="way"><h3>Famous companies coming to the stock market</h3>${opened}${next}<div class="row"><button class="btn" data-go="ipos">See the whole list</button></div></section>`;
+  }
+
   /* the whole way from the first dollar on. The left and right arrow keys read it point by point */
   function wholeLine(el) {
     const {days, lines, fund} = journey(), on = KINDS.filter(k => lines[k].length > 1);
@@ -420,6 +432,49 @@ ${t ? `<h3>This ticket</h3><p>Decided ${when(t.at)} Eastern, using prices throug
 
   /* ---- booms ---- */
   const STAGE = {Building: "Real work is growing and the crowd isn't there yet", Early: "Research is growing, business isn't yet", Crowded: "Already popular, or insiders and new shares are cashing in", Fading: "The excitement is dropping and so are the prices", Quiet: "Nothing unusual"};
+  /* ---- famous companies on their way to the stock market ---- */
+  const src = (url, text) => /^https:\/\//.test(url || "") ? `<a class="src" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>` : `<span class="src">${text}</span>`;
+  const told = d => d.length === 7 ? `${MONTHS[+d.slice(5) - 1]} ${d.slice(0, 4)}` : nice(d, 1), on = d => `${d.length === 7 ? "in" : "on"} ${told(d)}`;
+  const howToBuy = "You can buy it once it trades, often some hours after the market opens. The price in the news is the one that big investors paid the night before, and you can't get that one.";
+  const secret = r => `${r.by ? `${esc(r.by)} reported` : "It said"} ${on(r.secret)} that it handed in secret papers.`;
+  const every = n => n === 2 ? "Both" : `All ${n}`;
+  /* from the public papers to the first day: how long it took the ones that opened */
+  function took() {
+    const n = D.ipos.open.map(o => o.wait).filter(x => x > 0), a = Math.min(...n), b = Math.max(...n);
+    return n.length > 1 ? {a, b, text: `The last ${n.length} opened ${a === b ? a : `${a} to ${b}`} days after`} : null;
+  }
+  const usual = (day, t = took()) => !t ? "" : plus(day, t.b) < desk.eastern().day ? `${t.text} theirs, so this one takes longer.` : `${t.text} theirs, so that would be ${t.a === t.b ? `around ${nice(plus(day, t.a))}` : `between ${nice(plus(day, t.a))} and ${nice(plus(day, t.b))}`}.`;
+  const then = (t = took()) => `When it hands in public papers, this page says so.${t ? ` ${t.text} that.` : ""}`;
+  function early() {
+    const x = D.ipos.open.filter(o => o.days > 20), n = x.filter(o => o.low < o.close).length;
+    return x.length > 1 && n ? `${n === x.length ? every(n) : `${n} of the ${x.length}`} famous ones before it were cheaper later than at the end of their first day.` : "";
+  }
+  const worth = v => v >= 1e9 ? `$${(v / 1e9).toFixed(1).replace(".0", "")} billion` : `$${Math.round(v / 1e6)} million`;
+  const NOLOOK = "Its papers couldn't be looked up yet.";
+  const WAY = ["Secret papers", "Public papers", "Date set", "Open"], STEP = {none: 0, secret: 1, papers: 2, dated: 3};
+  function company(r) {
+    const n = STEP[r.stage], d = r.date, h = r.headline, range = p => p.split(/\s*-\s*/).map(x => /^[\d.,]+$/.test(x) ? "$" + x : esc(x)).join(" to ");
+    const say = r.stage === "dated" ? `<b>It opens ${onDay(d.day)}</b>${d.sym ? ` as ${esc(d.sym)}` : ""}${d.exchange ? ` on ${esc(d.exchange)}` : ""}${d.price ? `, for about ${range(d.price)} a share` : ""}. The day can still move.`
+      : r.stage === "papers" ? `Its public papers came out ${on(r.papers.day)}${r.newer ? `, and the newest ones ${on(r.newer.day)}` : ""}. ${usual(r.papers.day)}`
+      : r.gone ? `It took its papers back ${on(r.gone)}.` : r.secret ? secret(r) : r.note ? "" : r.asked ? "No papers, and no date." : NOLOOK;
+    const read = [r.papers && src((r.newer || r.papers).url, "Read its papers at the SEC"), r.url && src(r.url, `${esc(r.source)}, ${told(r.day || r.secret)}`), h && h.url !== r.url && src(h.url, `Newest headline: ${esc(h.title)} (${esc(h.site)}, ${nice(h.day, 1)})`)].filter(Boolean);
+    return `<li class="ipo"><h3>${esc(r.name)} <span class="quiet">${esc(r.what)}</span></h3>${n ? `<ol class="steps" aria-label="Step ${n} of 4: ${WAY[n - 1].toLowerCase()}">${WAY.map((w, i) => `<li${i < n ? ' class="on"' : ""}>${w}</li>`).join("")}</ol>` : ""}${say ? `<p>${say}</p>` : ""}${r.note ? `<p>${esc(r.note)}</p>` : ""}${read.join("")}</li>`;
+  }
+  function ipos() {
+    const x = D.ipos, top = `<h1 tabindex="-1">On their way</h1>`;
+    if (!x || !x.soon.length && !x.open.length) return `${top}<div class="panel" style="margin-top:12px"><p>This fills in after the next morning run.</p></div>`;
+    const near = x.soon.filter(r => r.stage !== "none"), far = x.soon.filter(r => r.stage === "none"), no = x.missed || [];
+    const lost = [no.includes("sec") && "the SEC", no.includes("hackernews") && "the headlines"].filter(Boolean), falls = x.open.filter(o => o.days > 20).map(o => [o.name, o.low / o.close - 1]).filter(f => f[1] < 0), pick = x.open[0];
+    return `<div class="head">${top}${x.day ? `<span class="quiet small">Looked up ${nice(x.day, 1)}</span>` : ""}</div><p class="small ondesk">Famous companies that aren't on the stock market yet, so nobody can simply buy them. The first day on it is called an IPO. The AI looks for new papers, dates and headlines every morning.${!x.day ? " Its first look is still to come." : lost.length ? ` ${cap(and(lost))} didn't fully answer this time, so something new can be missing.` : ""}</p>
+${near.length ? `<section class="panel"><h2>Getting ready</h2><p class="small quiet">Most companies go through these 4 steps. The papers tell how a company earns its money and what could go wrong. At first only the SEC sees them, the office that watches over the stock market.</p><ul class="lines">${near.map(company).join("")}</ul></section>` : ""}
+<section class="panel"><h2>Dates that are set</h2>${x.dates && x.dates_day !== x.day ? `<p class="small quiet">The calendar didn't answer since ${nice(x.dates_day, 1)}, so this can be old.</p>` : ""}${!x.dates ? `<p class="quiet">The calendar of openings didn't answer, so this part is missing.</p>` : x.dates.length ? `<ul class="lines">${x.dates.map(d => `<li><b>${esc(d.name)}</b>${d.sym ? ` (${esc(d.sym)})` : ""}, ${WEEK[weekday(d.day)]}, ${nice(d.day)}${d.usd ? `<br><span class="small quiet">It wants to raise ${worth(d.usd)}.</span>` : ""}</li>`).join("")}</ul>` : `<p>No big opening has a date in the next ${x.ahead} days.</p>`}</section>
+${far.length ? `<section class="panel"><h2>No papers yet</h2><ul class="lines">${far.map(company).join("")}</ul></section>` : ""}
+${x.open.length ? `<section class="panel"><h2>Opened not long ago</h2><ul class="lines">${x.open.map(o => `<li class="ipo"><h3>${esc(o.name)} <span class="quiet">${esc(o.sym)}, since ${nice(o.opened)}</span></h3><dl class="three"><div><dt>Big investors paid</dt><dd>${o.offer ? usd(o.offer) : "Not known"}</dd></div><div><dt>First day's end</dt><dd>${usd(o.close)}</dd></div><div><dt>Now</dt><dd>${usd(o.last)}</dd></div></dl>
+<p class="small quiet">${o.first ? `The first trade was at ${usd(o.first)}. ` : ""}Since the end of its first day it ${o.last >= o.close ? "rose" : "fell"} ${pct(Math.abs(o.last / o.close - 1))}. Its cheapest day ended at ${usd(o.low)}, on ${nice(o.low_day)}.</p>${o.offer ? src(o.offer_from.url, `What big investors paid: ${esc(o.offer_from.source)}`) : ""}</li>`).join("")}</ul></section>` : ""}
+<section class="panel"><h2>When one of them opens</h2><ul class="bullets"><li>${howToBuy}</li>${falls.length > 1 ? `<li>You don't have to hurry. ${falls.length === x.open.length ? every(falls.length) : `${falls.length} of the ${x.open.length}`} that opened were cheaper later than at the end of their first day: ${and(falls.map(f => `${esc(f[0])} by ${pct(-f[1])}`))}. The next one can be different.</li>` : ""}
+<li>The AI itself waits. It only picks stocks with a year of prices${pick ? `, so it could buy ${esc(pick.name)} from ${nice(pick.pick_from, 1)} on` : ""}.</li></ul></section>`;
+  }
+
   function booms() {
     const b = D.booms;
     if (!b.month) return `<h1 tabindex="-1">Booms</h1><div class="panel" style="margin-top:12px"><p>Themes are measured on the first Saturday of the month. This fills in after the first one.</p></div>`;

@@ -303,9 +303,14 @@ def phrases_of(text):
     for n in (2, 3):
         for i in range(len(w) - n + 1):
             p = w[i:i + n]
-            if not any(x in STOP or len(x) < 3 for x in p):
+            if not any(x in STOP or len(x) < 3 for x in p) and readable(p):
                 out.add(" ".join(p))
     return out
+
+
+def readable(words):
+    """Is it something a person would write? Filings also hold codes for computers, like us-gaap researchanddevelopmentexpense."""
+    return all(len(x) <= 20 and "gaap" not in x and "xbrl" not in x for x in words)
 
 
 def new_phrases(before, now, times=3, companies=5):

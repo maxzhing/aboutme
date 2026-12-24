@@ -61,6 +61,9 @@ def facts_from(cik, data):
                         yield Row("fact", cik, dict(concept=tag, start=x.get("start") or "", end=x["end"], value=float(x["val"]), form=x.get("form")), x["end"], x["filed"])
 
 
+SEARCH = "https://efts.sec.gov/LATEST/search-index"             # the full-text search of the SEC's own website
+
+
 class SEC(Source):
     name, label = "sec", "SEC EDGAR"
     used_for = "Financials, filings and insider trades"
@@ -145,7 +148,7 @@ class SEC(Source):
 
     def text(self, url):
         raw = self.get(url, raw=True)
-        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(rb"(?is)<(script|style).*?</\1>", b" ", raw).decode("utf-8", "replace"))).replace("&nbsp;", " ").replace("&#160;", " ").replace("&amp;", "&").strip()
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(rb"(?is)<(script|style|ix:header).*?</\1>", b" ", raw).decode("utf-8", "replace"))).replace("&nbsp;", " ").replace("&#160;", " ").replace("&amp;", "&").strip()
 
     def press_release(self, url):
         """The exhibit 99 press release that comes with an earnings 8-K."""
@@ -200,6 +203,33 @@ class SECSearch(SEC):
 
     def count(self, phrase, start, end, also="", forms="10-K,10-Q,8-K"):
         """How many companies used a phrase in their filings between two dates."""
-        x = self.get("https://efts.sec.gov/LatestSearch/rest/search-index", {"q": f'"{phrase}"' + (f' "{also}"' if also else ""), "dateRange": "custom", "startdt": str(start), "enddt": str(end), "forms": forms})
+        x = self.get(SEARCH, {"q": f'"{phrase}"' + (f' "{also}"' if also else ""), "dateRange": "custom", "startdt": str(start), "enddt": str(end), "forms": forms})
         names = (x.get("aggregations", {}).get("entity_filter", {}) or {}).get("buckets") or []
         return dict(filings=int(x["hits"]["total"]["value"]), companies=len(names))
+
+    def find(self, name, since, until):
+        """The SEC number of a company that handed in public papers for an opening, if its name there starts with this one."""
+        x = self.get(SEARCH, {"q": f'"{name}"', "entityName": name, "dateRange": "custom", "startdt": str(since), "enddt": str(until), "forms": "S-1,S-1/A,F-1,F-1/A"})
+        for b in x["aggregations"]["entity_filter"]["buckets"]:
+            m = re.fullmatch(r"(.+?)\s*(?:\([^()]*\)\s*)?\(CIK (\d+)\)", b["key"])
+            if m and re.match(rf"{re.escape(name)}\b", m[1], re.I):
+                return int(m[2])
+        return None
+
+    def way(self, cik, until):
+        """How far one company is on its way to the stock market, from its own list of papers. Its secret ones show up here later, together with the public ones."""
+        x = self.get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
+        r = x["filings"]["recent"]
+        rows = sorted((d, i, f) for i, (f, d) in enumerate(zip(r["form"], r["filingDate"])) if d <= str(until))
+
+        def pick(forms, which=-1, after="", before="9999"):
+            hit = [(d, i) for d, i, f in rows if f in forms and after <= d <= before]
+            return dict(day=hit[which][0], url=f"https://www.sec.gov/Archives/edgar/data/{cik}/{r['accessionNumber'][hit[which][1]].replace('-', '')}/{r['primaryDocument'][hit[which][1]]}") if hit else None
+        final = pick(("424B1", "424B4"), 0)                              # the first one comes with the first day. Papers after it are about selling more shares
+        end = final["day"] if final else "9999"
+        papers = pick(("S-1", "F-1"), before=end)
+        if not papers:
+            return None
+        day = papers["day"]
+        return dict(cik=cik, name=x["name"], sym=(x.get("tickers") or [None])[0], exchange=(x.get("exchanges") or [None])[0], papers=papers, newer=pick(("S-1/A", "F-1/A"), after=day, before=end), secret=(pick(("DRS",), before=day) or {}).get("day"),
+                    gone=(pick(("RW",), after=day, before=end) or {}).get("day"), final=final and final["day"])

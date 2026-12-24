@@ -49,6 +49,16 @@ def app(s, cfg, now, demo=False):
     return page.build(appdata.build(s, cfg, now, demo), None if demo else publish.phrase())
 
 
+def watch(s, cfg, now, say=print, days=1):
+    """Famous companies on their way to the stock market. They're only shown, so nothing in here may ever stop a run."""
+    from . import ipos
+    try:
+        ipos.look(s, cfg, now, say, days=days)
+    except Exception as e:
+        s.rollback()
+        say(f"The look at companies that are about to open didn't work ({type(e).__name__}).")
+
+
 def cmd_run(a):
     from . import history, publish, schedule
     from .gather import Gather
@@ -77,6 +87,7 @@ def cmd_run(a):
         if state == "ok" and now.weekday() == 5 and history.ready():
             from . import research
             research.search(s, cfg, now, 6)                          # a few new ideas each quiet Saturday. Every try is written down
+        watch(s, cfg, now, say)
         files = app(s, cfg, now)
         new = [r for r in s.rows("SELECT id, side, fill_day FROM orders") if r[0] not in before]
         if new and state == "ok":
@@ -108,6 +119,7 @@ def cmd_day(a):
             from . import cloud
             cloud.hours(up=True)
         if got or not why:
+            watch(s, cfg, now, days=4)                               # the morning run does this. Only if that hasn't worked for days
             app(s, cfg, now)
 
 

@@ -1,0 +1,156 @@
+# Famous companies on their way to the stock market, and a few that just arrived. Tell the program whom to watch here.
+# It looks up the papers at the SEC, the dates, the headlines and the prices by itself, every morning.
+#
+# sec     how the company's legal name starts, the one in the SEC's list and in the calendar
+# search  the name to look for in headlines, if its everyday name belongs to others too
+# secret  the day it handed in secret papers. `by` says who reported it, if the company didn't say so itself
+# note    what a person read in the news. It needs a source, a link and a day (or a month), and says no more than the source does
+# sym     the ticker, once it trades, with the first day it `opened`. offer is what big investors paid the night before, and it needs a source too
+
+[[company]]
+key    = "openai"
+name   = "OpenAI"
+what   = "Makes ChatGPT"
+sec    = "OpenAI"
+secret = "2026-06-08"
+note   = "It hopes to be ready in the first half of 2027, people who know about its talks told Business Insider. OpenAI gave no comment."
+day    = "2026-12-11"
+source = "Business Insider"
+url    = "https://www.businessinsider.com/openai-to-aim-for-a-first-half-of-2027-2026-12"
+
+[[company]]
+key    = "discord"
+name   = "Discord"
+what   = "The chat app"
+sec    = "Discord"
+secret = "2026-01-06"
+by     = "Bloomberg"
+source = "Bloomberg"
+url    = "https://www.bloomberg.com/news/articles/2026-01-06/chat-platform-discord-is-said-to-file-confidentially-for-ipo"
+
+[[company]]
+key    = "kraken"
+name   = "Kraken"
+what   = "Buys and sells crypto"
+sec    = "Payward"
+search = "Payward"
+secret = "2025-11-19"
+note   = "It won't open before the second quarter of 2027, two people who know about it told CoinDesk. Kraken gave no comment."
+day    = "2026-09"
+source = "Finance Magnates"
+url    = "https://www.financemagnates.com/cryptocurrency/kraken-parent-pushes-ipo-to-q2-2027-at-earliest/"
+
+[[company]]
+key    = "databricks"
+name   = "Databricks"
+what   = "Software for data and AI"
+sec    = "Databricks"
+note   = "Its boss says that it will open, possibly in 2027. There is no date."
+day    = "2026-12"
+source = "Crypto Briefing"
+url    = "https://cryptobriefing.com/databricks-ceo-ghodsi-ipo-next-year/"
+
+[[company]]
+key    = "perplexity"
+name   = "Perplexity"
+what   = "The AI search engine"
+sec    = "Perplexity"
+note   = "Its boss doesn't rule out handing in papers in early 2027. In June the plan was still 2028."
+day    = "2026-11"
+source = "Inc42"
+url    = "https://inc42.com/?p=580672"
+
+[[company]]
+key    = "canva"
+name   = "Canva"
+what   = "The design app"
+sec    = "Canva"
+note   = "One of its founders said that it's ready, but that it waits until 2027. There is no date."
+day    = "2026-04"
+source = "Startup Daily"
+url    = "https://startupdaily.net/topic/business/patient-capital-canva-delays-ipo-to-2027-amid-ai-pivot/"
+
+[[company]]
+key    = "stripe"
+name   = "Stripe"
+what   = "Payments for online shops"
+sec    = "Stripe"
+note   = "One of its founders said that there are no plans to open soon."
+day    = "2026-02-24"
+source = "Bloomberg"
+url    = "https://www.bloomberg.com/news/articles/2026-02-24/stripe-hits-159-billion-valuation-as-payment-volume-soars"
+
+[[company]]
+key    = "revolut"
+name   = "Revolut"
+what   = "The banking app"
+sec    = "Revolut"
+note   = "Its boss said that opening is about two years away, so not before 2028."
+day    = "2026-04-20"
+source = "Bloomberg"
+url    = "https://www.bloomberg.com/news/articles/2026-04-20/revolut-ceo-storonsky-says-digital-bank-s-ipo-is-two-years-out"
+
+[[company]]
+key    = "kalshi"
+name   = "Kalshi"
+what   = "Bets on what will happen"
+sec    = "Kalshi"
+note   = "Its boss said that it has talked about opening, but not before 2027."
+day    = "2026-06-25"
+source = "Yogonet"
+url    = "https://www.yogonet.com/international/news/2026/06/25/125080-kalshi-ceo-confirms-early-ipo-discussions-as-company-reportedly-eyeing-40b-valuation"
+
+[[company]]
+key    = "anduril"
+name   = "Anduril"
+what   = "Drones and defense tech"
+sec    = "Anduril"
+note   = "Its boss said in July that it's in no hurry."
+day    = "2026-07"
+source = "FOREX.com"
+url    = "https://www.forex.com/en/news-and-analysis/anduril-ipo-everything-you-need-to-know-about-anduril/"
+
+[[company]]
+key    = "epic"
+name   = "Epic Games"
+what   = "Makes Fortnite"
+sec    = "Epic Games"
+
+[[company]]
+key    = "bytedance"
+name   = "ByteDance"
+what   = "Owns TikTok"
+sec    = "ByteDance"
+
+[[company]]
+key    = "anthropic"
+name   = "Anthropic"
+what   = "Makes Claude"
+sec    = "Anthropic"
+sym    = "ANT"
+opened = "2026-11-19"
+offer  = 83.00
+source = "TechRepublic"
+url    = "https://www.techrepublic.com/article/news-anthropic-ipo-nasdaq-trading-debut/"
+
+[[company]]
+key    = "spacex"
+name   = "SpaceX"
+what   = "Rockets and Starlink"
+sec    = "Space Exploration Technologies"
+sym    = "SPCX"
+opened = "2026-06-12"
+offer  = 135.00
+source = "NPR"
+url    = "https://www.npr.org/2026/06/12/nx-s1-5855004/stock-ai-spacex-ipo-elon-musk"
+
+[[company]]
+key    = "cerebras"
+name   = "Cerebras"
+what   = "Makes chips for AI"
+sec    = "Cerebras"
+sym    = "CBRS"
+opened = "2026-05-14"
+offer  = 185.00
+source = "Cerebras"
+url    = "https://cerebras.ai/press-release/cerebras-systems-announces-pricing-of-initial-public-offering"

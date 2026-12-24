@@ -9,7 +9,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | 2 Rider, short term, analysts | Built | Same 10 and 5 stocks as the starter kit on 12 month ends. The exact-answer and no-peeking tests pass |
 | 3 Skill test, time machine | Built and passing | Tables below |
 | 4 Accounts, brakes, ledger | Built | A demo year runs in 50 seconds, and changing one old byte is detected |
-| 5 App | Built, then redesigned | 33 states, each on phone and desktop, light and dark, plus the motion: `node tests/app_check.mjs` |
+| 5 App | Built, then redesigned | 62 states, each on phone and desktop, light and dark, plus the motion: `node tests/app_check.mjs` |
 | 6 News, Ripple, Crowd, Candles, X | Built | 48 hand-labeled headlines. FinBERT gets the tone right on 20 of 21 clear ones. X stops exactly at its cap, and spends nothing at 0 |
 | 7 Boom radar | Built, and run for real once | All 12 themes got a stage with evidence in 10 minutes. arXiv, Hacker News, Bluesky and USAspending answered |
 | 8 Learning | Built | A made-up year matches the trust formula. `engine/starter_brain.json` lists every exam |
@@ -77,9 +77,23 @@ Final training after the exams moved the votes: Quality 13 to 21.6, Growth 12 to
 - 3,456 recipes on 4 lists (13,824 tries) gave nothing. The best of them looked no better than the best on shuffled stocks.
 - Failed companies are missing before 2024, which is why the random picker looks so good in 2001 to 2012.
 
+### Would only the calmer half of that list do better?
+
+The eighth round, plan committed first (`engine/lab_calm.py`), one idea with one setting: leave out the half that swings the most. Middle of 4 start days from 20,000, without the idea → with it:
+
+| | New: US 1996 to 1998 | New: Hong Kong 2004 to 2026 | 1999 and 2000 | 2001 to 2012 | 2013 to Nov 2020 | 2021 to Dec 2026 |
+|---|---|---|---|---|---|---|
+| Rider | 44,226 → 45,158 | 54,037 → 144,770 | 33,452 → 23,292 | 23,867 → 34,380 | 95,780 → 48,199 | 36,712 → 29,826 |
+| Short term | 54,706 → 43,316 | 67,970 → 139,271 | 37,218 → 20,855 | 36,990 → 31,756 | 110,785 → 54,705 | 56,736 → 35,510 |
+| Fund | 41,841 | 82,580 | 21,415 | 26,701 | 54,124 | 41,117 |
+
+**It failed for both rules, so it stays out,** and by the plan it isn't tried again on old prices. The falls got smaller everywhere, but the winners that make the money are among the wild ones.
+
 ## A mistake that was found and fixed (December 24, 2026)
 
 **Tickers get reused, and the program joined the prices of two companies.** SpaceX went public on June 12, 2026 under SPCX, which had been a small $22 fund until April. That looked like "+488% in a year", so on December 23 the Rider and short term both ordered it. It opened above their price limit, so nothing was bought. Now a ticker that was silent for 5 trading days, or that opens at 8 times its last price without a split, starts over with an empty history (`engine/load.py`, `tests/test_owner.py`). A new company can only be picked after a year of its own prices: SpaceX in June 2027. Twelve tickers were cut on the live data, among them Figma, Barrick and Bank of New York. Loading all prices also went from about 5 minutes to under 1.
+
+**The SEC moved its text search, and nobody noticed.** The old address answers "forbidden" now, so the boom radar had been working without two of its clues (how many filings name a theme, and new theme funds). The state of the source looked fine, because other SEC calls worked. The new address is in, and a test pins it. "Suggested new themes" also showed computer codes from inside the filings. Those are cut out now.
 
 ## The search for a bigger lead (past-data test, December 23, 2026)
 
@@ -158,6 +172,10 @@ The plan and the pass rule were committed before the first result (`engine/lab_s
 - **Nothing passed.** Selling after a big fall or jump was worse than keeping the stock in the first year, with every one of the recipes that sold often enough to judge.
 - So sales happen in the same minute as buys, the first visit from 10:45 AM on. That way the money moves over in one go.
 - The one sale that a visit decides by itself is the emergency rule from before (25% behind the market since the buy). It wasn't tested again: it is the same rule, checked every hour in place of once a night.
+
+## Famous companies that are about to open (asked for on December 24, 2026)
+
+`ipos.toml` lists them, and `engine/ipos.py` looks them up every morning: papers at the SEC, the calendar of openings at Finnhub, one headline from Hacker News, and our own prices once a stock trades. Tried for real on December 24: the SEC and Hacker News answered for all 15. It found the papers of Anthropic, SpaceX and Cerebras (24, 23 and 27 days before their first day) and none yet from the 12 that are still on their way. The calendar needs the Finnhub key, so its first real try is on GitHub. What people said in the news is typed in by hand, each with its day and link, and gets old: check it when a company makes news.
 
 ## Sources, tried on December 23, 2026
 

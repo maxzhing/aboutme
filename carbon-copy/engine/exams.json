@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39730,
+ "tried_before": 39732,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -148,6 +148,20 @@
    "result": "From HK$20,000 the Rider made HK$54,037 and short term HK$67,970. A random picker made HK$75,006 and Hong Kong's index fund HK$82,580",
    "verdict": "bad",
    "say": "A warning: riding winners doesn't work everywhere. So neither rule may get a bigger part of the money"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "Only the calmer half of the stocks, for the Rider",
+   "result": "1996 to 1998: $45,158, and $44,226 without it. Hong Kong: HK$144,770, and HK$54,037 without it. 2021 to 2026: $29,826, and $36,712 without it. The fund made $41,117",
+   "verdict": "bad",
+   "say": "It fell less every time. But on the Rider's own list it made less money in 3 of 4 periods, and it never led the fund after 2013. So it isn't in the app"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "Only the calmer half of the stocks, for short term",
+   "result": "1996 to 1998: $43,316, and $54,706 without it. Hong Kong: HK$139,271, and HK$67,970 without it. 2021 to 2026: $35,510, and $56,736 without it. The fund made $41,117",
+   "verdict": "bad",
+   "say": "On its own list it made less money in all 4 periods. So it isn't in the app"
   },
   {
    "group": "New search, December 2026: 3,456 ways to ride winners",

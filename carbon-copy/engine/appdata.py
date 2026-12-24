@@ -5,7 +5,8 @@ from datetime import timedelta
 
 import numpy as np
 
-from . import VERSION, analysts, cal, config, daytime, learn, load, themes
+from . import VERSION, analysts, cal, config, daytime, ipos, learn, load, themes
+from .text import readable
 from .sources import EVERY
 
 KEEP = 500                         # trading days of tickets and prices to carry
@@ -34,7 +35,7 @@ def build(store, cfg, now, demo=False):
         modes={k: mode(s, cfg, k, accs.get(k), marks[k], tick[k]) for k in ("long", "short")},
         prices=prices(s, syms, since), normal={h: [brain["normal_odds"][h]["buy"], brain["normal_odds"][h]["hold"], brain["normal_odds"][h]["sell"]] for h in ("21", "63", "252")},
         odds={k: brain["odds_by_time"][k] for k in ("short", "long")}, exams=exams(), names=analysts.NAMES,
-        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), hours=hours(marks), decided=dict(week=s.get("last_week"), month=s.get("last_month")), events=(s.get("events") or [])[-25:][::-1])
+        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), hours=hours(marks), decided=dict(week=s.get("last_week"), month=s.get("last_month")), ipos=ipos.build(s, cfg, now), events=(s.get("events") or [])[-25:][::-1])
 
 
 def exams():
@@ -172,7 +173,7 @@ def booms(s):
         out.append(dict(name=k, stage=r["stage"] if r else None, groups=e.get("groups", {}), evidence=[x["text"] for x in e.get("text", [])], past=past,
                         companies=[[q, names.get(q) or q, p] for q, p in sorted(parts.get(k, {}).items(), key=lambda x: -x[1])]))
     order = {"Building": 0, "Early": 1, "Crowded": 2, "Fading": 3, "Quiet": 4, None: 5}
-    return dict(month=month, themes=sorted(out, key=lambda t: order[t["stage"]]), suggested=s.get("suggested_themes") or [])
+    return dict(month=month, themes=sorted(out, key=lambda t: order[t["stage"]]), suggested=[x for x in s.get("suggested_themes") or [] if readable(x["phrase"].split())])
 
 
 def report(s, cfg, t, marks):

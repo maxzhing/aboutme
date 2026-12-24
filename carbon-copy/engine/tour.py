@@ -25,7 +25,7 @@ WALK = """<script>
     const empty = !document.querySelector("nav.tabs") && document.getElementById("main").textContent.trim().length > 40;          /* a first run without any data has no screens yet */
     for (const mode of empty ? [] : ["long", "short"]) {
       step(mode, () => tap(`[data-mode=${mode}]`));
-      for (const t of ["tickets", "board", "ideas", "booms", "report", "settings"]) step(`${mode} ${t}`, () => { if (!tap(`[data-go=${t}]`)) throw Error("no button"); if (document.getElementById("main").textContent.trim().length < 40) throw Error("it is empty"); });
+      for (const t of ["tickets", "board", "ideas", "booms", "ipos", "report", "settings"]) step(`${mode} ${t}`, () => { if (!tap(`[data-go=${t}]`)) throw Error("no button"); if (document.getElementById("main").textContent.trim().length < 40) throw Error("it is empty"); });
       step(`${mode} hours`, () => { tap("[data-go=board]"); if (tap('[data-hall="1"]')) tap('[data-hall="0"]'); for (let i = 0; i < 80 && document.querySelector('[aria-label="The day before"]:not([disabled])'); i++) tap('[aria-label="The day before"]'); });
       step(`${mode} stocks`, () => { tap("[data-go=ideas]"); for (const s of [...new Set(all("[data-stock]").map(e => e.dataset.stock))].slice(0, 12)) { tap(`[data-stock="${s}"]`); tap("[data-act=close]"); } });
       step(`${mode} copy`, () => { tap("[data-go=tickets]"); if (tap("[data-copy]")) { tap(".ask .main"); tap("[data-undo]"); } });
