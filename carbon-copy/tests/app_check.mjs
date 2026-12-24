@@ -62,6 +62,7 @@ const measure = () => {
     if (box.height < 43.5 || box.width < 30) out.push(`small target ${Math.round(box.width)}x${Math.round(box.height)} ${say(e)}`);
     if (!(e.textContent.trim() || e.getAttribute("aria-label") || e.labels?.length)) out.push(`no name for screen readers: ${e.outerHTML.slice(0, 60)}`);
   }
+  if (document.body.dataset.broke) out.push("broken part: " + document.body.dataset.broke);
   return [...new Set(out)];
 };
 
@@ -291,6 +292,13 @@ const acts = {
     const p = await open("ios", WEB, {seed: L, ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"});
     await p.fill("#pw", PHRASE); await p.click("form .main");
     await p.getByText("Add to Home Screen").waitFor(); say("the iPhone reminder", true); await p.context().close();
+  },
+  async "one broken part leaves the rest standing"() {
+    const D = real(noon(true)); for (const d of D.hours.long) for (const q of d.pts) delete q.at;                    /* this really happened on December 24, 2026 */
+    const p = await open("broken", page("broken", D), {seed: L}); await tab("board")(p);
+    const text = await p.innerText("main"); await tab("ideas")(p);
+    say("one broken part leaves the rest standing", text.includes("The hourly graph couldn't be shown") && text.includes("What the AI holds") && await p.locator("[data-stock]").count() > 5 && /hourly graph/.test(await p.evaluate(() => document.body.dataset.broke)));
+    await p.context().close();
   },
   async "an evil company name does nothing"() {
     const D = real(d => { for (const t of d.modes.long.tickets) { t.name = "<img src=x onerror=\"document.title='bad'\">"; t.why = ["</script><script>document.title='bad'</script>"]; } });

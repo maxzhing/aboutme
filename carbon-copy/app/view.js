@@ -21,6 +21,9 @@ function App(D, storeKey, clock, online, fresh) {
   const when = t => t ? (t.length > 10 ? `${nice(t, 1)}, ${clockText(t.slice(11, 16))}` : nice(t, 1)) : "";
   const clockText = h => { const [a, b] = h.split(":").map(Number); return `${a % 12 || 12}${b ? ":" + String(b).padStart(2, "0") : ""} ${a < 12 ? "AM" : "PM"}`; };
 
+  /* one broken part says so in its own place, and the rest of the page goes on. carbon page check never lets such a page online */
+  const broke = (what, e) => { document.body.dataset.broke = `${what}: ${e?.message || e}`; return `<section class="panel"><p>${what} couldn't be shown because of a mistake in the app. Everything else still works. <span class="small quiet">(${esc(String(e?.message || e).slice(0, 90))})</span></p></section>`; };
+  const part = (make, what) => { try { return make(); } catch (e) { return broke(what, e); } };
   /* ---- frame ---- */
   function draw() {
     document.documentElement.dataset.theme = S().look === "auto" ? "" : S().look;
@@ -29,8 +32,8 @@ function App(D, storeKey, clock, online, fresh) {
     app.className = ui.go;
     if (!hasData()) app.innerHTML = frame(noData(), false);
     else if (!S().mode) app.innerHTML = frame(choose(), false);
-    else app.innerHTML = frame(({tickets, board, ideas, booms, report, settings})[ui.tab](), true);
-    charts();
+    else app.innerHTML = frame(part({tickets, board, ideas, booms, report, settings}[ui.tab], "This screen"), true);
+    try { charts(); } catch (e) { broke("The charts", e); }
     scrollTo(0, top);
     if (main) {                                            /* the form shrinks to its stub, or grows back, in place of a jump */
       const e = document.querySelector(`[data-stack="${CSS.escape(main.id)}"]`), now = e?.offsetHeight;
@@ -52,7 +55,7 @@ function App(D, storeKey, clock, online, fresh) {
 ${full ? `<nav class="tabs" aria-label="Screens">${TABS.map(([k, n, p]) => `<button data-go="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${icon(p)}${n}</button>`).join("")}</nav>
 <button class="icon" data-go="settings" aria-label="Settings" ${ui.tab === "settings" ? 'aria-current="page"' : ""}>${icon(`<path d="M3 7h18M3 17h18"/><path d="M14 3.5h3.5v7H14zM6.5 13.5H10v7H6.5z" fill="currentColor"/>`)}</button>` : ""}</div>
 ${full ? `<div class="pads" role="group" aria-label="Which AI account to show">${["short", "long"].map(k => `<button class="pad" data-mode="${k}" aria-pressed="${S().mode === k}"><b>${NAME[k]}</b><span>${k === "short" ? "5 stocks, for months" : "More stocks, for years"}</span></button>`).join("")}</div>` : ""}</header>
-<main class="wrap ${two ? "two" : ""}" id="main">${full ? `<div>${notices()}${body}</div>${two ? `<aside class="side" aria-label="Scoreboard">${boardBody(true)}</aside>` : ""}` : body}</main><div class="vh" role="status" aria-live="polite" id="say">${esc(ui.say)}</div>`;
+<main class="wrap ${two ? "two" : ""}" id="main">${full ? `<div>${part(notices, "The messages")}${body}</div>${two ? `<aside class="side" aria-label="Scoreboard">${part(() => boardBody(true), "The scoreboard")}</aside>` : ""}` : body}</main><div class="vh" role="status" aria-live="polite" id="say">${esc(ui.say)}</div>`;
   }
 
   /* ---- messages that can sit on top of any screen ---- */
@@ -246,12 +249,13 @@ ${live && x.waiting.length ? `<h3>Still to trade</h3>${fold(x.waiting, wait)}` :
   const gap = x => Math.abs(x) < .05 ? "The AI and the fund are level." : `The AI is <b>${Math.abs(x).toFixed(1)} points ${x > 0 ? "ahead of" : "behind"}</b> the fund.`;
   function boardBody(side) {
     const m = D.modes[S().mode], k = S().mode;
-    if (!m.opened) return hourly() + waiting(m, side);
+    const byHour = part(hourly, "The hourly graph");
+    if (!m.opened) return byHour + waiting(m, side);
     const b = boardData();
         const halves = Object.entries(m.halves).map(([h, x]) => [h === "rider" ? "The Rider's half" : h === "analysts" ? "The analysts' half" : null, x]).filter(x => x[0]);
     const parts = [...halves, ["A typical random picker", m.random], ["S&amp;P 500 fund", m.fund]], far = Math.max(10, ...parts.map(x => Math.abs(z(x[1]) - 100)));
     const pick = ([n, v], i) => { const g = z(v) - 100; return `<div class="half" style="--i:${i * 3}"><span>${n}</span><b>${z(v).toFixed(1)}</b><span class="small quiet">fell ${(drop(v) * 100).toFixed(0)}% at worst</span><span class="track" aria-hidden="true"><i class="${g < 0 ? "neg" : ""}" style="${g < 0 ? "right" : "left"}:50%;width:${Math.abs(g) / far * 50}%"></i></span></div>`; };
-    return `${hourly()}<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.mine ? b.days[0] : m.days_line[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
+    return `${byHour}<section class="panel">${side ? "<h2>Scoreboard</h2>" : `<h2>${NAME[k]}</h2>`}<p class="small quiet">Practice results since ${nice(b.mine ? b.days[0] : m.days_line[0], 1)}. Everyone starts at 100.${m.days < 252 ? " Less than a year of results is mostly luck." : ""}</p>
 ${earned(m)}<dl class="reads">${[["The AI", b.ai, "ai"], ...(b.me ? [["You", b.me, "me"]] : []), ["S&amp;P 500 fund", b.fund, "fund"]].map(([n, v, c]) => `<div><dt>${KEY(c)}${n}</dt><dd>${z(v) == null ? "–" : z(v).toFixed(1)}<small>fell ${(drop(v) * 100).toFixed(0)}% at worst</small></dd></div>`).join("")}</dl><p>${gap(z(b.ai) - z(b.fund))}</p>
 ${b.has ? `<div class="seg" style="margin:10px 0" role="group" aria-label="Start of the chart"><button data-since="auto" aria-pressed="${ui.since !== "ai"}">Since my first copy</button><button data-since="ai" aria-pressed="${ui.since === "ai"}">Since the AI started</button></div>` : ""}
 <div class="chart" data-chart="board"></div>

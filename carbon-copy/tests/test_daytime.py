@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from engine import account, appdata, cal, daytime, demo, ledger, load
+from engine import account, appdata, cal, daytime, demo, ledger, load, page, tour
 from engine.run import Engine
 from engine.sources import Finnhub
 from engine.sources.base import Down
@@ -96,7 +96,7 @@ def test_the_last_point_of_the_day_is_the_official_result_to_the_cent(cfg, home)
     w.fill(s)
     s.put("actions", [dict(sym=q, day=d, kind="dividend", value=.4, src="demo") for d in ("2026-10-07", "2026-10-14") for q in [*w.syms, "SPY"]])
     m = load.market(s, cfg, w.days[-1], keep=w.syms, rows=5000)
-    tape, sides, paid, days = Tape(s), [], 0, 0
+    tape, sides, paid, days, walks = Tape(s), [], 0, 0, []
     for morning in demo.mornings("2026-09-28", "2026-10-20"):
         Engine(s, cfg, morning, demo.DemoGather(s), say=quiet, market=m).run()
         day = cal.fill_day(morning)
@@ -107,6 +107,9 @@ def test_the_last_point_of_the_day_is_the_official_result_to_the_cent(cfg, home)
             tape.now = datetime(day.year, day.month, day.day, hour, 46, tzinfo=cal.ET)
             why, got = daytime.visit(s, cfg, tape.now, tape, quiet)
             assert why is None
+            if day.weekday() == 0 and hour in (9, 10, 16):               # the page a person would open at that hour, with the engine's own numbers
+                file = page.build(appdata.build(s, cfg, tape.now))[0]
+                walks.append(tour.walk(file))
         held = {q for a in s.get("accounts").values() for h in a["halves"].values() for q in h["pos"]}
         paid += any(q in held | {"SPY"} for _, q, _, _ in s.get("ahead"))
     marks = {k: [json.loads(b) | dict(day=d) for d, b in s.rows("SELECT day, body FROM marks WHERE mode=? ORDER BY day", (k,))] for k in ("long", "short")}
@@ -121,6 +124,7 @@ def test_the_last_point_of_the_day_is_the_official_result_to_the_cent(cfg, home)
     orders = [json.loads(b) for b, in s.rows("SELECT body FROM orders WHERE status='filled'")]
     assert days > 20 and paid and {"buy", "sell"} <= set(sides) and len(sides) == len([o for o in orders if o["filled"] <= "2026-10-19"]) and all(o["timed"]["at"][:10] == o["filled"] for o in orders if o["filled"] <= "2026-10-19")
     assert not ledger.verify(s) and not [e for e in s.get("events") if e["kind"] == "price"]
+    assert len(walks) >= 6 and (tour.browser() is None or all(w[0] == [] and w[1] > 15 for w in walks)), walks
 
 
 def test_a_dividend_and_a_split_do_not_look_like_a_fall(held, cfg):

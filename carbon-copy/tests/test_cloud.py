@@ -186,7 +186,7 @@ def test_only_the_locked_page_goes_to_vercel(cfg, home, monkeypatch):
     monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE)
     page.build(appdata.build(Store(), cfg, datetime(2026, 12, 5, 8, tzinfo=cal.ET)), PHRASE)
     said = []
-    assert cloud.page(said.append, web, lambda s: None) == "https://stockprediction.vercel.app" and len(said) == 1
+    assert cloud.page(said.append, web, lambda s: None) == "https://stockprediction.vercel.app" and len(said) == 2 and ("nothing broke" in said[0] or "No browser" in said[0])
     opens = False
     assert cloud.page(said.append, web, lambda s: None) and "Deployment Protection" in said[-1]
     body = json.loads(sent[0].content)
@@ -221,9 +221,9 @@ def test_the_address_is_the_one_that_opens_with_the_new_page(cfg, home, monkeypa
         return httpx.Response(200, json=dict(id="d1", readyState="READY", url="app-x1.vercel.app", aliasAssigned=done, alias=["app-me.vercel.app"] + ["app-gamma.vercel.app"] * done))
     web, said = httpx.Client(transport=httpx.MockTransport(answer)), []
     go = lambda: (seen.clear(), visits.clear(), said.clear(), cloud.page(said.append, web, lambda s: None))[-1]
-    assert go() == "https://app-gamma.vercel.app" and len(said) == 1 and len(visits) == 3            # it waits for the new page
+    assert go() == "https://app-gamma.vercel.app" and len(said) == 2 and len(visits) == 3            # it waits for the new page
     domains = False
-    assert go() == "https://app-gamma.vercel.app" and len(said) == 1
+    assert go() == "https://app-gamma.vercel.app" and len(said) == 2
     stale = 999
     assert go() == "https://app-gamma.vercel.app" and "page from before" in said[-1]
 

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-from . import config, history, ledger, model, publish
+from . import config, history, ledger, model, publish, tour
 
 TAG, RECORD, KEEP = "state", "record", 7
 SKIP = ("cache", "demo", "app_check", "logs", "models/finbert", "ledger", "run.lock", "carbon.db", "carbon.db-wal", "carbon.db-shm")      # can be loaded again, or packed another way
@@ -228,6 +228,13 @@ def page(say=print, client=None, wait=time.sleep):
         return None
     if not publish.is_locked((out / "index.html").read_text()):
         raise CloudError("The page isn't locked, so it wasn't sent")
+    look = tour.walk(out / "carbon-copy.html") if (out / "carbon-copy.html").exists() else None
+    if look is None:
+        say("No browser here to try the page with, so it goes online untried.")
+    elif look[0]:
+        raise CloudError("The new page has a mistake, so the page from before stays online. What broke: " + "; ".join(look[0][:6]))
+    else:
+        say(f"Tried the page in a real browser first: {look[1]} steps, nothing broke.")
     if not token.isascii() or not token.isprintable() or " " in token:
         raise CloudError("VERCEL_TOKEN has spaces or odd characters in it. Copy only the token itself, and save it again.")
     c = client or httpx.Client(timeout=120)
