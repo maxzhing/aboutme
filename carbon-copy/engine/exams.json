@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39779,
+ "tried_before": 39781,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -316,6 +316,13 @@
    "result": "Kept for a year, the 286 stocks were 2.7% better than the fund on average, but the 10 best made more than all of that. An account with them made 7.9% a year and the fund 9.2%, both without dividends",
    "verdict": "bad",
    "say": "The first test here with the failed companies in it, 1994 to 2026. It worked until 2004 and hasn't since. Keeping them for 3 years did worse"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Funds that people sell for the tax in December: own the 10 biggest losers of the year from the last days of December to the end of January",
+   "result": "3.6% better than the S&P 500 fund on average over 24 years, but behind it in 8 of them, and the rule allowed 6",
+   "verdict": "mixed",
+   "say": "Failed, but it's the closest miss so far. Most of these funds hold bonds, so a good January for stocks leaves them behind. With funds that move like the S&P 500 only 0.5% was left, and that failed too. This year's list was written down before December 28, and the result comes in February"
   },
   {
    "group": "A lead with little luck in it? December 2026",

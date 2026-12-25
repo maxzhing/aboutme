@@ -1,10 +1,12 @@
 """Round twenty-seven: funds that are sold for the tax at the end of the year. Made-up prices, results worked out by hand."""
+import csv
 import json
 
 import numpy as np
 import pytest
 
 from engine import config, lab_funds as F, lab_yearend as Y
+from engine.store import Store
 
 DAYS = np.arange(np.datetime64("2000-01-03"), np.datetime64("2005-03-01"))
 DAYS = DAYS[np.is_busday(DAYS)]
@@ -94,3 +96,21 @@ def test_the_whole_program_on_made_up_numbers(monkeypatch, tmp_path, capsys):
     text, out = capsys.readouterr().out, json.load(open(tmp_path / "yearend.json"))
     assert out["rule"]["n"] == 24 == len(out["rows"]) and "the same rule at the end of month 11" in text and len(out["information"]) == 15
     assert out["rule"]["lead"] == pytest.approx(np.mean([x["lead"] for x in out["rows"]])) and abs(out["rule"]["lead"]) < .02
+
+
+def test_the_fresh_exam(home):
+    """The two lists that were written down on December 25, 2026, and the sum that will judge them."""
+    lists = {k: [r["symbol"] for r in csv.DictReader(open(Y.LIST)) if r["form"] == k] for k in ("losers", "alike")}
+    known = {r["symbol"] for r in csv.DictReader(open(F.LIST))}
+    assert all(len(set(x)) == 10 and set(x) <= known for x in lists.values())
+    s, days = Store(), ["2026-12-28", "2026-12-29", "2027-01-15", "2027-01-29"]
+    price = lambda sym, day, c, vw=None: dict(sym=sym, day=day, c=c, vw=vw, src="massive")
+    s.put("prices", [price("SPY", d, c, c) for d, c in zip(days, (700., 710., 705., 707.))] + [price(x, d, 10., 10.) for x in lists["losers"][1:] for d in days])
+    a = lists["losers"][0]
+    s.put("prices", [price(a, d, c, vw) for d, c, vw in zip(days, (10., 10.2, 5.2, 5.5), (9.8, 10.2, 5.2, 5.4))])
+    s.put("actions", [dict(sym=a, day="2027-01-15", kind="split", value=2., src="massive"), dict(sym=a, day="2027-01-20", kind="dividend", value=.1, src="massive"), dict(sym=a, day="2026-12-28", kind="dividend", value=5., src="massive")])
+    x = Y.exam(s)
+    gain = 10 / 9.8 * (10.2 / 10) * (5.2 * 2 / 10.2) * (5.6 / 5.2) * (5.4 / 5.5)                                                                     # the payout of the first day belongs to whoever owned it the evening before
+    keep = .9985 / 1.0015 * .9999 ** 2
+    assert x["losers"]["funds"][a] == pytest.approx(gain) and x["losers"]["lead"] == pytest.approx((gain * keep + 9 * keep) / 10 - 1.01)
+    assert x["alike"]["lead"] is None                                                                                                                # no prices, no result

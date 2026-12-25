@@ -25,7 +25,15 @@ fails, the idea rests, and nothing changes. Either way the lists of both forms f
 
 ONLY FOR INFORMATION, nothing is decided with it: all funds that move like the S&P 500 together, the ten of them with the worst year, trades that cost 0.5% each, and the other eleven months.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (December 25, 2026, one run, nothing changed afterwards). IT FAILED, parts 1, 3 and 5. After costs it was +0.48% over the S&P 500 fund on average (t 1.5), ahead in 13 of 24 years. In the three stretches +1.06%, +0.18% and
++0.19%, without its 2 best years +0.23%, the worst -1.9%, the best +3.3%. The end of November was just as good (+0.49%).
+For information: all funds that move like the S&P 500 together +1.45% without costs (t 3.5, ahead in 16 years), the ten of them with the worst year +1.64% (t 2.5, ahead in 17 years), and trades at 0.5% each -0.15%.
+
+WHAT IT SAYS. Most of the luck is gone, and most of the lead with it. The funds that move most like the S&P 500 are big and well known, and their gap hardly closes at the turn of the year. The lead of round twenty-seven sits in funds that
+hold bonds and foreign stocks, and whoever buys those has to live with a January in which the S&P 500 does something else. So the idea rests. The lists of both forms for this turn of the year stand in `lab_yearend.csv`, and
+`lab_yearend.exam` looks at them after January 29, 2027."""
 import json
 
 import numpy as np

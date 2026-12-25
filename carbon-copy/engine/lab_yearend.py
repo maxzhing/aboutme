@@ -48,13 +48,19 @@ For information: 20 funds +3.06% (ahead in 18 years), all usable funds together 
 the other eleven months the same rule made between -2.79% (September) and +3.21% (March), and -0.23% on average.
 
 WHAT IT SAYS. The turn of the year really was good for these funds, and that's what the three studies say too. But it wasn't steady: most of them hold bonds, so whether the account was ahead depended on what the S&P 500 itself did in
-January. And it wasn't only the losers: the funds that had the best year did well too, and until 2009 all funds together did better than the losers. So nothing changes in the program, as the plan says."""
+January. And it wasn't only the losers: the funds that had the best year did well too, and until 2009 all funds together did better than the losers. So nothing changes in the program, as the plan says.
+
+ONE FRESH EXAM. `lab_yearend.csv` holds what this rule ("losers") and the one of round twenty-eight ("alike") would buy on Monday, December 28, 2026, by the closing prices of December 24. It was written down and committed on December
+25, and `exam` below, which looks at it after January 29, 2027, too. It's one year only, so it can't turn a fail into a pass. Nobody buys anything because of it."""
+import csv
 import json
+import os
 
 import numpy as np
 
 from . import config, lab_funds as F, lab_offers as O
 
+LIST = os.path.join(os.path.dirname(__file__), "lab_yearend.csv")
 LAST, BUY, FIRST, FINAL = 5, 10, 2002, 2025
 ERAS = (("2002 to 2009", 2002, 2009), ("2010 to 2017", 2010, 2017), ("2018 to 2025", 2018, 2025))
 NEED, T, YEARS, BEST = .01, 2, .75, 2
@@ -111,6 +117,27 @@ def best(f, ok, start, t, n=BUY):
     r = np.full(f.shape[1], np.nan)
     r[ok] = f[t, ok] / f[start, ok] - 1
     return [int(j) for j in np.argsort(np.where(np.isfinite(r), -r, 9), kind="stable")[:n] if np.isfinite(r[j])]
+
+
+def exam(s, bought="2026-12-28", sold="2027-01-29"):
+    """The fresh exam, with the live memory's prices: for both lists the lead over the S&P 500 fund, by the same sum as in `turn`, and what each fund did. A list with a missing price has no result.
+    Tried on the turn before, whose result was known: -1.80% and +0.35%, and the lab says -1.69% and +0.46%. The memory has the real average price of a day, the lab only had (high + low + close) / 3. With that, both agree within 0.02%."""
+    def gain(sym):
+        """From the average price of the first day to the average price of the last one, with everything that was paid in between."""
+        p = s.rows("SELECT day, c, COALESCE(vw, c) FROM prices WHERE sym=? AND day BETWEEN ? AND ? AND c IS NOT NULL AND src='massive' ORDER BY day", (sym, bought, sold))
+        if not p or (p[0][0], p[-1][0]) != (bought, sold):
+            return None
+        x = p[0][1] / p[0][2] * p[-1][2] / p[-1][1]
+        for (a, c0, _), (b, c1, _) in zip(p, p[1:]):
+            for kind, v in s.rows("SELECT kind, value FROM actions WHERE sym=? AND day>? AND day<=? ORDER BY kind", (sym, a, b)):
+                c1 = c1 + v if kind == "dividend" else c1 * v
+            x *= c1 / c0
+        return x
+    keep, market, out = (1 - F.SIDE) / (1 + F.SIDE) * (1 - O.FUND) ** 2, gain("SPY"), {}
+    for form in ("losers", "alike"):
+        got = {r["symbol"]: gain(r["symbol"]) for r in csv.DictReader(open(LIST)) if r["form"] == form}
+        out[form] = dict(lead=None if None in (market, *got.values()) else sum(g * keep - market for g in got.values()) / BUY, funds=got, market=market)
+    return out
 
 
 def main():

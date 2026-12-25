@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,779 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,781 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -225,8 +225,8 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
-The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Eleven rounds looked for that.
-Eight failed and three passed, and all three of those are written promises. Two more rounds looked again at these three: one more small exam, which they passed, and the broker's fee, which takes most or all of the lead away from a
+The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Thirteen rounds looked for that.
+Ten failed and three passed, and all three of those are written promises. Two more rounds looked again at these three: one more small exam, which they passed, and the broker's fee, which takes most or all of the lead away from a
 small account. Each plan and pass rule was committed before the first result.
 
 **The three that passed, together.** Offers of companies in which owners of fewer than 100 shares go first: swaps (round 16) and offers that pay money (rounds 11, 17, 21 and 24). 265 of them since 2001 were worth
@@ -362,6 +362,19 @@ cash come closest, with about 45 in 26 years. The table of 36 swaps is nearly co
 rule for owners of fewer than 100 shares, and expects it in the first four months of 2027. `offers.toml` holds such announced swaps, written down by hand with their source, and the app shows them until the real
 papers come. A rehearsal with that draft and made-up numbers in its blanks found a mistake in the reader: it couldn't find a new company whose name ends with a bracket, like "Mobility (USA) Corp", so it would
 have missed the terms. It's fixed, and a test keeps it that way.
+
+**Twenty-seventh and twenty-eighth round: funds that people sell for the tax in December** (`engine/lab_yearend.py`, `engine/lab_alike.py`, 1 try each). Closed-end funds belong mostly to small savers. Whoever sells one at a loss before
+New Year pays less tax, so the losers can get too cheap in December, and three studies saw them recover in January. The rule: buy 10 of them on the fourth-last trading day of the year, sell them on the last one of January, and leave the
+money in the S&P 500 fund for the rest of the year. 24 turns of the year, from December 2002 to January 2026, after costs, against the S&P 500 fund:
+
+| Which 10 | Lead on average | t | Years ahead (18 were needed) | Bought 2002 to 2009 | 2010 to 2017 | 2018 to 2025 | The worst | The best |
+|---|---|---|---|---|---|---|---|---|
+| The biggest losers of the year | +3.6% | 3.7 | 16 of 24 | +4.7% | +3.7% | +2.5% | −4.4% | +15.4% |
+| Those that move most like the S&P 500 | +0.5% | 1.5 | 13 of 24 | +1.1% | +0.2% | +0.2% | −1.9% | +3.3% |
+
+**Both failed.** The first one is the closest miss of all rounds: the lead is real on average, but it isn't steady. Most of these funds hold bonds, so it hangs on what the S&P 500 does in January, and in these 24 years that was nearly nothing on
+average (+0.1%). It also isn't only the losers: all such funds together were 2.9% ahead without costs. The second form was made to take the luck out, and most of the lead went with it. What both rules would buy on December 28, 2026 is written
+down in `engine/lab_yearend.csv`, and the result comes in February. That's one fresh year, and nobody buys anything because of it.
 
 **Twenty-fifth round: companies that split their shares** (`engine/lab_splits.py`, 2 tries). Old studies found that such stocks do better, on the days around the split and in the year after. A split is known at least ten days before, so it could
 have been a lead with many separate bets:
