@@ -61,7 +61,7 @@ from . import config
 # ---- closing prices of stocks that our price files don't have, from the SEC's lists of shares that weren't delivered in time ----
 PAGE = "https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data"
 WANTED = (("2004-09-24", "2004-10-25", "VIACOM|BLOCKBUSTER"), ("2006-10-03", "2006-10-27", "CHIPOTLE"), ("2007-02-20", "2007-03-26", "DOMTAR"), ("2008-05-28", "2008-07-03", "LORILLARD|LOEWS|CAROLINA GR"),
-          ("2008-07-22", "2008-08-22", "RALCORP"), ("2008-09-02", "2008-10-03", "REINSURANCE G"), ("2009-12-07", "2010-01-11", "MEAD JOHNSON"), ("2013-01-14", "2013-02-15", "GEORGIA GULF|AXIALL"),
+          ("2008-07-22", "2008-08-22", "RALCORP"), ("2008-09-02", "2008-10-03", "REINSUR|^759351"), ("2009-12-07", "2010-01-11", "MEAD JOHNSON"), ("2013-01-14", "2013-02-15", "GEORGIA GULF|AXIALL"),
           ("2015-09-18", "2015-10-02", "DOW CHEM"), ("2016-05-09", "2016-06-08", "BAXALTA"))
 
 
@@ -97,7 +97,7 @@ def sec_closes(say=print):
                 if len(x) < 6 or not x[0].isdigit():
                     continue
                 d = f"{x[0][:4]}-{x[0][4:6]}-{x[0][6:]}"
-                if any(w[0] <= d <= w[1] and re.search(w[2], x[4].upper()) for w in want):
+                if any(w[0] <= d <= w[1] and re.search(w[2], f"{x[1]} {x[4].upper()}") for w in want):
                     n += 1
                     say("ROW", d, x[2], x[1], x[4], x[5], sep="|")
         say(f"LIST {a} {url.rsplit('/', 1)[-1]}: {n} lines")
