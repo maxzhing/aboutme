@@ -126,6 +126,15 @@ headline_days     = 90
 headline_points   = 10        # on Hacker News, so a title that nobody cared about isn't shown
 new_days          = 5         # trading days in which an opening counts as new, and stands on the first screen
 
+[special]                     # offers in which owners of fewer than 100 shares go first (engine/special.py). It only watches them
+search_days       = 75        # how far back the very first look goes
+book_days         = 5         # the prospectus of a swap comes at most so many days before the offer itself
+buy_days          = 5         # the tested rule buys so many trading days before the end,
+sell_days         = 7         # sells the new shares so many trading days after it,
+least             = 0.03      # and only if a swap gives at least this much more than the stock costs
+after_days        = 14        # how long it still reads new papers after the end, because an end can be moved
+keep_days         = 60        # when an offer that paid money is forgotten
+
 [sources]                     # seconds to wait between two calls, kept a little slower than each site's limit
 massive           = 12.5      # 5 calls a minute
 sec               = 0.13      # at most 8 a second

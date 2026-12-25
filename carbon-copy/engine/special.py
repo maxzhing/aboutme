@@ -1,0 +1,356 @@
+"""Special offers: a company swaps its own shares for shares of a daughter company, or buys some of them back, and whoever owns fewer than 100 goes first. It only watches: nothing
+that decides, grades or trades ever reads this.
+
+Every morning it goes through the SEC's lists of new papers, reads the offers of companies whose stock we have prices for, and follows the open ones until they are over. A program does the
+reading, by looking for the sentences that such papers always have. What it can't read stays empty, and the page says so, next to a link to the paper itself. The tests behind it are
+engine/lab_swaps.py (swaps: passed) and engine/lab_offers.py (money: failed, because there are too few)."""
+import html
+import re
+from collections import Counter
+from datetime import date, timedelta
+
+from . import cal
+from .sources import Down, SourceError
+from .sources.sec import SECOffers
+
+ODD = (SourceError, KeyError, ValueError, TypeError, IndexError, AttributeError)
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+DATE = rf"(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s+)?({'|'.join(MONTHS)})\s+(\d{{1,2}}),?\s+(20\d\d)"
+USD = r"(?:U\.?S\.?\s*)?(?<![A-RT-Z])\$\s?(\d{1,4}(?:,\d{3})*(?:\.\d+)?)"                                                                    # not C$, HK$ and the like
+LONGER = 45                                                               # days by which one paper can move an end. More is a mistake of the reader
+BOOKS = ("S-4", "S-4/A", "424B1", "424B3")                              # the prospectus of a swap: it has all the terms
+
+
+# ---- reading ------------------------------------------------------------------------------------------------------
+def plain(raw):
+    """The words of a web page, in one line."""
+    t = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style|ix:header).*?</\1>", " ", raw)))
+    return re.sub(r"\s+", " ", t.translate(str.maketrans("\u2019\u2018\u201c\u201d\xa0\u200b", "''\"\"  "))).strip()
+
+
+def day(month, d, year):
+    try:
+        return str(date(int(year), MONTHS.index(month.capitalize()) + 1, int(d)))
+    except ValueError:
+        return None
+
+
+def most(values):
+    """The one that stands there most often, and the first of them if it's a tie."""
+    n = Counter(v for v in values if v)
+    return max(n, key=n.get) if n else None
+
+
+def ends(t):
+    """[(last day, does it end in the morning)] of every sentence that says when the offer expires. The days left to hand in shares after the end aren't meant."""
+    found = re.finditer(rf"(?i)expir\w*[^$]{{0,160}}?(?:midnight|a\.\s?m\.|p\.\s?m\.)[^$]{{0,80}}?{DATE}", t)
+    return [(day(*m.groups()), bool(re.search(r"(?i)\b(?:8:00|9:00|12:01)\s*a\.?\s?m", m[0]))) for m in found if not re.search(r"(?i)guaranteed delivery", t[max(0, m.start() - 60):m.end()])]
+
+
+def swap(t):
+    """The terms of a swap, from its prospectus or a press release: what one gets for each dollar, the most shares for one share, the end, and whether small owners go first."""
+    get = [float(b) / float(a) for a, b in re.findall(r"(?i)for (?:each|every) \$(1(?:\.00)?|100(?:\.00)?) of [^$]{3,160}?\$(\d{1,3}\.\d+|1\d\d)\b", t)]
+    off = [float(a or b) for a, b in re.findall(r"(?i)\b(\d{1,2}(?:\.\d+)?)\s?(?:%|percent|per cent)\s+(?:per[- ]share\s+)?discount|discount\s+(?:of|equal to|is|to be)\s+(?:approximately\s+|up to\s+)?(\d{1,2}(?:\.\d+)?)\s?(?:%|percent)", t)]
+    dollar, cut = most(x for x in get if 1.02 < x < 1.25), most(x for x in off if 2 <= x <= 20)
+    same = None if dollar or cut else most(float(x) for x in re.findall(r"(?i)\b(\d{1,2}\.\d{1,4}) (?:of an? |of one )?(?:shares?|units?)[^.]{3,160}?\bfor each\b[^.]{0,40}?\bshare", t))          # older swaps have a fixed number of shares
+    end = most(ends(t)) or (None, False)
+    few = re.search(r"(?i)(?:fewer|less) than 100", t) and re.search(r"(?i)not be subject to pro-?ration|priority|preference|first|without pro-?ration|odd[- ]lot", t)
+    return dict(dollar=round(dollar or 1 / (1 - cut / 100), 4) if dollar or cut else None, limit=most(float(x) for x in re.findall(r"(?i)limit(?:ation)?\b[^.]{0,160}?\b(\d{1,2}\.\d{4})\b", t)),
+                ratio=same, end=end[0], morning=end[1], first=bool(few))
+
+
+def tickers(t):
+    """The stock symbols that a paper names, the most frequent one first."""
+    return [x for x, _ in Counter(x.strip().replace(" ", ".") for x in re.findall(r"(?i:symbols?|ticker)\s*(?i:of|is|are|:)?\s*[\"'(]+\s*([A-Z][A-Z.\-/ ]{0,6}?)[,.]?[\"')]", t)).most_common()]
+
+
+def partner(t):
+    """How many shares of the partner one share of the new company turns into, if the new company goes into a partner right after the swap."""
+    x = most(m[1].lower() for m in re.finditer(r"(?i)each (?:issued and |whole |outstanding |and )*(?:share|unit)[^.]{0,200}?convert(?:ed)? into the right to receive (?:approximately )?(one|\d+(?:\.\d+)?)\b", t))
+    return None if x is None else 1.0 if x == "one" else float(x)
+
+
+def news(t):
+    """What a later paper says: later days on which the offer may end, a raised limit, the final number of shares, and whether the offer was called off."""
+    words = r"(?:[^.]|[ap]\.\s?m\.)"                                     # one sentence. The points in 5:00 p.m. don't end it
+    far = [day(*m.groups()) for m in re.finditer(rf"(?i)exten(?:d|sion){words}{{0,260}}?\b(?:to|until){words}{{0,120}}?{DATE}", t) if not re.search(r"(?i)\b(?:if|will|would|may|might|could|event)\b[^.]{0,120}$", t[:m.start()][-160:])]
+    more = re.search(r"(?i)increas\w*[^.]{0,160}limit|limit[^.]{0,160}increas", t)
+    return dict(ends=sorted({e for e, _ in ends(t)} | set(far)), limit=swap(t)["limit"] if more else None,
+                final=[float(x) for x in re.findall(r"(?i)(?:final|sets) (?:exchange |share )*(?:exchange )?ratio[^.]{0,240}?\b(\d{1,2}\.\d{4})\b", t)],
+                off=bool(re.search(r"(?i)\b(?:has|have|had|hereby|is|was|been)\s+(?:been\s+)?(?:terminat\w+|withdrawn?|withdraws|cancel\w*)\s+(?:the|its|this)\s+(?:exchange |tender |issuer tender )?offer", t)))
+
+
+PER = r"(?:\s*(?:net\s*)?(?:per|a|for each)\s+(?:common\s+|ordinary\s+|class [ab]\s+)?(?:share|unit|ads|depositary share|american depositary share|interest)s?)?"
+MORE, LESS = r"(?:greater|more|higher|in excess)\s+(?:than|of)", r"(?:less|lower)\s+than"
+NOR = r"\s*,?\s*(?:and not|nor be|and|nor|or|but)?\s*(?:not|no|nor)?\s*(?:be\s+)?"
+RANGE = [(p, high) for p, high in ((rf"(?:not|no)\s+(?:be\s+)?{MORE}\s+{USD}{PER}{NOR}{LESS}\s+{USD}", 1), (rf"(?:in excess of|above|exceeding)\s+{USD}{PER}{NOR}(?:less|lower|below)\s*(?:than)?\s+{USD}", 1), (rf"(?:not|no)\s+(?:be\s+)?{LESS}\s+{USD}{PER}{NOR}{MORE}\s+{USD}", 2),
+                                      (rf"(?:between|from|range of|ranging from|range from|range between|of between)\s+{USD}{PER}\s*(?:and|to|through|-|\u2013)\s*{USD}{PER}", 2), (rf"{USD}{PER}\s*(?:to|-|\u2013)\s*{USD}\s*per\s+(?:common\s+)?(?:share|unit)", 2))]
+FIXED = [rf"(?:at|for)\s+(?:a\s+|the\s+)?(?:fixed\s+|cash\s+|single\s+)*(?:purchase\s+|offer\s+|tender\s+)?(?:price\s+)?(?:per share\s+)?(?:equal to\s+|of\s+)?{USD}\s*,?\s*(?:net\s*)?(?:to (?:the )?seller[s']*\s*)?(?:in cash\s*)?,?\s*(?:per|a|for each)\s+(?:common\s+|ordinary\s+|class [ab]\s+)?(?:share|unit|ads|depositary share)",
+         rf"(?:purchase|offer|tender) price (?:of|is|will be|per share (?:of|is|will be))\s+{USD}"]
+WORTH = r"(?:at\s+|equal to\s+|price of\s+|for\s+)?(\d{2,3}(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(?:the\s+|its\s+|their\s+)?(?:fund's\s+|trust's\s+|company's\s+)?(?:then[- ]current\s+)?(?:net asset value|nav)"
+dollars = lambda x: float(x.replace(",", ""))
+
+
+FIRST = (r"first|priority|preference|regardless of|without (?:regard to |being subject to )?prorat|not be subject to prorat|before prorat|other than (?:tenders by )?odd|except (?:for|that)[^.]{0,60}odd|exception of[^.]{0,40}odd")
+
+
+ENDINGS = {"inc", "corp", "corporation", "co", "company", "ltd", "limited", "llc", "plc", "lp", "sa", "nv", "trust", "holding", "holdings", "group", "new"}
+SAME = r"not have any special pro|will not (?:receive|have|be given) (?:any )?(?:priority|preference)|odd lots? (?:tenders )?(?:will|shall|are)(?: also)? (?:be )?subject to (?:the same )?pro"         # small owners aren't treated better
+OTHER = r"\b(?:preferred|notes|debentures|warrants?|options?|bonds|limited partner|restricted stock|rights to)\b"
+
+
+def shares(t):
+    """Whether a paper is about a company's normal shares. Its first page names them, above the words "title of class". "Warrants to buy common stock" are something else."""
+    m = re.search(r"(?i)\(\s*titles? (?:and cusip n\w+\.? )?(?:of|and) (?:each )?class", t[:9000])
+    name = t[max(0, m.start() - 200):m.start()] if m else ""
+    other, normal = re.search(OTHER, name, re.I), re.search(r"(?i)\b(?:common|ordinary|capital stock|class a|depositary)\b", name)
+    return not other or bool(normal and normal.start() < other.start())
+
+
+def pays_shares(t):
+    """Whether it's a swap: the first paper of one talks about exchanging and about a prospectus all the time."""
+    return len(re.findall(r"(?i)\bexchange offer|offer(?:s|ing|ed)? to exchange|to exchange (?:up to|all|each|any)", t)) >= 5 and len(re.findall(r"(?i)form [SF]-?4\b|registration statement|prospectus", t)) >= 20
+
+
+def named(name, t):
+    """Whether a paper names this company. The SEC's list writes names in its own way: "OLIN CORP" is "Olin Corporation" in the paper. So the endings don't count."""
+    words = [w for w in re.split(r"[\s,.&]+", re.sub(r"/\w+/?", " ", name)) if w]
+    while words and words[-1].lower() in ENDINGS:
+        words.pop()
+    return len(" ".join(words)) > 2 and bool(re.search(r"(?i)\b" + r"[\s,.&-]+".join(map(re.escape, words[:3])) + r"\b", t))
+
+
+def ranges(t):
+    """[(place, lowest price, highest price)]"""
+    hits = [(m.start(), dollars(m[3 - high]), dollars(m[high])) for p, high in RANGE for m in re.finditer(p, t, re.I)]
+    return [h for h in sorted(hits) if 0 < h[1] < h[2] < 2.2 * h[1]]
+
+
+def money(docs, name, filed):
+    """The terms of an offer that pays money: one price, a range of prices, or a part of what a fund's holdings are worth. docs: [(type, words)] of one paper."""
+    main = [d for d in docs if re.match(r"SC TO|EX-99(?!\.?\s*\(?[BDGH]\b)|EX-1", d[0], re.I)] or docs
+    asks = lambda d: bool(re.search(r"(?i)offer(?:s|ing)? (?:to (?:re)?purchase|by|for cash)|to (?:re)?purchase (?:for cash|up to)|tender offer", d[1][:4000])) and not re.search(r"(?i)letter of transmittal|notice of guaranteed", d[1][:900])
+    book = lambda d: bool(re.match(r"(?i)EX-99\.?\s*\(?A\)?\.?\s*\(?1\)?\.?\s*(?:\(?(?:A|I|1)\)?)?$", d[0])) and len(d[1]) > 25000
+    big = min(main, key=lambda d: (0 if book(d) else 1 if asks(d) and not d[0].upper().startswith("SC TO") else 2 if asks(d) else 3, -len(d[1])))[1]
+    t, head, cover = " ".join(d[1] for d in main), big[:9000], docs[0][1][:9000]
+    odd = [t[max(0, m.start() - 260):m.end() + 260] for m in re.finditer(r"(?i)odd[\s-]*lot", t)]
+    out = dict(kind=None, low=None, high=None, part=None, end=None, morning=False, first=False, held=None)
+    if not odd:
+        return out
+    fund = re.search(r"(?i)net asset value", head) and re.search(r"(?i)\b(?:fund|trust|investment company|capital corp)", name + " " + head[:1500])
+    r = ranges(head) or ranges(cover)
+    one = [(m.start(), dollars(m[1])) for x in (head, cover) for p in FIXED for m in re.finditer(p, x, re.I)]
+    part = [(m.start(), float(m[1])) for m in re.finditer(WORTH, head, re.I)] or ([(m.start() + 9000, float(m[1])) for m in re.finditer(WORTH, big, re.I)] if fund else [])
+    part = [x for x in part if 80 <= x[1] <= 101]
+    r = r if not (r and part and part[0][0] < r[0][0]) else []
+    if r or not (part or one or fund) and (r := ranges(big)):
+        out |= dict(kind="range", low=r[0][1], high=r[0][2])
+    elif part:
+        out |= dict(kind="fund", part=part[0][1])
+    elif one:
+        out |= dict(kind="price", low=min(one)[1], high=min(one)[1])
+    first = date.fromisoformat(filed)
+    for p, x in ((rf"(?:EXPIRE|EXPIRATION|TERMINATION DATE|TERMINATE)[^$]{{0,200}}?{DATE}", big), (rf"EXPIR[^$]{{0,300}}?{DATE}", t), (rf"(?:until|through|before|by)\s[^$]{{0,60}}?{DATE}", t)):
+        e = [d for d in (day(*m.groups()) for m in re.finditer(p, x, re.I)) if d and str(first + timedelta(12)) <= d <= str(first + timedelta(150))]
+        if e:
+            out["end"] = most(e[:8])
+            break
+    out["first"] = any(re.search(FIRST, x, re.I) for x in odd) and not any(re.search(SAME, x, re.I) for x in odd)
+    near = " ".join(t[max(0, m.start() - 500):m.end() + 700] for m in re.finditer(r"(?i)odd[\s-]*lot", t))
+    held = re.search(rf"(?i)(?:as of|at|on|since)\s+(?:the )?(?:close of business on )?{DATE}[^.]{{0,120}}(?:and (?:who )?(?:continue|continues)|fewer than 100|less than 100|owned|beneficially)|(?:owned|held)[^.]{{0,80}}as of (?:the )?(?:close of business on )?{DATE}", near)
+    out["held"] = held[0][:160] if held else None
+    return out
+
+
+def follow(o, t, seen):
+    """What a paper of the day `seen` changes in an offer. A new end only counts if it's later than the old one, and the final number only if it fits the limit."""
+    n = news(t)
+    for e in n["ends"]:
+        if e and o["end"] and o["end"] < e <= str(cal.as_date(o["end"]) + timedelta(LONGER)):
+            o["moved"].append([seen, e])
+            o["end"] = e
+    if n["limit"] and o.get("limit") and o["limit"] < n["limit"] < 2 * o["limit"]:
+        o["raised"].append([seen, n["limit"]])
+        o["limit"] = n["limit"]
+    fits = [x for x in n["final"] if o.get("limit") and o["limit"] / 2 < x <= o["limit"] * 1.0001]
+    if fits and not o.get("ratio"):
+        o["ratio"], o["ratio_day"] = most(fits), seen
+    if n["off"] and not o["off"]:
+        o["off"] = seen
+    return o
+
+
+# ---- the daily look -----------------------------------------------------------------------------------------------
+def traded(s, today):
+    """{number of a company at the SEC: its stock symbols}, for everything that had a price in the last days. All other offers are for shares that nobody can buy on the stock market."""
+    out = {}
+    for cik, sym in s.rows("SELECT cik, sym FROM companies WHERE cik IS NOT NULL AND sym IN (SELECT DISTINCT sym FROM prices WHERE day>=?)", (str(cal.add_days(today, -5)),)):
+        out.setdefault(cik, []).append(sym)
+    return out
+
+
+def symbol(names, mine):
+    """The company's own symbol: the first one that the paper names, or else its shortest one."""
+    return next((x for x in names if x in mine), min(mine, key=lambda x: (len(x), x)))
+
+
+def take(q, name, cik, paper, seen, mine, books):
+    """One new offer, or None if small owners don't go first in it."""
+    docs = [(kind, plain(page)) for kind, page in q.documents(cik, paper)]
+    t = docs[0][1]
+    o = dict(id=paper, cik=cik, company=name, filed=seen, url=f"https://www.sec.gov/Archives/edgar/data/{cik}/{paper}-index.htm", papers=[paper], moved=[], raised=[], off=None, ratio=None, ratio_day=None)
+    if not shares(t):
+        return None
+    if pays_shares(t):
+        return prospectus(q, o | dict(kind="swap", sym=symbol(tickers(t), mine)), t, mine, books)
+    m = money(docs, name, seen)
+    return o | m | dict(kind=m["kind"] or "unread", sym=symbol(tickers(" ".join(x for _, x in docs)), mine)) if m["first"] and not m["held"] and m["end"] else None
+
+
+def prospectus(q, o, t, mine, books):
+    """A swap with the terms from its prospectus. That one comes from the new company or from its partner, on the same day or a little earlier, and the offer names them both."""
+    for b in sorted((b for b in books if named(b["name"], t)), key=lambda b: (b["day"], b["form"].startswith("424")), reverse=True)[:4]:
+        page = next((url for _, _, n, url in q.later(b["cik"], b["day"], b["day"], BOOKS) if n == b["id"]), None)
+        words = page and plain(q.get(page, raw=True).decode("utf-8", "replace"))
+        x = swap(words) if words else {}
+        new = [y for y in tickers(words or "") if y not in mine]
+        if new and x["end"] and (x["dollar"] and x["limit"] or x["ratio"]):
+            return o | x | dict(new=new[0], daughter=b["name"], per=partner(words) or 1.0, book=page)
+    return o | dict(end=None, first=False)                               # tried again tomorrow
+
+
+def update(q, o, today):
+    """Reads what came after the offer: a new end, a higher limit, the final number of shares, the end of it all."""
+    for seen, _, paper, _ in q.later(o["cik"], o["filed"], today, ("SC TO-I/A", "425")):
+        if paper not in o["papers"]:
+            follow(o, " ".join(plain(page) for _, page in q.documents(o["cik"], paper)), seen)
+            o["papers"].append(paper)
+
+
+def over(o, today, days=0):
+    return bool(o["off"] or (o["end"] or str(cal.as_date(o["filed"]) + timedelta(LONGER))) < str(today - timedelta(days)))
+
+
+def look(s, cfg, now, say=print, make=None):
+    """Once a morning. It never stops a run: whatever goes wrong is written down, and the next look goes on where this one stopped."""
+    c, today, x = cfg["special"], now.date(), s.get("special") or {}
+    if x.get("day") == str(today):
+        return x
+    x = dict(until=x.get("until") or str(today - timedelta(c["search_days"])), offers=x.get("offers") or {}, books=x.get("books") or [], seen=x.get("seen") or 0,
+             odd=[y for y in x.get("odd") or [] if y["day"] >= str(today - timedelta(c["keep_days"]))], day=x.get("day"))
+    q, mine, why = make or SECOffers(cfg), traded(s, today), None
+
+    def attempt(work, name, url):
+        try:
+            return work()
+        except Down:
+            raise
+        except ODD as e:                                                 # one odd paper doesn't stop the others
+            x["odd"].append(dict(company=name, url=url, day=str(today), why=type(e).__name__))
+    try:
+        if q.ready():
+            raise Down(q.ready())
+        for d in q.days(x["until"], today):
+            rows = q.papers(d, ("SC TO-I", *BOOKS))
+            x["books"] = [b for b in x["books"] if b["day"] >= str(cal.as_date(d) - timedelta(c["book_days"]))] + [dict(day=d, form=form, name=name, cik=cik, id=n) for form, name, cik, n in rows if form in BOOKS]
+            for form, name, cik, n in rows:
+                if form == "SC TO-I" and cik in mine and n not in x["offers"]:
+                    x["seen"] += 1
+                    o = attempt(lambda: take(q, name, cik, n, d, mine[cik], x["books"]), name, f"https://www.sec.gov/Archives/edgar/data/{cik}/{n}-index.htm")
+                    if o:
+                        x["offers"][n] = o
+            x["until"] = d
+        for n, o in x["offers"].items():
+            if o["kind"] == "swap" and not o["end"] and not over(o, today):
+                x["offers"][n] = o = attempt(lambda: prospectus(q, o, plain(q.documents(o["cik"], n)[0][1]), mine.get(o["cik"], [o["sym"]]), x["books"]), o["company"], o["url"]) or o
+            if not over(o, today, c["after_days"]):
+                attempt(lambda: update(q, o, today), o["company"], o["url"])
+        x["day"] = str(today)
+    except ODD as e:
+        why = str(e)[:120]
+    x["offers"] = {n: o for n, o in x["offers"].items() if o["kind"] == "swap" or not over(o, today, c["keep_days"])}
+    x.update(at=now.strftime("%Y-%m-%dT%H:%M:%S"), missed=why)
+    s.set("special", x)
+    s.commit()
+    left = [o for o in x["offers"].values() if not over(o, today)]
+    say(f"Looked for special offers. Open: {sum(o['kind'] == 'swap' for o in left)} that swap shares, {sum(o['kind'] != 'swap' for o in left)} that pay money." + (f" The SEC didn't fully answer: {why}" if why else ""))
+    return x
+
+
+# ---- what the app shows -------------------------------------------------------------------------------------------
+def short(name):
+    """MiniMed Group, Inc. Common Stock -> MiniMed"""
+    words = re.sub(r"(?i)\s+(?:class [a-z]\b|common|ordinary|american depositary|series [a-z]\b|/\w+/?).*$", "", name or "").replace(",", " ").split()
+    while len(words) > 1 and words[-1].lower().strip(".&") in ENDINGS | {""}:
+        words.pop()
+    return " ".join(words[1:] if len(words) > 1 and words[0].lower() == "the" else words)
+
+
+def value(o, a, b):
+    """What one gets for each dollar of the old stock at these prices: (at least, at most)."""
+    if o["kind"] == "swap":
+        each = b * o["per"] / a                                          # what one share of the new company is worth, for one old share
+        x = o["ratio"] * each if o["ratio"] else min(o["dollar"], o["limit"] * each)
+        return [round(x, 4)] * 2 if .5 < x < 2 else None                 # everything else would be a mistake of the reader
+    return [round(o["low"] / a, 4), round(o["high"] / a, 4)] if o["low"] else None
+
+
+def show(s, c, o):
+    last = lambda sym: (s.rows("SELECT c, day FROM prices WHERE sym=? AND c IS NOT NULL ORDER BY day DESC LIMIT 1", (sym,)) or [(None, None)])[0]
+    name = lambda sym, other: short((s.rows("SELECT name FROM companies WHERE sym=?", (sym,)) or [(other,)])[0][0] or other)
+    a, on = last(o["sym"])
+    out = {k: o.get(k) for k in ("id", "kind", "sym", "new", "filed", "url", "book", "end", "morning", "dollar", "limit", "per", "ratio", "low", "high", "part", "off")}
+    out |= dict(name=name(o["sym"], o["company"]), price=a, day=on, before=o["moved"][-1:] and (o["moved"][-2][1] if len(o["moved"]) > 1 else None), moved=bool(o["moved"]), worth=None)
+    if o["end"]:
+        end = cal.as_date(o["end"])
+        end = cal.prev_day(end) if o["morning"] or not cal.is_open(end) else end      # the last trading day before it's over
+        out |= dict(last=str(end), buy=str(cal.add_days(end, -c["buy_days"])), sell=str(cal.add_days(end, c["sell_days"])))
+    if o["kind"] == "swap" and o["end"]:
+        b, other = last(o["new"])
+        out |= dict(partner=name(o["new"], o["daughter"]), new_price=b)
+        if a and b and on == other:
+            out["worth"] = value(o, a, b)
+    elif a and o.get("low"):
+        out["worth"] = value(o, a, None)
+    return out
+
+
+def build(s, cfg, now):
+    """Swaps first, and the one that ends first on top. An offer that is over stays for some days, so that its last step isn't forgotten."""
+    x, c, today = s.get("special") or {}, cfg["special"], now.date()
+    rows = [show(s, c, o) for o in (x.get("offers") or {}).values() if not over(o, today, c["after_days"] if o["kind"] == "swap" else 0)]
+    rows.sort(key=lambda r: r["end"] or "9999")
+    return dict(day=x.get("day"), missed=x.get("missed"), seen=x.get("seen") or 0, odd=x.get("odd") or [], swaps=[r for r in rows if r["kind"] == "swap"], cash=[r for r in rows if r["kind"] != "swap"],
+                least=c["least"], buy_days=c["buy_days"], sell_days=c["sell_days"], min_price=cfg["universe"]["min_price"])
+
+
+def main(first, last):
+    """`python -m engine.special 2026-09-10 2026-10-16`: what it would have known on each of these mornings, straight from the SEC. It uses a memory of its own, without prices."""
+    import tempfile
+    from datetime import datetime
+
+    from . import config
+    from .store import Store
+    cfg, first, last = config.load(), date.fromisoformat(first), date.fromisoformat(last)
+    with tempfile.TemporaryDirectory() as home:
+        s, q, old = Store(f"{home}/try.db"), SECOffers(cfg), {}
+        every = {sym: (cik, name) for sym, cik, name in q.tickers()}
+        s.put("companies", [dict(sym=k, cik=v[0], name=v[1]) for k, v in every.items()])
+        s.put("prices", [dict(sym=k, day="9999-12-31", src="none") for k in every])
+        s.set("special", dict(until=str(first - timedelta(cfg["special"]["book_days"]))))
+        while first <= last:
+            if cal.is_open(first - timedelta(1)):
+                x = look(s, cfg, datetime(first.year, first.month, first.day, 6, 20, tzinfo=cal.ET), lambda text: None, q)
+                for n, o in x["offers"].items():
+                    new = {k: v for k, v in o.items() if k not in ("papers", "cik", "id") and v not in (None, [], False)}
+                    if new != old.get(n):
+                        print(first, o["company"], {k: v for k, v in new.items() if v != old.get(n, {}).get(k)}, f"{len(o['papers'])} papers", flush=True)
+                    old[n] = new
+                if x["missed"] or first == last:
+                    print(first, "missed:", x["missed"], "| offers looked at:", x["seen"], "| odd:", x["odd"], "| calls so far:", q.calls, flush=True)
+            first += timedelta(1)
+
+
+if __name__ == "__main__":
+    import sys
+    main(*sys.argv[1:3])

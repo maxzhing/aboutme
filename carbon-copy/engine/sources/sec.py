@@ -270,3 +270,40 @@ class SECSearch(SEC):
         day = papers["day"]
         return dict(cik=cik, name=x["name"], sic=int(x.get("sic") or 0), sym=(x.get("tickers") or [None])[0], exchange=(x.get("exchanges") or [None])[0], papers=papers, newer=pick(("S-1/A", "F-1/A"), after=day, before=end), secret=(pick(("DRS",), before=day) or {}).get("day"),
                     gone=(pick(("RW",), after=day, before=end) or {}).get("day"), final=final and final["day"])
+
+
+class SECOffers(SEC):
+    name, label = "sec", "SEC EDGAR"
+    used_for = "Special offers for owners of fewer than 100 shares"
+
+    def days(self, after, until):
+        """The days after one date and up to another whose list of new papers is out."""
+        out = set()
+        for y, q in sorted({(d.year, (d.month + 2) // 3) for d in cal.range_days(after, until)}):
+            for i in self.get(f"https://www.sec.gov/Archives/edgar/daily-index/{y}/QTR{q}/index.json")["directory"]["item"]:
+                m = re.fullmatch(r"master\.(\d{4})(\d\d)(\d\d)\.idx", i["name"])
+                out |= {"-".join(m.groups())} if m else set()
+        return sorted(d for d in out if str(after) < d <= str(until))
+
+    def papers(self, day, forms):
+        """[(form, company, its number, the paper's number)] of one day."""
+        y, m, d = day.split("-")
+        raw = self.get(f"https://www.sec.gov/Archives/edgar/daily-index/{y}/QTR{(int(m) + 2) // 3}/master.{y}{m}{d}.idx", raw=True).decode("latin-1")
+        rows = [r.split("|") for r in raw.splitlines() if r.count("|") == 4]                  # number|company|form|date|file
+        return list(dict.fromkeys((r[2], r[1], int(r[0]), r[4].rsplit("/", 1)[-1].removesuffix(".txt")) for r in rows if r[2] in forms))
+
+    def documents(self, cik, paper):
+        """[(type, the page itself)] of everything that was handed in together."""
+        raw = self.get(f"https://www.sec.gov/Archives/edgar/data/{cik}/{paper}.txt", raw=True).decode("utf-8", "replace")
+        out = []
+        for part in raw.split("<DOCUMENT>")[1:]:
+            kind, body = re.search(r"<TYPE>([^\r\n<]+)", part), part.partition("<TEXT>")[2].partition("</TEXT>")[0]
+            if kind and not re.match(r"(?i)graphic|zip|excel|xml|json|cover|ex-101|ex-filing", kind[1]) and not re.match(r"\s*<(?:PDF|XML|XBRL)>|\s*begin \d{3} ", body):
+                out.append((kind[1].strip(), body))
+        return out
+
+    def later(self, cik, after, until, forms):
+        """[(day, form, the paper's number, address of its main page)] of one company, oldest first. Only its newest thousand papers are looked at."""
+        r = self.get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")["filings"]["recent"]
+        rows = zip(r["filingDate"], r["form"], r["accessionNumber"], r["primaryDocument"])
+        return sorted((d, f, n, f"https://www.sec.gov/Archives/edgar/data/{cik}/{n.replace('-', '')}/{doc}") for d, f, n, doc in rows if f in forms and str(after) <= d <= str(until))

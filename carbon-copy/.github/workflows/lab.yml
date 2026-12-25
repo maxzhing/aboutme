@@ -1,16 +1,33 @@
-# Helps the lab: loads public lists from the SEC, which wants to know who asks. It only prints them, and it never touches the running program or its memory.
+# Checks that need the real SEC, which asks for a contact address. It never touches the live program's memory.
 name: Lab
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: "prices: the SEC's price lists against ours. offers: what the watcher would have known on past mornings"
+        type: choice
+        options: [prices, offers]
+        default: prices
+      first:
+        description: "offers: the first morning"
+        default: "2026-09-10"
+      last:
+        description: "offers: the last morning"
+        default: "2026-10-16"
 permissions:
   contents: read
 jobs:
-  prices:
+  lab:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+      FIRST: ${{ inputs.first }}
+      LAST: ${{ inputs.last }}
     steps:
       - uses: actions/checkout@v5
       - run: pipx install uv && uv sync --no-dev
-      - run: uv run --no-dev python -m engine.lab_swaps prices
-        env:
-          CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+      - if: inputs.what != 'offers'
+        run: uv run --no-dev python -m engine.lab_swaps prices
+      - if: inputs.what == 'offers'
+        run: uv run --no-dev python -m engine.special "$FIRST" "$LAST"
