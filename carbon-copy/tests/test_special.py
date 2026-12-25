@@ -130,6 +130,36 @@ def test_what_an_offer_of_money_says():
     assert not read("The fund repurchases shares at 98% of net asset value in exchange for portfolio securities of the fund. " + worth, "Example Fund, Inc.")["first"]                 # no money at all
 
 
+FEW = "First, we will purchase all odd lots of fewer than 100 shares."
+
+
+@pytest.mark.parametrize("words,want", [
+    ("We will purchase first from all holders of \u201csmall lots\u201d of less than 500 shares who tender all of their shares.", True),
+    ("However, the Fund will accept all Shares tendered by any Stockholder who owns, beneficially or of record, an aggregate of not more than 99 Shares.", True),
+    ("Preference in the proration calculation will be given to holders of less than 100 shares.", True),
+    ("If I own fewer than 100 shares and I tender all of my shares, will I be subject to proration? Yes. They are taken in part like all others.", False),
+    ("Proration will apply even if you hold fewer than 100 shares. First come, first served does not count.", False),
+    ("However, we may accept all shares tendered by persons who own less than 100 shares before prorating shares tendered by others.", False),
+    ("This shall not prohibit the company from accepting all shares tendered by persons who own not more than 99 shares, before prorating the others.", False),
+    ("The option may be exercised for no fewer than 100 shares at first.", False),
+    ("", False)])
+def test_small_owners_in_other_words(words, want):
+    """Some papers never say "odd lot", and many only quote what the law would allow (engine/lab_missed.py)."""
+    x = special.money([("SC TO-I", special.plain(MONEY.replace(FEW, words)))], "Snack Co.", "2026-09-16")
+    assert x["first"] is want and (not want or (x["low"], x["high"], x["end"], x["held"]) == (10.0, 11.5, "2026-10-14", None))
+
+
+def test_the_other_words_change_nothing_where_a_paper_says_odd_lot():
+    """The letter to the bank still asks for a day, a leftover from another offer. The offer itself doesn't. That happened at Charter Financial in 2006."""
+    form = "<p>Small lots: to be completed by an owner of fewer than 100 shares as of the close of business on September 15, 2026, who continues to own them.</p>"
+    assert special.money([("SC TO-I", special.plain(MONEY + form))], "Snack Co.", "2026-09-16")["held"] is None
+
+
+def test_which_parts_of_a_paper_are_read():
+    read = lambda kind: special.money([("SC TO-I", "Schedule TO"), (kind, special.plain(MONEY))], "Snack Co.", "2026-09-16")["first"]
+    assert read("EX-99.(A)(1)(A)") and read("EX-9.(A)(1)(A)") and read("EX-1") and not read("EX-99.(D)(1)") and not read("EX-99.B") and not read("EX-9.G")         # "EX-9" was a slip (CA, 2006), and D and G are contracts
+
+
 def test_only_offers_for_normal_shares_count():
     top = lambda name: f"Schedule TO (Name of Subject Company) {name} (Title of Class of Securities)"
     assert special.shares(top("Common Stock, $0.01 par value")) and special.shares(top("American Depositary Shares")) and special.shares("no first page at all")

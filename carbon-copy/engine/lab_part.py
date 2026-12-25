@@ -51,7 +51,18 @@ ONLY FOR INFORMATION, none of it decides: every offer without the guess. The sam
 
 MY HONEST GUESS before the run: one to two percent better than the fund for each offer, and a chance of about 1 in 3 that it passes.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (one run, December 25, 2026): IT FAILED, in all three parts. Everything stays as it is.
+  1. 42 offers were bought. On average they were 0.85% better than the fund (the middle one +0.55%, t 1.3 by month), 57% of them were ahead of it, and without the 3 best it's +0.3%. The worst was 8.0% behind (Firsthand
+     Technology Value, January 2015: it wanted 10% of the shares, took 17% of mine, and the rest fell 14%).
+  2. 2001 to 2013: 7 offers, +3.0%. 2014 to 2019: 11 offers, -0.2%. 2020 to 2026: 24 offers, +0.7%.
+  3. The accounts gained 0.3% a year since 2001 and 0.2% in the last 10 years instead of 0.5%, and the one with $5,000 and half in one offer was 0.3% a year worse in the last 10 years.
+WHERE THE MONEY WENT. In the first papers the funds paid 7.0% more than the shares cost. On the day to buy it was only 5.0%, because others had bought before. The funds took 70% of the shares, and the rest lost 3.3%, not the
+2% that I had guessed. That leaves 1.7% with dividends, and half of it went into the costs (0.2%) and into what the S&P 500 fund made in the same ten days (0.7%).
+For information: all 117 offers with prices were 0.8% better than the fund (t 2.6 by month, 56% ahead). So handing in shares isn't useless for somebody who owns such a fund anyway. But it's too little to buy one for it. A
+stricter guess didn't help (at least 2%: +0.4%, at least 3%: +1.3% with only 14 offers).
+It's the third time that the right to go first turned out to be what makes such offers good. In rounds eleven and seventeen the same kind of funds brought 5.8% to owners who went first."""
 import csv
 import json
 import sys

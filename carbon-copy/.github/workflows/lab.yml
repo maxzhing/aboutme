@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "prices: the SEC's price lists against ours. lost: the same for offers of companies that are gone. part: the same for the funds of round twenty-three. offers: what the watcher would have known on past mornings. count, list: papers that use some words. read: the places in a paper around some words"
+        description: "prices: the SEC's price lists against ours. lost: the same for offers of companies that are gone. part: the same for the funds of round twenty-three. missed: the same for round twenty-four. offers: what the watcher would have known on past mornings. count, list: papers that use some words. read: the places in a paper around some words"
         type: choice
-        options: [prices, lost, part, offers, count, list, read]
+        options: [prices, lost, part, missed, offers, count, list, read]
         default: prices
       first:
         description: "offers: the first morning. list: papers from this day on, the oldest are from 2001-01-01"
@@ -45,6 +45,8 @@ jobs:
         run: uv run --no-dev python -m engine.lab_lost prices
       - if: inputs.what == 'part'
         run: uv run --no-dev python -m engine.lab_part prices
+      - if: inputs.what == 'missed'
+        run: uv run --no-dev python -m engine.lab_missed prices
       - if: inputs.what == 'offers'
         run: uv run --no-dev python -m engine.special "$FIRST" "$LAST"
       - if: inputs.what == 'count'

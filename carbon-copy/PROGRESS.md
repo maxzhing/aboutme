@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,774 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,775 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -225,8 +225,8 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
-The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Nine rounds looked for that.
-Six failed and three passed, and all three of those are written promises. Each plan and pass rule was committed before the first result.
+The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Ten rounds looked for that.
+Seven failed and three passed, and all three of those are written promises. Each plan and pass rule was committed before the first result.
 
 **The three that passed, together.** Offers of companies in which owners of fewer than 100 shares go first: swaps (round 16) and offers that pay money (rounds 11, 17 and 21). 260 of them since 2001 were worth
 it on the day to buy, 7.6 a year in the last 10 years, and 199 did better than the fund. How far a whole account would have been ahead of the fund each year since 2001, and in brackets in the last 10 years and since 2023:
@@ -314,12 +314,13 @@ it on December 25, 2026, with at most half of its money in one offer.** Its firs
 | 25% | +6.1% | +2.1% | +2.1% | 23 of 26 |
 | 50% | +7.6% | +2.2% | +1.5% | 24 of 26 |
 
-**Two other ways to get more out of the same offers failed, so the day to buy and the 99 shares stay as they are.** (Canada's cut isn't taken off here. It would only make them worse.)
+**Three other ways to get more out of such offers failed, so everything stays as it is.** (Canada's cut isn't taken off in the first two. It would only make them worse.)
 
 | | Offers | Better than the fund | Average lead | Why it failed |
 |---|---|---|---|---|
 | Nineteenth round (`engine/lab_first.py`, 1 try): buy on the first good day, not on one fixed day | 155 | 79% | +4.5% | The money is away for 23 trading days, not 11, and only 23 offers more came. $5,000 with a quarter in one offer: +3.6% a year in the last 10 years, +4.9% with the old rule |
 | Twentieth round (`engine/lab_more.py`, 1 try): more than 99 shares, if the company picks the price from a range | 68 | 60% | +1.4% | Such a share isn't first. The companies took 71% of them on average, and the rest was sold for 5% less. In the same offers a share that goes first made +3.7% |
+| Twenty-third round (`engine/lab_part.py`, 1 try): funds that buy back a part of their own shares for almost their full value, without a rule for small owners | 42 | 57% | +0.8% | The gap was smaller by the day to buy (5% instead of 7%), the funds took 70% of the shares, and the rest lost 3.3%. In 2014 to 2019 it was −0.2% |
 
 An eighteenth idea was put aside before any price was looked up: companies that go private and pay owners of few shares a fixed price. Of 367 such deals since 2001 only 7 since 2012 could have been bought.
 

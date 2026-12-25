@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39774,
+ "tried_before": 39775,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -267,6 +267,13 @@
    "result": "A share that doesn't go first was 1.4% better than the fund on average, and one that goes first 3.7%, in the same 68 offers",
    "verdict": "bad",
    "say": "Failed. The companies took only 71% of such shares on average, and the rest came back worth less. So it stays at 99 shares at most"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Funds that buy back a part of their own shares for almost the full value, from everybody and not first from small owners",
+   "result": "42 offers since 2002, each one 0.8% better than the fund on average, and 57% of them were ahead of it",
+   "verdict": "bad",
+   "say": "Failed. The funds took 70% of the shares on average, and the rest came back 3.3% cheaper. With the right to go first the same kind of fund brought 5.8%"
   },
   {
    "group": "A lead with little luck in it? December 2026",

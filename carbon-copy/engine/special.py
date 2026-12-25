@@ -118,11 +118,15 @@ WHOLE = r"(?i)\b(?:shares at|equal to)\s+(?:the |its |their )?(?:fund's |trust's
 dollars = lambda x: float(x.replace(",", ""))
 
 
-FIRST = (r"first|priority|preference|regardless of|without (?:regard to |being subject to )?prorat|not be subject to prorat|before prorat|other than (?:tenders by )?odd|except (?:for|that)[^.]{0,60}odd|exception of[^.]{0,40}odd")
+FEW = (r"(?i)odd[\s-]*lot", r"(?i)\bsmall[\s-]lots?\b", r"(?i)\b(?:not|no) more than 99\b|\b99 (?:shares |units )?or (?:fewer|less)\b|\b(?:fewer|less) than (?:100|one hundred)\b(?: \(100\))? (?:\w+ ){0,2}(?:shares|units|ads)")
+MAY = r"(?i)\b(?:may|could|not prohibit|not preclude|right to|discretion)\b[^.]{0,280}$"                        # what the company allows itself is no promise
+FIRST = (r"first|priority|preference|regardless of|without (?:regard to |being subject to )?prorat|not be subject to prorat|before prorat|other than (?:tenders by )?odd|except (?:for|that)[^.]{0,60}odd|exception of[^.]{0,40}odd"
+         r"|accept all (?:shares|units) tendered by any")
 
 
 ENDINGS = {"inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "llc", "plc", "lp", "sa", "nv", "trust", "holding", "holdings", "group", "new"}
-SAME = r"not have any special pro|will not (?:receive|have|be given) (?:any )?(?:priority|preference)|odd lots? (?:tenders )?(?:will|shall|are)(?: also)? (?:be )?subject to (?:the same )?pro"         # small owners aren't treated better
+SAME = (r"not have any special pro|will not (?:receive|have|be given) (?:any )?(?:priority|preference)|odd lots? (?:tenders )?(?:will|shall|are)(?: also)? (?:be )?subject to (?:the same )?pro"
+        r"|subject to proration\? yes|proration will apply even if|100 (?:\w+ ){0,3}(?:will|shall) be (?:prorated|subject to the same pro)")          # small owners aren't treated better
 OTHER = r"\b(?:preferred|notes|debentures|warrants?|options?|bonds|limited partner|restricted stock|rights to)\b"
 
 
@@ -153,14 +157,21 @@ def ranges(t):
     return [h for h in sorted(hits) if 0 < h[1] < h[2] < min(2.2 * h[1], 1e5)]                       # not the lowest and highest price of 52 weeks, and not a company's millions
 
 
+def few(t):
+    """The places where a paper speaks about owners of few shares: as "odd lots", as "small lots", or only with their number. Of the last kind only a promise counts, because many papers quote what the law allows."""
+    odd, small, number = ([m.span() for m in re.finditer(p, t)] for p in FEW)
+    return odd, small, [(a, b) for a, b in number if not re.search(MAY, t[max(0, a - 300):a])]
+
+
 def money(docs, name, filed):
     """The terms of an offer that pays money: one price, a range of prices, or a part of what a fund's holdings are worth. docs: [(type, words)] of one paper."""
-    main = [d for d in docs if re.match(r"SC TO|EX-99(?!\.?\s*\(?[BDGH]\b)|EX-1", d[0], re.I)] or docs
+    main = [d for d in docs if re.match(r"SC TO|EX-9(?:9|(?!9))(?!\.?\s*\(?[BDGH]\b)|EX-1", d[0], re.I)] or docs         # "EX-9" is a slip that a company made in 2006
     asks = lambda d: bool(re.search(r"(?i)offer(?:s|ing)? (?:to (?:re)?purchase|by|for cash)|to (?:re)?purchase (?:for cash|up to)|tender offer", d[1][:4000])) and not re.search(r"(?i)letter of transmittal|notice of guaranteed", d[1][:900])
     book = lambda d: bool(re.match(r"(?i)EX-99\.?\s*\(?A\)?\.?\s*\(?1\)?\.?\s*(?:\(?(?:A|I|1)\)?)?$", d[0])) and len(d[1]) > 25000
     big = min(main, key=lambda d: (0 if book(d) else 1 if asks(d) and not d[0].upper().startswith("SC TO") else 2 if asks(d) else 3, -len(d[1])))[1]
     t, head, cover = " ".join(d[1] for d in main), big[:9000], docs[0][1][:9000]
-    odd = [t[max(0, m.start() - 260):m.end() + 260] for m in re.finditer(r"(?i)odd[\s-]*lot", t)]
+    places = few(t)
+    odd = [t[max(0, a - 260):b + 260] for x in places for a, b in x]
     out = dict(kind=None, low=None, high=None, part=None, value=None, value_day=None, many=False, end=None, morning=False, first=False, held=None)
     if not odd or re.search(IN_KIND, " ".join(d[1][:9000] for d in docs[:3])):
         return out
@@ -185,7 +196,7 @@ def money(docs, name, filed):
             out["end"], out["morning"] = most(e)
             break
     out["first"] = any(re.search(FIRST, x, re.I) for x in odd) and not any(re.search(SAME, x, re.I) for x in odd)
-    near = " ".join(t[max(0, m.start() - 500):m.end() + 700] for m in re.finditer(r"(?i)odd[\s-]*lot", t))
+    near = " ".join(t[max(0, a - 500):b + 700] for a, b in next(x for x in places if x))                # "fewer than 100 shares" stands in many places that are about something else
     owned = re.finditer(rf"(?i)(?:as of|at|on|since)\s+(?:the )?(?:close of business on )?{DATE}[^.]{{0,120}}(?:and (?:who )?(?:continue|continues)|fewer than 100|less than 100|owned|beneficially)|(?:owned|held)[^.]{{0,80}}as of (?:the )?(?:close of business on )?{DATE}", near)
     held = next((m for m in owned if not re.search(r"(?i)directors|as a group|of those|trading day|by the fund", m[0]) and (day(*(m.groups()[:3] if m[1] else m.groups()[3:])) or "9") <= str(first + timedelta(BOOKED))), None)
     out["held"] = held[0][:160] if held else None

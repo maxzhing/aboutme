@@ -74,9 +74,9 @@ NUMBERS = ("low", "high", "pct", "nav", "new_low", "new_high", "paid", "seen_pri
 
 
 # ---- the facts ----------------------------------------------------------------------------------------------------
-def table():
+def table(path=TABLE):
     out = []
-    for r in csv.DictReader(open(TABLE)):
+    for r in csv.DictReader(open(path)):
         out.append({k: (float(v) if v else None) if k in NUMBERS else v for k, v in r.items()})
     return out
 
