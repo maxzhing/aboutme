@@ -32,7 +32,16 @@ WHAT HAPPENS THEN. If it passes, the app says "buy on the first day on which it 
 ONLY FOR INFORMATION, none of it decides: the same two rules for stocks from $1 to $5.50, which this program may not buy, because the owner's broker doesn't sell them. If they bring much more, the owner should know
 what that limit costs. And how often the 1% of the last day was needed.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (one run, December 25, 2026): IT FAILED, because of part 2. The old rule stays.
+The earlier purchases were fine by themselves: 155 of them, 4.5% more than the fund (t 7.7), 79% better than it, the worst 29% behind. Only 23 offers came that the old rule had missed, 9 of them in the last
+10 years and 1 since 2023. For the other 132 the early day brought no more than the old one (+4.4% and +4.8%), and the money was away 23 trading days instead of 11.
+So an account gained almost nothing. $5,000, at most a quarter in one offer: 8.3% a year ahead since 2001 instead of 8.0%, but 3.6% in the last 10 years instead of 4.9%. The four accounts with 10% or 25% and the
+one with $20,000 and 50% were a little better since 2001, $5,000 with 50% wasn't, and all six were worse in the last 10 years. Its worst years were worse too (a market that falls has more time to spoil an offer).
+So waiting for the last week isn't a gap in the rule. It's what makes it good.
+
+For information: stocks from $1 to $5.50 had 25 offers with a price in the files, +7.0% on average, but with big swings (t 1.5, 72% won, the worst 53% behind). That's too few and too wild to say anything."""
 import json
 
 import numpy as np
