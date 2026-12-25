@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39757,
+ "tried_before": 39766,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -197,6 +197,41 @@
    "result": "46 of 96 were cheaper than at the first trade. The middle one stayed the same",
    "verdict": "mixed",
    "say": "No clear answer. The first day can go either way"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Special offers: a company buys back its own stock, and owners of fewer than 100 shares go first",
+   "result": "106 offers since 2001, each one 3.4% better than the fund. For a $20,000 account that's 1.0% more a year, ahead in 21 of 26 years",
+   "verdict": "mixed",
+   "say": "The least lucky lead of all tests here, but a small one. There are only about 3 such offers a year, and since 2023 they brought almost nothing. The rule asked for 5 a year, so it isn't in the app"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Own a stock only around its earnings report",
+   "result": "4.2% a year better than the fund before costs, 0.0% after them",
+   "verdict": "bad",
+   "say": "Probably real, but all the money has to move 21 times a year, and that costs exactly what it brings"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Own a stock only before its dividend, or in the month that was good for it before",
+   "result": "1.3% and 1.4% a year better before costs, 2.1% and 1.0% worse after them",
+   "verdict": "bad",
+   "say": "The trades cost more than the lead"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Funds that cost less than the stocks inside them",
+   "result": "The 10 that fell behind their twins the most made 16.8% a year in 2003 to 2010, 4.5% in 2011 to 2018 and 5.6% from 2019 on. The S&P 500 fund made 6.1%, 11.3% and 15.7%",
+   "verdict": "bad",
+   "say": "It worked until 2010 and hasn't since"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Stocks that were thrown out of the S&P 500, so every index fund had to sell them",
+   "result": "Kept for a year, the 286 stocks were 2.7% better than the fund on average, but the 10 best made more than all of that. An account with them made 7.9% a year and the fund 9.2%, both without dividends",
+   "verdict": "bad",
+   "say": "The first test here with the failed companies in it, 1994 to 2026. It worked until 2004 and hasn't since. Keeping them for 3 years did worse"
   },
   {
    "group": "Copy people who may know more? December 2026",

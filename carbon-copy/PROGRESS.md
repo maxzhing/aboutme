@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,757 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,766 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -203,7 +203,7 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
 The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Three rounds
-look for that. Each plan and pass rule was committed before the first result.
+looked for that, and a fourth one looked at stocks that every index fund has to sell. Each plan and pass rule was committed before the first result.
 
 **Twelfth round: hundreds of small bets around days that are known long before** (`engine/lab_dates.py`, S&P 500 companies, 2007 to 2026, 3 tries):
 
@@ -239,6 +239,20 @@ such a rule, 797 count, and 330 of them have the right prices. (Most of the othe
 **Both failed, because there are too few of them:** 3.2 and 3.3 a year in the last 10 years, and the rule asked for 5. The other three parts of the rule were passed, so the lead itself
 is the least lucky one of all 13 rounds. It's small because only 99 shares count, and since 2023 there was almost nothing: +0.2%, −0.8%, +0.1% and +0.2% of the account a year.
 The first run had one wrong row (Herbalife split its stock in two during its offer of 2018). It's corrected, and the verdict was the same before.
+
+**Fourteenth round: stocks that were thrown out of the S&P 500** (`engine/lab_dumped.py`, 2 tries). When a company leaves the S&P 500, every index fund has to sell it, so its price can fall too
+far. This is the first test here with the failed companies in it. The prices come from the official reports of Vanguard's index funds, 1994 to 2026: 363 stocks that were thrown out and went on,
+301 of them from $5.50 on. What happened to each one that disappeared was looked up in its filings (19 were bought, 6 failed, 7 were dropped by all funds). 171 stocks could be compared with a
+second price source, and they fit. All numbers are after costs and without dividends, on both sides:
+
+| Keeps each stock for | Lead over the fund per stock | Bought until 2004 | 2005 to 2014 | From 2015 on | The middle stock | Without the 10 best | The account a year, and the fund | Years ahead |
+|---|---|---|---|---|---|---|---|---|
+| 1 year | +2.7% | +10.4% | −0.4% | −0.9% | −4.7% | −5.1% | 7.9%, 9.2% | 16 of 32 |
+| 3 years | −10.9% | +7.3% | −6.4% | −31.7% | −22.3% | −22.3% | 8.6%, 9.2% | 15 of 32 |
+
+**Both failed.** It worked until 2004 and hasn't since, and ten big winners made more than all of the lead. Researchers had found that such stocks beat the ones that come in by over 22% in a year.
+Here they did too, but by far less: the 727 stocks that came in were about 1 to 4% behind the fund after their first year (read by the program, which misses some splits). Better than the
+newcomers isn't better than the fund.
 
 ## Does the time of day matter? (past-data test, December 23, 2026)
 
