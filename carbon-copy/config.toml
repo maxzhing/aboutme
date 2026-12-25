@@ -128,6 +128,7 @@ new_days          = 5         # trading days in which an opening counts as new, 
 
 [special]                     # offers in which owners of fewer than 100 shares go first (engine/special.py). It only watches them
 search_days       = 75        # how far back the very first look goes
+minutes           = 5         # it never takes longer than this. What is left is read on the next morning
 book_days         = 5         # the prospectus of a swap comes at most so many days before the offer itself
 buy_days          = 5         # the tested rule buys so many trading days before the end,
 sell_days         = 7         # sells the new shares so many trading days after it,

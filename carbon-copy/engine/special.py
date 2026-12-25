@@ -16,8 +16,9 @@ from .sources.sec import SECOffers
 ODD = (SourceError, KeyError, ValueError, TypeError, IndexError, AttributeError)
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 DATE = rf"(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s+)?({'|'.join(MONTHS)})\s+(\d{{1,2}}),?\s+(20\d\d)"
-USD = r"(?:U\.?S\.?\s*)?(?<![A-RT-Z])\$\s?(\d{1,4}(?:,\d{3})*(?:\.\d+)?)"                                                                    # not C$, HK$ and the like
+USD = r"(?:U\.?S\.?\s*)?(?<![A-RT-Z])\$\s?((?>\d{1,4}(?:,\d{3})*(?:\.\d+)?))(?!\s*(?i:million|billion))"                                        # not C$, HK$ and the like, and not "$15 million"
 LONGER = 45                                                               # days by which one paper can move an end. More is a mistake of the reader
+FINAL = 4                                                                 # the final number of shares comes in the last trading days. What looks like one before that is the limit
 BOOKS = ("S-4", "S-4/A", "424B1", "424B3")                              # the prospectus of a swap: it has all the terms
 
 
@@ -163,17 +164,19 @@ def money(docs, name, filed):
 
 
 def follow(o, t, seen):
-    """What a paper of the day `seen` changes in an offer. A new end only counts if it's later than the old one, and the final number only if it fits the limit."""
+    """What a paper of the day `seen` changes in an offer. A new end only counts if it's later than the old one, and the final number only if it fits the limit and comes at the end."""
     n = news(t)
     for e in n["ends"]:
         if e and o["end"] and o["end"] < e <= str(cal.as_date(o["end"]) + timedelta(LONGER)):
             o["moved"].append([seen, e])
             o["end"] = e
+            if o.get("ratio_day"):                                       # with a new end, the number is worked out anew
+                o["ratio"] = o["ratio_day"] = None
     if n["limit"] and o.get("limit") and o["limit"] < n["limit"] < 2 * o["limit"]:
         o["raised"].append([seen, n["limit"]])
         o["limit"] = n["limit"]
     fits = [x for x in n["final"] if o.get("limit") and o["limit"] / 2 < x <= o["limit"] * 1.0001]
-    if fits and not o.get("ratio"):
+    if fits and not o.get("ratio") and o["end"] and cal.days_between(seen, o["end"]) <= FINAL:
         o["ratio"], o["ratio_day"] = most(fits), seen
     if n["off"] and not o["off"]:
         o["off"] = seen
@@ -231,16 +234,19 @@ def over(o, today, days=0):
     return bool(o["off"] or (o["end"] or str(cal.as_date(o["filed"]) + timedelta(LONGER))) < str(today - timedelta(days)))
 
 
-def look(s, cfg, now, say=print, make=None):
-    """Once a morning. It never stops a run: whatever goes wrong is written down, and the next look goes on where this one stopped."""
+def look(s, cfg, now, say=print, make=None, days=1):
+    """Once every so many days. It never stops a run: whatever goes wrong is written down, and the next look goes on where this one stopped."""
     c, today, x = cfg["special"], now.date(), s.get("special") or {}
-    if x.get("day") == str(today):
+    if x.get("day") and x["day"] > str(today - timedelta(days)):
         return x
     x = dict(until=x.get("until") or str(today - timedelta(c["search_days"])), offers=x.get("offers") or {}, books=x.get("books") or [], seen=x.get("seen") or 0,
              odd=[y for y in x.get("odd") or [] if y["day"] >= str(today - timedelta(c["keep_days"]))], day=x.get("day"))
     q, mine, why = make or SECOffers(cfg), traded(s, today), None
+    stop = q.clock() + c["minutes"] * 60
 
     def attempt(work, name, url):
+        if q.clock() > stop:
+            raise Down("it took too long, so the rest is read tomorrow")
         try:
             return work()
         except Down:
@@ -260,7 +266,7 @@ def look(s, cfg, now, say=print, make=None):
                     if o:
                         x["offers"][n] = o
             x["until"] = d
-        for n, o in x["offers"].items():
+        for n, o in list(x["offers"].items()):
             if o["kind"] == "swap" and not o["end"] and not over(o, today):
                 x["offers"][n] = o = attempt(lambda: prospectus(q, o, plain(q.documents(o["cik"], n)[0][1]), mine.get(o["cik"], [o["sym"]]), x["books"]), o["company"], o["url"]) or o
             if not over(o, today, c["after_days"]):
