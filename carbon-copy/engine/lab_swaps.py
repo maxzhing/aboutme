@@ -60,7 +60,7 @@ from . import config
 
 # ---- closing prices of stocks that our price files don't have, from the SEC's lists of shares that weren't delivered in time ----
 PAGE = "https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data"
-WANTED = (("2004-09-24", "2004-10-25", "VIACOM|BLOCKBUSTER"), ("2006-10-03", "2006-10-27", "CHIPOTLE"), ("2007-02-20", "2007-03-26", "DOMTAR"), ("2008-05-28", "2008-07-01", "LORILLARD|LOEWS|CAROLINA GR"),
+WANTED = (("2004-09-24", "2004-10-25", "VIACOM|BLOCKBUSTER"), ("2006-10-03", "2006-10-27", "CHIPOTLE"), ("2007-02-20", "2007-03-26", "DOMTAR"), ("2008-05-28", "2008-07-03", "LORILLARD|LOEWS|CAROLINA GR"),
           ("2008-07-22", "2008-08-22", "RALCORP"), ("2008-09-02", "2008-10-03", "REINSURANCE G"), ("2009-12-07", "2010-01-11", "MEAD JOHNSON"), ("2013-01-14", "2013-02-15", "GEORGIA GULF|AXIALL"),
           ("2015-09-18", "2015-10-02", "DOW CHEM"), ("2016-05-09", "2016-06-08", "BAXALTA"))
 
@@ -92,7 +92,7 @@ def sec_closes(say=print):
             continue
         n = 0
         with zipfile.ZipFile(BytesIO(client.get(url, raw=True))) as z:
-            for line in z.read(z.namelist()[0]).decode("latin-1").splitlines():
+            for line in (x for f in z.namelist() for x in z.read(f).decode("latin-1").splitlines()):      # the older ones have one file for each month
                 x = line.split("|")
                 if len(x) < 6 or not x[0].isdigit():
                     continue
