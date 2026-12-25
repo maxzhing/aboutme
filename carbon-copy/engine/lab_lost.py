@@ -164,10 +164,10 @@ def account(r, start, part, years):
 
 
 # ---- prices -------------------------------------------------------------------------------------------------------
-def closes(days):
+def closes(days, path=PRICES):
     """{offer: closing price of each day}"""
     out, place = {}, {str(d): i for i, d in enumerate(days)}
-    for r in csv.DictReader(open(PRICES)):
+    for r in csv.DictReader(open(path)):
         if r["day"] in place:
             out.setdefault(r["accession"], np.full(len(days), np.nan))[place[r["day"]]] = float(r["close"])
     return out
@@ -181,14 +181,14 @@ def fits(o, close, days):
     return not np.isfinite(close[i]) or abs(close[i] / o["seen_price"] - 1) <= OFF_BY
 
 
-def fetch(say=print):
+def fetch(say=print, offers=None):
     """Prints a line for each offer and stock on the SEC's lists: offer, ticker, number of the stock, name, and "day of the list=price". Only runs where CONTACT_EMAIL is set, because the SEC asks for it."""
     from .lab_swaps import lists
     from .sources.sec import SEC
     client = SEC(config.load())
     if client.ready():
         sys.exit(client.ready())
-    want = [(str(date.fromisoformat(min(o["filed"], o["seen"] or o["filed"])) - timedelta(BEFORE)), str(date.fromisoformat(o["ended"]) + timedelta(AFTER)), o) for o in table()]
+    want = [(str(date.fromisoformat(min(o["filed"], o["seen"] or o["filed"])) - timedelta(BEFORE)), str(date.fromisoformat(o["ended"]) + timedelta(AFTER)), o) for o in offers or table()]
     have, rows = lists(client), defaultdict(dict)
     say(f"LISTS {len(have)}, from {min(have)[0]} to {max(have)[1]}")
     for (a, b), url in sorted(have.items()):
