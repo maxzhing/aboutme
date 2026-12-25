@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from engine import lab_offers as L
+from engine import lab_lost as Z, lab_offers as L
 
 DAYS = np.arange("2020-01-01", "2020-03-01", dtype="datetime64[D]")        # every day counts as a trading day here
 FLAT = (DAYS, np.full(len(DAYS), 100.), np.full(len(DAYS), 100.))
@@ -140,3 +140,71 @@ def test_an_extension_is_not_known_before():
     longer = OFFER | dict(planned="2020-01-25")                             # five days before the end it was still planned to end on the 25th
     b, *_ = L.follow(longer, stock(), FLAT, late=True)
     assert str(DAYS[b]) == "2020-01-20"
+
+
+# ---- round 17: the same rule with closing prices that are not there every day ----
+OLD = OFFER | dict(planned="2020-02-03", seen="", seen_price=None)
+
+
+def listed(price=10., **other):
+    """Closing prices with holes: only the days that are named, or every day."""
+    x = np.full(len(DAYS), np.nan if other else price)
+    for day, p in other.items():
+        x[np.searchsorted(DAYS, np.datetime64("2020-" + day[1:].replace("_", "-")))] = p
+    return x
+
+
+def test_old_offers_follow_the_same_rule():
+    b, back, price, x, how = Z.follow(OLD, listed(), FLAT)
+    assert (str(DAYS[b]), str(DAYS[back]), price, how) == ("2020-01-29", "2020-02-08", 10, "paid")
+    assert x == pytest.approx(L.follow(OLD, stock(), FLAT, late=True)[2])    # no holes: the same result as round eleven
+    assert Z.follow(OLD, listed(10.9), FLAT) == "too expensive" and Z.follow(OLD, listed(5.4), FLAT) == "too cheap"
+    assert Z.follow(OLD, listed(10.9), FLAT, None)[4] == "paid"
+
+
+def test_old_offers_take_the_nearest_day_on_the_list():
+    day = lambda x: str(DAYS[x[0]])
+    assert day(Z.follow(OLD, listed(d01_28=10, d01_30=9), FLAT)) == "2020-01-28"         # equally near: the earlier one
+    assert day(Z.follow(OLD, listed(d01_27=10, d01_30=9), FLAT)) == "2020-01-30"
+    assert day(Z.follow(OLD, listed(d01_26=10), FLAT)) == "2020-01-26"
+    assert Z.follow(OLD, listed(d01_25=10, d02_01=10), FLAT) == "missing"                # 9 and 2 days before the end
+
+
+def test_old_offers_that_end_another_way():
+    x = Z.follow(OLD, listed(d01_29=10, d01_31=12.5, d02_03=13), FLAT)                    # above the most it can pay: sold at the next price on the list
+    assert x[4] == "sold in the market" and str(DAYS[x[1]]) == "2020-02-03" and x[3] == pytest.approx(13 * .999 / 10.01 - 1 + SMALL)
+    off = OLD | dict(stopped="2020-02-01", paid=None)
+    x = Z.follow(off, listed(d01_29=10, d02_04=8), FLAT)
+    assert x[4] == "called off" and x[3] == pytest.approx(8 * .999 / 10.01 - 1 + SMALL)
+    assert Z.follow(off, listed(d01_29=10), FLAT) == "missing"                            # nobody knows what it sold for
+    assert Z.follow(OLD | dict(stopped="2020-01-20", paid=None), listed(), FLAT) == "no time"
+
+
+def test_a_later_end_and_a_raised_price_only_count_once_they_are_known():
+    later = OLD | dict(ended="2020-02-10", changed="2020-02-01", new_low=14., new_high=14., paid=14.)
+    assert Z.follow(later, listed(10.9), FLAT) == "too expensive"                         # on January 29 it was still 10 to 12
+    b, back, _, x, _ = Z.follow(later, listed(), FLAT)
+    assert (str(DAYS[b]), str(DAYS[back])) == ("2020-01-29", "2020-02-15") and x == pytest.approx(14 / 10.01 - 1 + SMALL)
+    early = later | dict(changed="2020-01-20")
+    assert Z.follow(early, listed(12.), FLAT)[4] == "paid"                                # now the 14 was known
+
+
+def test_the_right_stock():
+    named = OLD | dict(seen="2020-01-03", seen_price=10.)
+    assert Z.fits(named, listed(10.2), DAYS) and not Z.fits(named, listed(10.5), DAYS)
+    assert Z.fits(named, listed(d01_29=20), DAYS) and Z.fits(OLD, listed(99.), DAYS)      # nothing to compare
+
+
+def test_the_pass_rule_of_round_seventeen():
+    good = [.05, .03, .04, .06, -.01, .02, .05, .01, .03, .04] * 3
+    assert Z.verdict(good)["passed"] and not Z.verdict(good[:19])["parts"][0]
+    assert not Z.verdict([.5, .5, .5] + [-.001] * 27)["parts"][2] and not Z.verdict([.05, -.05] * 15)["parts"][1]
+
+
+def test_one_account_for_all_offers():
+    r = [(0, 10, 20., .10, 2020), (5, 12, 50., .10, 2020), (11, 20, 10., -.10, 2021)]
+    lead = Z.account(r, 2000, 1., [2020, 2021])
+    a = 99 * 20 * 1.001                                                                   # 99 shares, $1,982: only $18 are left for the second one
+    assert lead[0] == pytest.approx(a * .10 / 2000) and lead[1] == pytest.approx(-99 * 10.01 * .10 / 2000)
+    half = Z.account(r, 2000, .5, [2020, 2021])
+    assert half[0] == pytest.approx((49 * 20.02 + 19 * 50.05) * .10 / 2000)

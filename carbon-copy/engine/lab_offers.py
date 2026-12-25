@@ -34,6 +34,8 @@ and shown, never guessed.
   price of the stock, nothing can be checked, so the offer counts as missing.
   Corrected after the first run: Herbalife split its stock in two during its offer of 2018, and the old price range had been compared with the new, half as high price. The table now has the
   price range that the company itself named after the split, and the code counts two shares for one. Nothing else was changed. Both versions had failed before it, for the same reason.
+  Corrected again for round seventeen, when every paper was read a second time (engine/lab_lost.py): 9 lines of offers that this round used, mostly wrong last days. Late has 102 offers instead of 104 and
+  +4.05% instead of +3.98%, early stays at 106 and +3.4%. Both still fail for the same reason.
 
 IT PASSES IF, for early or for late (2 tries),
   1. the average result is above 0 in 2001 to 2008, in 2009 to 2017 and in 2018 to 2026, and its t over all offers is at least 3, and
@@ -276,7 +278,7 @@ def main():
             got.append((int(str(f[0][b])[:4]), usd, result))
             busy.append((b, min(np.searchsorted(f[0], np.datetime64(o["ended"])) + BACK, len(f[0]) - 1), usd))
             how[end] += 1
-            each.append((o["company"], o["filed"], end, round(float(price), 2), round(result, 4)))
+            each.append((o["company"], o["filed"], end, round(float(price), 2), round(result, 4), str(f[0][b]), str(f[0][busy[-1][1]])))      # the last two: the day it was bought, the day the money was back
         v = save[name] = verdict(got)
         v["how"], v["not"], v["each"] = dict(how), dict(why), each
         print(f"\n{name}: {('PASSED' if v['passed'] else 'failed') if name in ('early', 'late') else 'for information'}. {v['offers']} offers, {v['often']:.1f} a year in the last 10 years. Average {v['mean']:+.2%} over the fund (middle {v['middle']:+.2%}, "

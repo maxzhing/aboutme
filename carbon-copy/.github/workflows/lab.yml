@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "prices: the SEC's price lists against ours. offers: what the watcher would have known on past mornings"
+        description: "prices: the SEC's price lists against ours. lost: the same for offers of companies that are gone. offers: what the watcher would have known on past mornings"
         type: choice
-        options: [prices, offers]
+        options: [prices, lost, offers]
         default: prices
       first:
         description: "offers: the first morning"
@@ -27,7 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: pipx install uv && uv sync --no-dev
-      - if: inputs.what != 'offers'
+      - if: inputs.what == 'prices'
         run: uv run --no-dev python -m engine.lab_swaps prices
+      - if: inputs.what == 'lost'
+        run: uv run --no-dev python -m engine.lab_lost prices
       - if: inputs.what == 'offers'
         run: uv run --no-dev python -m engine.special "$FIRST" "$LAST"

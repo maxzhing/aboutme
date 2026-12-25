@@ -380,6 +380,7 @@ def main(first, last):
         s.put("companies", [dict(sym=k, cik=v[0], name=v[1]) for k, v in every.items()])
         s.put("prices", [dict(sym=k, day="9999-12-31", src="none") for k in every])
         s.set("special", dict(until=str(first - timedelta(cfg["special"]["book_days"]))))
+        every_day, q.days = q.days, lambda a, b: every_day(a, b - timedelta(1))      # in the morning, that day's own list isn't out yet
         while first <= last:
             if cal.is_open(first - timedelta(1)):
                 x = look(s, cfg, datetime(first.year, first.month, first.day, 6, 20, tzinfo=cal.ET), lambda text: None, q)
