@@ -6,7 +6,7 @@ from engine import lab_offers as L
 
 DAYS = np.arange("2020-01-01", "2020-03-01", dtype="datetime64[D]")        # every day counts as a trading day here
 FLAT = (DAYS, np.full(len(DAYS), 100.), np.full(len(DAYS), 100.))
-OFFER = dict(kind="range", low=10., high=12., pct=None, nav=None, filed="2020-01-05", ended="2020-02-03", stopped="", paid=11.5)
+OFFER = dict(kind="range", low=10., high=12., pct=None, nav=None, new_low=None, new_high=None, changed="", planned="", filed="2020-01-05", ended="2020-02-03", stopped="", paid=11.5)
 SMALL = 1 - (1 - L.FUND) ** 2                                              # the fund's own cost, given back when the money was elsewhere
 
 
@@ -56,6 +56,13 @@ def test_an_offer_that_is_called_off():
     assert how == "called off" and x == pytest.approx(8 * .999 / 10.01 - 1 + SMALL)
 
 
+def test_an_offer_that_was_called_off_before_the_purchase_is_not_bought():
+    gone = OFFER | dict(stopped="2020-01-20", paid=None)
+    assert L.follow(gone, stock(), FLAT, late=True) == "no time"
+    assert L.follow(gone | dict(stopped="2020-01-28"), stock(), FLAT, late=True) == "no time"       # known the evening before
+    assert L.follow(gone | dict(stopped="2020-01-29"), stock(), FLAT, late=True)[3] == "called off"
+
+
 def test_a_dividend_on_the_way_counts():
     avg, close, div = stock()
     div[np.searchsorted(DAYS, np.datetime64("2020-01-06"))] = 5             # on the day of the purchase it's too late for that one
@@ -65,7 +72,7 @@ def test_a_dividend_on_the_way_counts():
 
 def test_a_fund_that_pays_a_part_of_its_value():
     o = OFFER | dict(kind="nav", low=None, high=None, pct=95., nav=20., paid=18.5)
-    assert L.expected(o) == 19
+    assert L.expected(o, DAYS[10]) == 19
     assert L.follow(o, stock(17.), FLAT)[2] == pytest.approx(18.5 / 17.017 - 1 + SMALL)
 
 
@@ -88,3 +95,39 @@ def test_the_pass_rule():
     assert not L.verdict([r for r in good if r[0] < 2017 or r[0] % 4 == 0])["passed"]         # too rare lately
     lucky = [(y, 1000, 2. if y == 2005 else -.001) for y, _, _ in good]
     assert not L.verdict(lucky)["passed"]
+
+
+def test_only_splits_that_are_in_the_old_prices_count():
+    bars = [(f"2026-01-{d:02}", 0, 0, c) for d, c in zip(range(1, 21), [30.] * 10 + [30.1] * 10)]        # no jump on the 11th: the old prices were already divided
+    assert L.real_splits([("2026-01-11", 3.)], bars) == [("2026-01-11", 3.)]
+    assert L.real_splits([("2026-01-11", 3.), ("2026-01-12", 3.)], bars) == [("2026-01-11", 3.)]         # listed twice
+    assert L.real_splits([("2026-01-11", 1.048)], bars) == []                                            # rights to new shares, not a split
+    jump = [(d, h, l, c if d < "2026-01-11" else c / 3) for d, h, l, c in bars]
+    assert L.real_splits([("2026-01-10", 3.), ("2026-01-11", 3.)], jump) == []
+    assert L.real_splits([("2026-01-11", 3.)], jump) == []                                               # the file never changed the old prices
+
+
+def test_the_papers_price_finds_the_right_series():
+    days = np.arange("2026-01-05", "2026-01-15", dtype="datetime64[D]")
+    p = np.vstack([np.full(10, 20.), np.arange(20., 30.), np.zeros(10)])
+    assert L.fits(dict(seen="2026-01-08", seen_price=23.1), p, days)
+    assert not L.fits(dict(seen="2026-01-08", seen_price=46.2), p, days)
+    assert not L.fits(dict(seen="2025-12-01", seen_price=20.), p, days)
+
+
+def test_the_most_money_in_offers_on_one_day():
+    assert L.crowd([(0, 5, 2000), (3, 8, 1500), (5, 9, 1000)], range(10)) == 3500
+
+
+def test_new_terms_count_only_after_the_company_said_so():
+    new = OFFER | dict(new_low=8., new_high=10., changed="2020-01-25")
+    assert L.expected(new, np.datetime64("2020-01-25")) == 11               # on that morning nobody had read it yet
+    assert L.expected(new, np.datetime64("2020-01-26")) == 9
+    assert L.follow(new, stock(), FLAT)[1] == 10                            # early: the old price range was the one that people knew
+    assert L.follow(new, stock(), FLAT, late=True) == "too expensive"
+
+
+def test_an_extension_is_not_known_before():
+    longer = OFFER | dict(planned="2020-01-25")                             # five days before the end it was still planned to end on the 25th
+    b, *_ = L.follow(longer, stock(), FLAT, late=True)
+    assert str(DAYS[b]) == "2020-01-20"

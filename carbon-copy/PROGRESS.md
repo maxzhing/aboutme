@@ -200,6 +200,33 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 - **Nothing passed, so nothing was changed.** With company reports the machine scored a little above 0 in both periods, but the simple votes did better in the later one. It doesn't become the shadow brain either.
 - The setup that's running now did as well as or better than everything that was tried against it. Its lead over the fund is partly luck and partly missing dead companies: a random picker from the same list also came close to the fund.
 
+## Is there a lead with little luck in it? (past-data test, December 25, 2026)
+
+The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Three rounds
+look for that. Each plan and pass rule was committed before the first result.
+
+**Twelfth round: hundreds of small bets around days that are known long before** (`engine/lab_dates.py`, S&P 500 companies, 2007 to 2026, 3 tries):
+
+| Own a stock only | Lead a year before costs | The trades cost | What's left | t (3 was needed) |
+|---|---|---|---|---|
+| around its earnings report | +4.2% | 4.2% | −0.0% | 2.2 |
+| before it pays a dividend | +1.3% | 3.4% | −2.1% | 1.2 |
+| in the month that was good for it in earlier years | +1.4% | 2.4% | −1.0% | 0.9 |
+
+**All three failed.** The one around earnings reports is probably real, but moving all the money 21 times a year costs exactly what it brings.
+
+**Thirteenth round: closed-end funds that fell behind their twins** (`engine/lab_funds.py`, 426 funds, 2 tries). These funds can cost less than the stocks inside them. Each year's
+return, the middle of 4 start days:
+
+| | 2003 to 2010 | 2011 to 2018 | 2019 to 2026 |
+|---|---|---|---|
+| The 10 that fell behind the most | 16.8% | 4.5% | 5.6% |
+| The same, only funds that move like the S&P 500 | 9.7% | 5.3% | 10.4% |
+| All funds on the list | 9.7% | 6.2% | 7.4% |
+| S&P 500 fund | 6.1% | 11.3% | 15.7% |
+
+**Both failed.** It worked until 2010 and hasn't since, and these funds own many bonds, which grew far less than the S&P 500.
+
 ## Does the time of day matter? (past-data test, December 23, 2026)
 
 The plan and the pass rule were committed before the first result (`engine/lab_times.py`). 38 of 40 stocks drawn at random, 500 trading days, 121 recipes. Cheaper than the day's average price, less the same for the fund:

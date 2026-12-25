@@ -28,6 +28,10 @@ HOW IT'S READ. The papers come from open copies of the SEC's files on Hugging Fa
 was paid in the end from the company's last amendment. I check the reading against the text. The finished table is committed as engine/lab_offers.csv before any price is put
 next to it. The papers also say what the stock cost on some day before. If our price of that day is more than 3% off, the offer counts as missing. Missing offers are counted
 and shown, never guessed.
+  Added while the table was made, still before any result: (1) The first list turned out to leave out most companies that no longer exist, so the filings are now taken from the daily
+  feed itself. (2) Prices come from two files: the open one (1994 until today) and the starter kit's (until November 2020), which still has many companies that disappeared later.
+  (3) Some offers were changed on the way. A new price counts from the day after it was announced, and "late" counts its 5 days from the end as it was known then. (4) If the papers name no
+  price of the stock, nothing can be checked, so the offer counts as missing.
 
 IT PASSES IF, for early or for late (2 tries),
   1. the average result is above 0 in 2001 to 2008, in 2009 to 2017 and in 2018 to 2026, and its t over all offers is at least 3, and
@@ -37,26 +41,29 @@ IT PASSES IF, for early or for late (2 tries),
 If both pass, the one with the bigger yearly lead is built into the program, as a part of its own that tells you in plain words what to buy and what to answer. The practice
 account then books a result only when the company has published its final price.
 
-ONLY FOR INFORMATION, they decide nothing: every offer without the 1% condition, the result without the 10% limit, offers without the rule for small owners, and offers that pay
-with shares of another company.
+ONLY FOR INFORMATION, they decide nothing: every offer without the 1% condition, and the result without the 10% limit. (Planned too, but not made: offers without the rule for small
+owners, and offers that pay with shares of another company. The table doesn't have what would be needed.)
 
 THE CATCHES. The lead is a number of dollars. It gets smaller as a part of the money when the account grows. Companies that died later are missing from the price file; how many is
 shown. And in real life you have to tell your broker that you want to take part, and not every broker makes that easy.
 
 A pass is still only a past-data test. The live record is the real exam."""
 import csv
+import json
 import os
+from collections import Counter
 
 import numpy as np
 
-from . import config, lab_wide as W
+from . import config, history, lab_wide as W
 
 TABLE = os.path.join(os.path.dirname(__file__), "lab_offers.csv")
 START, LIMIT, SHARES, LEAST, EDGE = 20000, .10, 99, 5.5, .01
 COST, FUND, BACK, LOOK, LATE, OFF = .001, .0001, 5, 3, 5, .03          # each trade, the fund's trades, days until the money is back, days before the end to look, days before the end for "late", largest gap between two prices
 ERAS = ((2001, 2008), (2009, 2017), (2018, 2026))
 T, YEARS, BEST, OFTEN = 3, .75, 10, 5
-NUMBERS = ("low", "high", "pct", "nav", "paid", "seen_price")
+SMALL, TWICE, NEAR, TINY = .1, 10, 3, .0004                             # a split changes the price by more than this; the same split within so many days is one split; the jump can be some days off
+NUMBERS = ("low", "high", "pct", "nav", "new_low", "new_high", "paid", "seen_price")
 
 
 # ---- the facts ----------------------------------------------------------------------------------------------------
@@ -67,8 +74,16 @@ def table():
     return out
 
 
-def expected(o):
-    return (o["low"] + o["high"]) / 2 if o["kind"] != "nav" else o["pct"] / 100 * o["nav"] if o["nav"] else None
+def terms(o, day):
+    """The lowest and the highest price the offer could pay, as it was known at the start of `day`. Some companies changed their price on the way."""
+    if o["kind"] == "nav":
+        return (o["pct"] / 100 * o["nav"],) * 2 if o["nav"] else (None, None)
+    return (o["new_low"], o["new_high"]) if o["changed"] and np.datetime64(o["changed"]) < day else (o["low"], o["high"])
+
+
+def expected(o, day):
+    low, high = terms(o, day)
+    return (low + high) / 2 if low else None
 
 
 def fund():
@@ -85,9 +100,59 @@ def later(splits, day):
     return float(np.prod([f for d, f in splits if d > day]))
 
 
+def real_splits(splits, bars):
+    """Only the splits that the price file has worked into its older prices. Some are listed twice, and for some the old prices were never changed: there the price still jumps on that day.
+    Factors close to 1 are no splits but rights to buy new shares, and the file leaves them out."""
+    out, day, close = [], [b[0] for b in bars], np.array([b[3] for b in bars], float)
+    move = np.log(close[:-1] / close[1:])
+    for d, f in splits:
+        i = int(np.searchsorted(day, d)) - 1
+        near = move[max(0, i - NEAR):i + NEAR + 1]
+        jumps = len(near) and np.abs(near - np.log(f)).min() < abs(np.log(f)) / 2
+        twice = any(abs(f / g - 1) < .001 and (np.datetime64(d) - np.datetime64(e)).astype(int) < TWICE for e, g in out)
+        if abs(np.log(f)) > SMALL and not jumps and not twice:
+            out.append((d, f))
+    return out
+
+
+def kit_prices(syms, days):
+    """The same from the starter kit's file, which ends in November 2020. It still has many companies that were bought or closed later. Its tickers are written in small letters."""
+    root = os.path.join(history.folder(), "us")
+    cal = np.array([x.strip() for x in open(os.path.join(root, "calendars", "day.txt")) if x.strip()], "datetime64[D]")
+    place = np.searchsorted(days, cal)
+    here = (place < len(days)) & (days[np.minimum(place, len(days) - 1)] == cal)
+
+    def read(s, f):
+        x, v = np.fromfile(os.path.join(root, "features", s, f + ".day.bin"), "<f4").astype(float), np.full(len(cal), np.nan)
+        a = int(x[0])
+        e = min(len(cal), a + len(x) - 1)
+        v[a:e] = x[1:1 + e - a]
+        return v
+    out = {}
+    for s in syms:
+        if not os.path.isdir(os.path.join(root, "features", s)):
+            continue
+        h, l, c, f = (read(s, k) for k in ("high", "low", "close", "factor"))
+        f[f <= 0] = np.nan
+        with np.errstate(all="ignore"):
+            raw, avg = c / f, (h + l + c) / 3 / f
+            on = np.where(np.isfinite(raw))[0]
+            paid = np.zeros(len(cal))
+            part = 1 - f[on[:-1]] / f[on[1:]]                              # the file holds prices after dividends; the factor between them and the real price moves on the day of a dividend
+            paid[on[1:]] = np.where((part > TINY) & (part < SMALL), part * raw[on[:-1]], 0)
+        x = np.full((3, len(days)), np.nan)
+        x[2] = 0
+        x[0, place[here]], x[1, place[here]], x[2, place[here]] = avg[here], raw[here], paid[here]
+        out[s] = x
+    return out
+
+
 def prices(syms, days):
     """{ticker: (average, close, dividend) of every fund day, in the dollars of that day}. nan where there was no price."""
     import duckdb
+    small = [s for s in syms if s != s.upper()]
+    if small:
+        return kit_prices(small, days) | prices([s for s in syms if s == s.upper()], days)
     q, at = duckdb.connect(), str(config.data_dir("lab"))
     q.execute("CREATE TABLE s (symbol VARCHAR)")
     q.executemany("INSERT INTO s VALUES (?)", [(s,) for s in syms])
@@ -101,7 +166,7 @@ def prices(syms, days):
         bars.setdefault(s, []).append((d, h, l, c))
     place, out = {str(d): i for i, d in enumerate(days)}, {}
     for s, b in bars.items():
-        cut, x = splits.get(s, []), np.full((3, len(days)), np.nan)
+        cut, x = real_splits(splits.get(s, []), b), np.full((3, len(days)), np.nan)
         x[2] = 0
         for d, h, l, c in b:
             if d in place:
@@ -121,18 +186,18 @@ def follow(o, p, f, late=False, edge=EDGE):
     days, fc, fa = f
     avg, close, div = p
     end = np.searchsorted(days, np.datetime64(o["ended"]), "right") - 1    # the last trading day of the offer
-    b = end - LATE if late else np.searchsorted(days, np.datetime64(o["filed"]), "right")
-    if b >= end or end >= len(days):
+    b = np.searchsorted(days, np.datetime64(o["planned"] or o["ended"]), "right") - 1 - LATE if late else np.searchsorted(days, np.datetime64(o["filed"]), "right")        # planned: the end as it was known then
+    stop = np.searchsorted(days, np.datetime64(o["stopped"]), "right") if o["stopped"] else None                          # the first trading day after it was called off
+    if b >= end or end >= len(days) or (stop is not None and stop <= b):
         return "no time"
-    want, cost = expected(o), avg[b] * (1 + COST)
+    want, cost = expected(o, days[b]), avg[b] * (1 + COST)
     if want is None or not np.isfinite(cost):
         return "missing"
     if avg[b] < LEAST:
         return "too cheap"
     if edge is not None and cost > want * (1 - edge):
         return "too expensive"
-    look, most = end - LOOK, o["high"] if o["kind"] != "nav" else want
-    stop = np.searchsorted(days, np.datetime64(o["stopped"]), "right") if o["stopped"] else None
+    look, most = end - LOOK, terms(o, days[end - LOOK] + np.timedelta64(1, "D"))[1]
     if look > b and close[look] > most and (stop is None or look < stop):
         out, how, got = look + 1, "sold in the market", avg[look + 1] * (1 - COST)
     elif stop is not None:
@@ -167,3 +232,58 @@ def verdict(r):
     ok = (all(e > 0 for e in era) and t_of(x) >= T, (lead > 0).mean() >= YEARS and t_of(lead) >= T, rest > 0, last >= OFTEN)
     return dict(offers=len(x), mean=float(x.mean()), middle=float(np.median(x)), won=float((x > 0).mean()), worst=float(x.min()), t=t_of(x), eras=era, rest=rest, often=last,
                 lead=float(lead.mean()), leads=lead.tolist(), ahead=float((lead > 0).mean()), t_years=t_of(lead), parts=ok, passed=all(ok))
+
+
+# ---- the run ------------------------------------------------------------------------------------------------------
+def fits(o, p, days):
+    """Is it the right price series? The papers name a price of some day. Ours must be within 3% of it."""
+    i = np.searchsorted(days, np.datetime64(o["seen"]), "right") - 1
+    near = [p[1][k] / o["seen_price"] for k in (i - 1, i, i + 1) if i >= 0 and 0 <= k < len(days) and np.isfinite(p[1][k])]
+    return bool(near) and min(abs(x - 1) for x in near) < OFF
+
+
+def crowd(r, days):
+    """The most money that was in offers on one day. r: [(day bought, day the money was back, dollars)]"""
+    x = np.zeros(len(days) + 1)
+    for a, b, usd in r:
+        x[a] += usd
+        x[b] -= usd
+    return float(np.cumsum(x).max())
+
+
+def main():
+    rows, f = table(), fund()
+    good = [o for o in rows if o["count"] == "yes"]
+    px = prices(sorted({o["symbol"] for o in good if o["symbol"]}), f[0])
+    use = [o for o in good if o["symbol"] in px and o["seen_price"] and fits(o, px[o["symbol"]], f[0])]
+    print(f"{len(rows)} offers with a rule for small owners in the table, {len(good)} count under the plan (a to c), {len(use)} of them have the right prices.")
+    for k, part in (("with prices", use), ("without prices", [o for o in good if o not in use])):       # is there something special about the missing ones? Known from the papers alone
+        r = [(o["paid"] - o["low"]) / (o["high"] - o["low"]) for o in part if o["kind"] == "range" and o["paid"] and o["high"] > o["low"]]
+        print(f"   {k}: called off {np.mean([bool(o['stopped']) for o in part]):.0%}, paid on average at {np.mean(r):.0%} of the way from the lowest to the highest price ({len(r)} ranges)")
+    save = {}
+    for name, late, edge, limit in (("early", False, EDGE, LIMIT * START), ("late", True, EDGE, LIMIT * START), ("early, every offer", False, None, LIMIT * START), ("late, every offer", True, None, LIMIT * START),
+                                    ("early, always 99 shares", False, EDGE, None), ("late, always 99 shares", True, EDGE, None)):
+        got, why, how, busy, each = [], Counter(), Counter(), [], []
+        for o in use:
+            x = follow(o, px[o["symbol"]], f, late, edge)
+            if isinstance(x, str):
+                why[x] += 1
+                continue
+            b, price, result, end = x
+            usd = money(price, limit)
+            got.append((int(str(f[0][b])[:4]), usd, result))
+            busy.append((b, min(np.searchsorted(f[0], np.datetime64(o["ended"])) + BACK, len(f[0]) - 1), usd))
+            how[end] += 1
+            each.append((o["company"], o["filed"], end, round(float(price), 2), round(result, 4)))
+        v = save[name] = verdict(got)
+        v["how"], v["not"], v["each"] = dict(how), dict(why), each
+        print(f"\n{name}: {('PASSED' if v['passed'] else 'failed') if name in ('early', 'late') else 'for information'}. {v['offers']} offers, {v['often']:.1f} a year in the last 10 years. Average {v['mean']:+.2%} over the fund (middle {v['middle']:+.2%}, "
+              f"t {v['t']:.1f}), {v['won']:.0%} better than the fund, worst {v['worst']:+.0%}, without the 10 best {v['rest']:+.2%}")
+        print(f"   by period {' / '.join(f'{x:+.2%}' for x in v['eras'])}. Account: {v['lead']:+.2%} a year over the fund, ahead in {v['ahead']:.0%} of years, t {v['t_years']:.1f}. Most money in offers on one day ${crowd(busy, f[0]):,.0f}")
+        print(f"   ended: {dict(how)}. Not bought: {dict(why)}. Parts of the rule: {v['parts']}")
+        print("   lead by year:", " ".join(f"{ERAS[0][0] + i} {x:+.1%}" for i, x in enumerate(v["leads"])))
+    json.dump(save, open(config.data_dir("lab") / "offers.json", "w"), indent=1, default=float)
+
+
+if __name__ == "__main__":
+    main()
