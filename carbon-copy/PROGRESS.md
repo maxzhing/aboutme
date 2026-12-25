@@ -57,6 +57,29 @@ hot industries.
 **How much did the missing companies flatter the older tests?** All companies in equal parts made 10.4% a year with only the ones that the free price file knows, and 9.4% with all of them. So a simple
 basket looked about 1% a year too good. For the 5 biggest winners it made almost no difference (10.3% both ways), and the 20 biggest did a little better with all of them (11.6% and 11.4%).
 
+## Was an older version better? (past-data test, December 25, 2026)
+
+The owner asked whether a backup copy did better than today's version. All 26 copies were read. **The rules that pick stocks changed only twice**, so there are three versions: the first one (December 23), one whose short term
+only picks S&P 500 companies (December 24), and today's, which also has the right company numbers and two new clues for the analysts. Each version's own code ran on the same old prices, with $20,000 at the start of each period:
+
+| Short term | First version | Today's | S&P 500 fund |
+|---|---|---|---|
+| 1999 to 2000 | $33,185 | $47,132 | $21,648 |
+| 2001 to 2012 | $41,330 | $33,735 | $27,112 |
+| 2013 to November 2020 | $146,563 | $106,432 | $56,522 |
+| 2021 to November 2026 | $22,314 | $66,141 | $40,262 |
+| All four, one after the other | $560,685 (12.8% a year) | $1,399,103 (16.6% a year) | $166,956 (8.0% a year) |
+| Biggest fall in each period | 52%, 58%, 35%, 52% | 39%, 60%, 36%, 39% | 17%, 55%, 34%, 25% |
+
+Long term with prices only is the same in all versions: $180,942 (8.3% a year). Its changes only count with company reports: 12.6% a year with the first version from 2010 on, 13.3% with today's, and 13.0% for the fund.
+
+**So no older copy was better, and nothing that worked got lost.** The first version was ahead in two of the four periods, and in the newest one it stood still for six years while the fund doubled. All of this flatters both versions: companies
+that failed are missing from the old prices, and today's rule was kept partly because it did better on these same prices. In the fair exam above, with every company in it, the main idea was close to a coin flip.
+It's no new recipe, so the count of tries stays.
+
+**Why was it ahead of the fund on Thursday morning, and behind in the evening?** No version has changed a single stock since the first buys on December 23. Long term was about $80 ahead in the first hour of December 24 and
+$60 behind at the close, with the very same stocks. That's one day of the market, not a worse program.
+
 ## Skill test (200 runs at each level)
 
 | Planted skill | Ahead of the fund after 3 years | Average lead | Final trust |
@@ -174,17 +197,30 @@ The last three were found in a rehearsal of the next Saturday, on a copy of the 
 
 On past data the fixes changed almost nothing: from $43,891, $30,945 and $42,693 to $44,155, $30,967 and $42,761. So the numbers are right now, but that alone doesn't beat the fund. Still open: 180 companies now have no free cash flow, because they call their spending on buildings and machines something the program doesn't know. Missing is better than wrong, and those names come next.
 
-## Two mistakes on the first page (found and fixed on December 25, 2026)
+## Three mistakes on the first page (found and fixed on December 25, 2026)
 
-Neither had happened for real yet.
+None of them had happened for real yet.
 
 1. **The page broke when the AI stopped itself.** If a stock's chance looks too good to be true, the program calls that a bug and stops. That state had no day for its prices, so the first page broke, and the check before publishing
    would have kept the page from before online. Nobody would have seen the warning. The old test had used numbers typed by hand, and they had the missing day in them. Now a test opens what the engine itself writes on such a
    morning (`tests/test_run.py`).
 2. **The wrong advice after a limit order.** An offer that pays money is bought on one day, for at most a certain price. If the stock's average price on that day was a little higher, the app said the next morning: "Leave the offer".
    But a limit order can have been filled at some moment of that day, and then the owner has to tell the broker. Now it only says so if the stock was too expensive all day.
+3. **It could say "buy" for a stock that the AI was just selling.** If the AI has to sell a stock in an emergency, it also cancels an order to buy more of it. The page, its tickets and the email still showed that order. Now one place in
+   `app/core.js` (`barred`) decides that for all three.
 
 After that, 751 pages of a whole practice year were opened in a browser, each at its own minute: every morning, and two visits to the open market on every day. None of them broke.
+
+## The new top of the first page (asked for on December 25, 2026)
+
+The owner found the top too confusing. It has three parts now, in the order the owner asked for, for the version that the switch above them shows:
+
+1. **What to buy:** one list with every stock that belongs in the account, in dollars that add up to the owner's own money. "New", "More" and "Less" mark what changed for somebody who has the last list. What to sell stands under it.
+2. **How the AI is doing:** its money and the same money in the S&P 500 fund, one graph with two lines, and one sentence.
+3. **What each stock is worth:** what the AI paid and what it's worth now. All lines together are the account's value.
+
+Everything that stood on top before is still there, further down. The test works out all of these numbers on its own from the engine's output (`tests/app_check.mjs`), and it notices 13 of 13 mistakes that were put in on purpose.
+On every page of a whole practice year the dollars add up to the owner's money, and the stocks to the account's value.
 
 ## The search for a bigger lead (past-data test, December 23, 2026)
 

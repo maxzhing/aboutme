@@ -248,7 +248,7 @@ def worth(cfg, today, mode, prices):
         flow = sum(usd * (1 if o["side"] == "sell" else -1) for o, _, usd in trades if o["sym"] == q)
         ref = px.get(q)
         stocks.append(dict(sym=q, usd=round(after.get(q, 0.0) * now.get(q, 0.0) + flow - before.get(q, 0.0) * (ref or 0.0), 2), move=round(now[q] / ref - 1, 6) if q in now and ref and q in before else None,
-                           held=q in after, missing=q in missing, **(dict(put=round(put[q], 2), made=round(after[q] * now[q] + income[q] - put[q], 2), fund_made=round(parked[q], 2)) if q in after else {})))      # since it was bought
+                           held=q in after, missing=q in missing, **(dict(worth=round(after[q] * now[q], 2), put=round(put[q], 2), made=round(after[q] * now[q] + income[q] - put[q], 2), fund_made=round(parked[q], 2)) if q in after else {})))      # since it was bought
     return dict(value=round(v, 2), bench=round(b, 2), change=round(v - v0, 2), fund=round(b - b0, 2), missing=sorted(missing), stocks=sorted(stocks, key=lambda r: -r["usd"]),
                 trades=[dict(at=o["timed"]["at"], side=o["side"], sym=o["sym"], price=price, usd=round(usd, 2), gain=round(o["gain"], 4) if o.get("gain") is not None else None, why=o.get("reason")) for o, price, usd in trades])
 

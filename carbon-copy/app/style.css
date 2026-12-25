@@ -58,16 +58,23 @@ main.wrap{padding-top:20px;padding-bottom:32px}
 section{margin-bottom:26px}
 section>h2{margin-bottom:8px}
 
-/* the sheet on top, in plain words. It's clipped to the desk */
+/* the sheet on top: what to buy, how the AI is doing, what each stock is worth. It's clipped to the desk */
 .first{margin-top:26px;margin-bottom:26px;padding-top:30px}
 .first::before{content:"";position:absolute;left:50%;top:-13px;width:116px;height:30px;margin-left:-58px;background:var(--ink);box-shadow:0 3px 0 -1px var(--line),0 6px 8px -4px var(--shade)}
 .first::after{content:"";position:absolute;left:50%;top:-20px;width:44px;height:14px;margin-left:-22px;border:4px solid var(--ink);border-bottom:0}
-.first>h2{font-size:38px;line-height:1;font-weight:800;font-stretch:70%}
-.first h3.how{font-size:27px;line-height:1.05;font-weight:800;font-stretch:72%;border-top:1.5px solid var(--text);padding-top:16px;margin-top:20px}
+.first h2{font-size:34px;line-height:1;font-weight:800;font-stretch:70%}.first>div:first-child h2{font-size:42px}
+.first>div+div{border-top:1.5px solid var(--text);padding-top:18px;margin-top:20px}
+.first p{margin-top:9px}.first .do{margin-top:9px}.first h3{font-size:23px;font-weight:800;font-stretch:74%;margin-top:20px}
+.first .lines{margin-top:8px;border-top:1px solid var(--line)}.first .lines>li{padding:0}.first .lines>li:last-child{border-bottom:1px solid var(--line)}
+.first .idea{padding:9px 0;min-height:46px;align-items:baseline}.first .idea b{font-size:20px}.first .idea .num b{font-size:22px;font-stretch:88%}.first .idea .small{grid-column:1/-1}
+.tag{font-style:normal;font-size:13px;line-height:1;font-weight:700;border:1.5px solid currentColor;padding:2px 6px 3px;margin-left:4px;white-space:nowrap;display:inline-block}
+.first table{margin-top:8px}.first tbody th b{font-size:18px;font-weight:800;font-stretch:78%}.first tbody td{padding-top:11px}.first .sum>*{border-top:1.5px solid var(--text)}.first .sum b{font-size:18px}
+.firstnote{padding-top:16px;margin-bottom:-6px}.firstnote .note{margin:0}
+h3.how{font-size:27px;line-height:1.05;font-weight:800;font-stretch:72%;border-top:1.5px solid var(--text);padding-top:16px;margin-top:20px}h3.how:first-child{border-top:0;padding-top:0;margin-top:0}
 .way{margin:16px 0 0;padding-top:12px;border-top:1.5px solid var(--text)}.way h3{font-size:19px;font-stretch:80%}
 .way>p+p,.way .row,.cols>.panel>p+p,.cols>.panel>table+p{margin-top:8px}.do{font-size:30px;line-height:1.05;font-weight:850;font-stretch:68%;margin-top:8px}.way .do.two{font-size:23px;margin-top:16px}
 .way .idea .num{align-self:center}.way .idea .num b{font-stretch:92%}.way .lines{margin-top:6px}
-.how~p{margin-top:9px}.how~.do{margin-top:6px}.how~.do.two{font-size:23px;margin-top:20px}.first td{white-space:nowrap}.first :is(td,th) small{display:block;font-size:13px;color:var(--quiet)}.first tbody th{font-weight:400}
+.how~p{margin-top:9px}.how~.do{margin-top:6px}.how~.do.two{font-size:23px;margin-top:20px}#plain td{white-space:nowrap}#plain :is(td,th) small{display:block;font-size:13px;color:var(--quiet)}#plain small.up{color:var(--up)}#plain small.down{color:var(--down)}#plain tbody th{font-weight:400}.ways>.way:first-child{border-top:0;margin-top:0;padding-top:0}
 .ipo h3{font-size:21px;font-stretch:78%}.ipo h3 .quiet{font-size:15px;font-weight:400;font-stretch:90%}.ipo p{margin-top:7px}.src{display:flex;align-items:center;min-height:44px;font-size:14px;line-height:1.35;color:var(--quiet);text-underline-offset:3px}.src+.src{margin-top:-4px}
 .count{padding-left:22px}.count li{padding:4px 0 4px 4px}.count+p{margin-top:8px}
 .bars{list-style:none;margin-top:8px}.bars li{display:grid;grid-template-columns:38px minmax(0,1fr) 62px;gap:0 8px;padding:7px 0;border-top:1px solid var(--line);align-items:start;line-height:1.25}.bars b{text-align:right;font-stretch:88%}.bars li>span:nth-child(2){position:relative;padding-bottom:12px}
@@ -267,10 +274,11 @@ dialog.flat{display:block;position:fixed;left:0;right:0;bottom:0;margin:0 auto;z
 @media (max-width:719px){.first{padding-top:34px}.totals{grid-template-columns:1fr;gap:0;border-bottom:1px solid var(--line)}.totals>div{display:grid;grid-template-columns:1fr auto;gap:0 14px;align-items:start;border-top:1px solid var(--line);padding:11px 0 10px}.totals dt{align-items:flex-start;padding-top:9px}.totals dt svg{margin-top:5px}.totals dd{text-align:right;margin-top:0;font-size:36px}.cards .panel{padding:13px 12px}dialog{margin-bottom:0;max-height:86vh;max-height:92dvh}}
 @media (max-width:479px){nav.tabs button{font-stretch:66%}}
 @media (max-width:359px){nav.tabs button{font-size:12px;font-stretch:62%}}
-@media (min-width:720px){.ways{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.first{padding:34px 28px 22px}.cards{gap:18px}.wrap{padding:0 28px}h1{font-size:46px}}
+@media (min-width:720px){.ways{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.ways>.way{border-top:0;margin-top:0;padding-top:0}.first{padding:34px 28px 22px}#plain .panel:not(.first){padding-left:28px;padding-right:28px}.cards{gap:18px}.wrap{padding:0 28px}h1{font-size:46px}}
 @media (min-width:1000px){
 body{padding-bottom:24px}
 .pads{max-width:600px}
+.first{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto 1fr auto;gap:0 48px}.first>div:first-child{grid-row:1/3}.first>div:nth-child(2){border-top:0;padding-top:0;margin-top:0}.first>p{grid-column:1/-1}
 header.top .bar{align-items:flex-end;border-bottom:1px solid var(--deskline);min-height:62px;gap:4px}
 header.top .mark{font-size:22px;padding-bottom:13px}
 nav.tabs{position:static;background:none;border:0;padding:0;flex:none;gap:2px}
@@ -308,6 +316,7 @@ main.two .side{display:block}
 .go .ink,.go .track i{animation:grow .55s cubic-bezier(.2,.8,.25,1) backwards;animation-delay:calc(var(--i,0)*28ms + .12s)}
 .go .track i.neg{transform-origin:100% 0}.track i{transform-origin:0 0}
 .go .trace{stroke-dasharray:1;animation:trace 1s .1s ease-out backwards}
+.go .first .lines li{animation:left .32s cubic-bezier(.2,.8,.25,1) backwards;animation-delay:calc(var(--i,0)*30ms + .05s)}
 .go .hill circle,.go .ruler .at{transform-box:fill-box;transform-origin:50% 50%;animation:pop .34s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i,0)*55ms + .45s)}
 .slide .pen,.slide .pen2{animation:write .6s .3s cubic-bezier(.5,.1,.6,1) backwards}.slide .pen2{animation-delay:.72s}
 .sheet.slide{animation:slide .4s cubic-bezier(.2,.75,.25,1) backwards}

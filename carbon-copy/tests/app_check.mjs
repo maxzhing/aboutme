@@ -96,8 +96,8 @@ const copyAll = async (p, side = "") => { for (let i = 0; i < 20; i++) { const b
 const START = BASE.modes.short.days_line[0], fresh = plus(BASE.status.data_day, 1);
 
 /* ---- every state in the spec ---- */
-const first = D => { for (const m of Object.values(D.modes)) Object.assign(m, {opened: null, days: 0, tickets: [], holdings: [], days_line: [], ai: [], fund: [], random: [], brakes: []}); D.ideas = null; D.work = null; D.booms = {month: null, themes: [], suggested: []}; D.status = {state: "no_data", text: "The free backup's prices for the S&P 500 fund stop on Nov 20."}; D.report.votes_line = []; };
-const before = D => { const fill = plus(BASE.status.data_day, 3).slice(0, 10), keep = k => BASE.modes[k].tickets.filter(t => t.side === "buy").slice(-9).map(t => ({...t, fill})), t = keep("long"), s = keep("short"); first(D); D.modes.long.tickets = t; D.modes.short.tickets = s; D.status = {...BASE.status}; D.ideas = structuredClone(BASE.ideas); D.work = structuredClone(BASE.work); };
+const first = D => { for (const m of Object.values(D.modes)) Object.assign(m, {opened: null, days: 0, tickets: [], holdings: [], days_line: [], ai: [], fund: [], random: [], brakes: [], fund_part: 1, cash_part: 0, value: undefined, bench: undefined}); D.ideas = null; D.work = null; D.booms = {month: null, themes: [], suggested: []}; D.status = {state: "no_data", text: "The free backup's prices for the S&P 500 fund stop on Nov 20."}; D.report.votes_line = []; };
+const before = D => { const fill = plus(BASE.status.data_day, 3).slice(0, 10), keep = (k, n) => [...new Map(BASE.modes[k].tickets.filter(t => t.side === "buy").map(t => [t.sym, {...t, fill, ai: {status: "open"}}])).values()].slice(-n), t = keep("long", 9), s = keep("short", 5); first(D); D.modes.long.tickets = t; D.modes.short.tickets = s; D.status = {...BASE.status}; D.ideas = structuredClone(BASE.ideas); D.work = structuredClone(BASE.work); };
 const dayOne = D => { for (const m of Object.values(D.modes)) { for (const k of ["days_line", "ai", "fund", "random"]) m[k] = m[k].slice(-1); m.ai = [99.31]; m.fund = [100.12]; for (const h in m.halves) m.halves[h] = [99.5]; m.opened = m.days_line[0]; m.days = 1; } };
 /* made-up hours: three whole days, and today up to 12:46 PM */
 const noon = (opened, big) => D => {
@@ -115,7 +115,7 @@ const noon = (opened, big) => D => {
     return [k, [...days, {day, length: 390, rough: false, real: null, pts: [point(day, 16, -8.12, 6.4, v, b), point(day, 76, -31.07, 22.35, v, b, did), point(day, 136, -55.51, 41.02, v, b, [{...deal(h[8], "sell", day + "T11:46", 2), why: "emergency"}], 1), point(day, 196, -42.4, 61.2, v, b)]}]];
   }));
   D.today = {day, at: day + "T12:46", closed: false, modes: Object.fromEntries(["long", "short"].map(k => [k, {value: 1, bench: 1, change: -42.4, fund: 61.2, missing: [h[3].sym],
-    stocks: h.map((x, i) => ({sym: x.sym, name: x.name, usd: i === 3 ? 0 : (3 - i) * 9.4, move: i === 3 ? null : (3 - i) / 100, held: i !== 6, missing: i === 3, ...(i !== 6 && {put: 900, made: (4 - i) * 21.7, fund_made: 9.3})})),
+    stocks: h.map((x, i) => ({sym: x.sym, name: x.name, usd: i === 3 ? 0 : (3 - i) * 9.4, move: i === 3 ? null : (3 - i) / 100, held: i !== 6, missing: i === 3, ...(i !== 6 && {worth: 900 + (4 - i) * 21.7, put: 900, made: (4 - i) * 21.7, fund_made: 9.3})})),
     waiting: [{sym: h[9].sym, name: h[9].name, side: "buy", usd: 900, over: null, high: true, price: 41.2}, {sym: h[10].sym, name: h[10].name, side: "sell", usd: 900, over: null, high: false, price: null}]}]))};
   D.report.times = {buy: {n: 12, edge: -.0004}, sell: {n: 0, edge: null}};
   for (const t of D.modes.long.tickets) if (t.ai.status === "open") t.ai = {status: "open", price: t.ref, at: day + "T10:46"};
@@ -164,6 +164,8 @@ const states = {
   "plain-waits-in-the-fund": [real(D => { idle(D); for (const m of Object.values(D.modes)) { m.holdings = []; m.list = {...m.list, wait: true}; } }), L], "plain-late": [real(D => { idle(D); D.decided = {week: "2026-11-28", month: "2026-11-07"}; }), L],
   "plain-on-the-day": [real(noon(true)), L, async p => { await p.clock.setFixedTime(new Date(plus(BASE.status.data_day, 3).slice(0, 10) + "T17:46:00Z")); await p.reload(); await p.waitForSelector("body[data-ready]"); }],
   "plain-half-in-the-other": [real(), {...S, marks: {x: {id: "x", mode: "long", sym: BASE.modes.long.holdings[0].sym, name: BASE.modes.long.holdings[0].name, side: "buy", status: "copied", at: "2026-10-01T15:00:00Z", day: "2026-10-01", decided: "2026-09-30", usd: 38.4, price: BASE.modes.long.holdings[0].last}}}],
+  "plain-new-list-tomorrow": [real(D => { idle(D); D.status.data_day = "2026-12-11"; }), L, async p => { await p.clock.setFixedTime(new Date("2026-12-11T22:00:00Z")); await p.reload(); await p.waitForSelector("body[data-ready]"); }], "plain-little-money": [real(), {...L, budget: 7}, unfold], "plain-lots-of-money": [real(), {...S, budget: 1234567.89}],
+  "plain-long-names": [real(D => { for (const m of Object.values(D.modes)) for (const x of [...m.holdings, ...m.tickets]) x.name = "International Example Laboratories & Semiconductor Manufacturing Holdings Corporation Class A Common Stock"; D.modes.long.cash_part = .03; }), L], "plain-too-expensive": [real(D => { for (const t of D.modes.short.tickets) if (t.side === "buy" && t.fill > D.status.data_day) t.ai = {status: "above the skip price", price: 999.5}; }), S],
   "ipos": [real(), L, tab("ipos")], "ipos-nothing-looked-up": [real(D => { Object.assign(D.ipos, {day: null, dates: null, open: []}); D.ipos.soon = D.ipos.soon.slice(-1); }), L, tab("ipos")], "ipos-gone": [real(D => { delete D.ipos; }), L, tab("ipos")],
   "ipos-half-missing": [real(D => { Object.assign(D.ipos, {missed: ["finnhub", "hackernews", "sec"], dates: null}); const r = D.ipos.soon.find(r => r.stage === "papers"); Object.assign(r, {stage: "none", gone: "2026-11-30"}); }), S, tab("ipos")],
   "ipos-no-dates": [real(D => { D.ipos.dates = []; }), L, tab("ipos")], "plain-ipo-papers": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage !== "dated"); }), S], "plain-ipo-slow": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "papers"); D.ipos.soon[0].papers.day = "2026-08-01"; }), S], "plain-ipo-secret": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "secret"); }), L],
@@ -275,19 +277,104 @@ const acts = {
     say("the paper moves, and my copy lands where I can see it", dealt > 5 && slid > 3 && copy && await at(".sheet.skip"), `${dealt} ${slid} ${copy}`);
     await c.close();
   },
-  async "the part in plain words says the same as the numbers behind it"() {
-    const p = await open("plain", LIVE, {seed: S}), money = x => "$" + x.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    const got = await p.evaluate(() => ({ways: [...document.querySelectorAll("#plain .ways .way")].map(w => [...w.querySelectorAll("li")].map(l => l.querySelector("b").textContent + " " + l.querySelector(".num").textContent)),
-      totals: [...document.querySelectorAll("#plain .totals dd small:last-child")].map(x => x.textContent), lines: document.querySelectorAll("#plain svg .ln:not(.totals *)").length, first: document.getElementById("plain").compareDocumentPosition(document.querySelector(".pads")) & 4}));
-    const want = ["short", "long"].map(k => { const due = BASE.modes[k].tickets.filter(t => t.fill > BASE.status.data_day), of = side => due.filter(t => t.side === side);
-      return [...of("buy").map(t => `${t.sym} ${money(t.w * 100)}`), ...of("sell").map(t => `${t.sym} ${t.part >= .9995 ? "All" : Math.round(t.part * 100) + "%"} of it`)]; });
-    const sums = [BASE.modes.short.value, BASE.modes.long.value, BASE.modes.long.bench].map(v => `$20,000 is now ${money(v)}`);
-    say("the part in plain words says the same as the numbers behind it", want.flat().length > 4 && JSON.stringify(got.ways) === JSON.stringify(want) && JSON.stringify(got.totals) === JSON.stringify(sums) && got.lines === 3 && got.first === 4, JSON.stringify({got, want, sums}));
-    await p.context().close();
-    const q = await open("begin", page("begin", real(idle)), {seed: L});
-    await q.click("[data-act=begin]");
+  async "the top of the first page, worked out by hand"() {               /* what to buy, how the AI is doing, what each stock is worth: read like a person, and compared with the engine's numbers without the page's own code */
+    const out = [], cent = x => Math.round(x * 100), money = x => "$" + Math.abs(x).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), num = t => +t.replace(/[$,]/g, ""), KINDS = {short: "Short term", long: "Long term"};
+    const read = p => p.evaluate(() => {
+      const clean = e => (e?.innerText || "").replace(/\s+/g, " ").trim(), [buy, doing, worth] = document.querySelectorAll("#plain .first > div"), lists = {list: [], "What to sell": [], "Special offers": []};
+      let now = "list";
+      for (const e of buy.children) { if (e.tagName === "H3") now = clean(e); if (e.matches("ul.lines")) lists[now] = [...e.children].map(l => l.querySelector(".num") ? {sym: clean(l.querySelector("b")), right: clean(l.querySelector(".num")), tag: clean(l.querySelector(".tag")), small: clean(l.querySelector(".small"))} : clean(l)); }
+      return {...lists, heads: [...document.querySelectorAll("#plain .first h2")].map(clean), y: [document.querySelector(".pads"), ...document.querySelectorAll("#plain .first h2"), document.getElementById("main")].map(e => Math.round(e.getBoundingClientRect().top + scrollY)), on: document.querySelector(".pads [aria-pressed=true]").textContent.match(/^\s*(\w+ term)/)?.[1],
+        buy: clean(buy), doing: clean(doing), when: clean(buy.querySelector(".do")), lines: doing.querySelectorAll("svg[role=img] .ln").length, totals: [...doing.querySelectorAll(".totals dd small:last-child")].map(clean), rows: [...worth.querySelectorAll("tbody tr")].map(r => [clean(r.querySelector("b")), clean(r.cells[1]), clean(r.cells[2].querySelector("b")), clean(r.cells[2].querySelector("small"))])};
+    });
+    /* the list on paper: what it holds, less what it sells, plus what it buys. Short term: a fifth each. The rest is the fund */
+    const paper = (D, k, bought = t => ["open", "filled"].includes(t.ai.status)) => {
+      const m = D.modes[k], part = {}, tag = {}, day = D.status.data_day; for (const h of m.holdings) part[h.sym] = (part[h.sym] || 0) + h.w;
+      const had = {...part}, held = m.holdings.length; for (const t of m.tickets) if (t.fill > day) { if (t.side === "sell") { part[t.sym] *= 1 - t.part; tag[t.sym] = "Less"; } else if (bought(t)) { part[t.sym] = (part[t.sym] || 0) + t.w; if (held) tag[t.sym] = had[t.sym] ? "More" : "New"; } }
+      const own = Object.keys(part).filter(q => part[q] > .0005), gone = Object.keys(had).filter(q => !own.includes(q)); if (k === "short") for (const q of own) part[q] = .2;
+      const all = own.reduce((a, q) => a + part[q], 0); if (all > 1) for (const q of own) part[q] /= all;                       /* never more than all of the money */
+      return {part: Object.fromEntries(own.map(q => [q, part[q]])), tag, gone};
+    };
+    const compare = (name, got, want, budget, cash = 0) => {
+      const list = got.list.filter(r => !["SPY", "Cash"].includes(r.sym)), one = budget >= 100 ? 1 : .01, whole = Math.floor(budget / one + 1e-6) * one, sum = Object.values(want.part).reduce((a, b) => a + b, 0), spy = got.list.find(r => r.sym === "SPY"), dollars = got.list.map(r => num(r.right));
+      if (list.map(r => r.sym).sort().join() !== Object.keys(want.part).sort().join()) out.push(`${name}: it lists ${list.map(r => r.sym)}, not ${Object.keys(want.part)}`);
+      for (const r of list) if (Math.abs(num(r.right) - want.part[r.sym] * whole) > one * 1.001) out.push(`${name}: ${r.sym} for ${r.right}, not ${want.part[r.sym] * whole}`);
+      for (const r of list) if (r.tag !== (want.tag[r.sym] || "")) out.push(`${name}: ${r.sym} is marked "${r.tag}"`);
+      if (cent(dollars.reduce((a, b) => a + b, 0)) !== cent(whole)) out.push(`${name}: the dollars add up to ${dollars.reduce((a, b) => a + b, 0)}, not ${whole}`);
+      if (!!spy !== 1 - sum - cash > .004 || spy && Math.abs(num(spy.right) - (1 - sum - cash) * whole) > one * 1.001) out.push(`${name}: the fund gets ${spy?.right}`);
+      if (got["What to sell"].map(r => r.sym).sort().join() !== want.gone.sort().join() || got["What to sell"].some(r => r.right !== "All of it")) out.push(`${name}: to sell ${got["What to sell"].map(r => r.sym)}, not ${want.gone}`);
+      if (/undefined|null|NaN/.test(got.buy + got.doing)) out.push(`${name}: a hole in the text`);
+    };
+    /* what the graph says at its last two points, read with the arrow keys */
+    const graph = async (D, k) => { const p = await open("top-graph", page("top-graph", D), {seed: {v: 1, mode: k, budget: 100}}), box = p.locator("#plain [data-chart=mine]"), look = async () => (await box.locator(".read").innerText()).replace(/\s+/g, " "); await box.locator("svg[role=img]").focus(); await p.keyboard.press("ArrowLeft"); const then = await look(); await p.keyboard.press("ArrowRight"); const now = await look(); await p.context().close(); return [then, now]; };
+    const at = async (name, D, k, budget = 100, time, seed) => { const p = await open("top-" + name, page("top-" + name, D), {seed: seed === undefined ? {v: 1, mode: k, budget} : seed, now: time || NOW}), got = await read(p); await p.context().close(); return got; };
+    const fill = plus(BASE.status.data_day, 3).slice(0, 10), bare = real(), next = {short: "Saturday, Jan 2, 2027", long: "Saturday, Dec 12"};
+    for (const k of ["short", "long"]) {
+      const m = BASE.modes[k], got = await at(k, bare, k), want = paper(bare, k); compare(k, got, want, 100);
+      if (got.heads.join("|") !== "What to buy|How the AI is doing|What each stock is worth" || got.y.some((y, i) => i && y <= got.y[i - 1]) || got.on !== KINDS[k]) out.push(`${k}: ${got.on}, ${got.heads} at ${got.y}`);
+      if (got.when !== "On Monday, Dec 7" || !got.buy.includes("Any time from 9:30 AM to 4 PM in New York. The dollars are for your $100.") || !got.buy.includes(`The next list comes on ${next[k]}.`) || !got.buy.includes("you only need the ones with a mark")) out.push(`${k}: ${got.buy.slice(0, 200)}`);
+      const marked = got.list.map(r => ["New", "More", "Less", ""].indexOf(r.tag)); if (marked.some((x, i) => i && x < marked[i - 1])) out.push(`${k}: the new ones aren't on top`);
+      for (const t of m.tickets.filter(t => t.fill > BASE.status.data_day)) { const r = [...got.list, ...got["What to sell"]].find(r => r.sym === t.sym), words = t.side === "buy" ? `Don't pay more than ${money(t.skip)} a share.` : t.part < .9995 ? `sell ${Math.round(t.part * 100)}% of it.` : t.why[0]; if (!r?.small.includes(words)) out.push(`${k}: ${t.sym} doesn't say "${words}"`); }
+      /* the graph, and one sentence */
+      const gap = m.value - m.bench; if (got.lines !== 2 || got.totals.join("|") !== [m.value, m.bench].map(v => `$20,000 is now ${money(v)}`).join("|") || !got.doing.includes(`It's ${money(gap)} ${gap > 0 ? "ahead of" : "behind"} the S&P 500 fund since`)) out.push(`${k}: ${got.lines} lines, ${got.totals}`);
+      const points = await graph(bare, k), n = m.ai.length, seen = [[20000 * m.ai[n - 2] / 100, 20000 * m.fund[n - 2] / 100], [m.value, m.bench]]; seen.forEach((v, i) => { if (!v.every(x => points[i].includes(money(x)))) out.push(`${k}: the graph says "${points[i]}", not ${v}`); });
+      /* every stock, and all of them together to the cent */
+      const own = {}; for (const h of m.holdings) { const x = own[h.sym] ||= [0, 0, 0]; x[0] += h.put; x[1] += h.usd; x[2] += h.made; }
+      const rows = got.rows.slice(0, -1), stocks = rows.filter(r => r[0] !== "SPY"), all = got.rows[got.rows.length - 1];
+      if (stocks.length !== Object.keys(own).length || stocks.some(([q, put, now, made]) => put !== money(own[q][0]) || now !== money(own[q][1]) || !made.startsWith((own[q][2] > 0 ? "+" : "−") + money(own[q][2])))) out.push(`${k}: worth ${JSON.stringify(stocks.slice(0, 3))}`);
+      if (all[0] !== "All together" || all[2] !== money(m.value) || Math.abs(rows.reduce((a, r) => a + cent(num(r[2])), 0) - cent(m.value)) > (rows.length > stocks.length ? 0 : 3)) out.push(`${k}: the lines add up to ${rows.reduce((a, r) => a + cent(num(r[2])), 0) / 100}, not ${m.value}`);
+      for (const budget of [1, 7, 33.33, 1234.56, 20000]) { const g = await at(`${k}-${budget}`, bare, k, budget); compare(`${k} with $${budget}`, g, want, budget); if (Object.values(want.part).some(w => w * budget < 1) !== g.buy.includes("Some of these are under $1")) out.push(`${k} with $${budget}: the smallest buy`); }
+    }
+    /* what a day can bring. Each state changes the engine's own output in one place */
+    const buy = (D, k) => D.modes[k].tickets.find(t => t.fill > D.status.data_day && t.side === "buy"), evening = fill + "T22:00:00Z", noonish = fill + "T17:00:00Z", not = t => ["open", "filled"].includes(t.ai.status), any = () => true;
+    let D = bare, g = await at("evening", D, "short", 100, evening); compare("evening", g, paper(D, "short"), 100); if (g.when !== "Tomorrow, Tuesday") out.push(`evening: ${g.when}`);
+    g = await at("in-the-day", D, "short", 100, noonish); compare("in the day", g, paper(D, "short"), 100); if (g.when !== "Today" || !g.buy.includes("Any time until 4 PM in New York.")) out.push(`in the day: ${g.when}`);
+    D = real(D => { D.half = [fill]; }); g = await at("half-day", D, "short"); if (!g.buy.includes("Any time from 9:30 AM to 1 PM in New York.")) out.push("half day");
+    for (const k of ["short", "long"]) {
+      D = real(D => { buy(D, k).ai = {status: "above the skip price", price: 999.5}; }); g = await at(k + "-dear", D, k, 100, noonish); compare(k + ", too expensive so far", g, paper(D, k, any), 100); if (!g.list.find(r => r.sym === buy(D, k).sym)?.small.includes("It was too expensive for the AI.")) out.push(`${k}: too expensive, but it doesn't say so`);
+      g = await at(k + "-dear-over", D, k, 100, evening); compare(k + ", too expensive all day", g, paper(D, k, not), 100);
+      D = real(D => { for (const m of Object.values(D.modes)) { m.tickets = []; m.holdings = []; m.list = {...m.list, wait: true}; } }); g = await at(k + "-waits", D, k); compare(k + ", waits", g, {part: {}, tag: {}, gone: []}, 100); if (g.list.length !== 1 || !g.buy.includes("The S&P 500 fund is lower than two years ago.")) out.push(`${k}: it waits, but it doesn't say why`);
+      D = real(before); g = await at(k + "-before", D, k); compare(k + ", before the first buys", g, paper(D, k), 100); if (!g.doing.includes("The graph starts with the first buys.") || g.rows.length || g.list.some(r => r.tag)) out.push(`${k}: before the first buys`);
+      D = real(D => { const m = D.modes[k], t = buy(D, k); for (const h of new Set(m.holdings.map(h => h.sym))) if (!m.tickets.some(t => t.sym === h && t.fill > D.status.data_day && t.part >= 1)) m.tickets.push({...m.tickets.find(t => t.side === "sell"), id: "x" + h, sym: h, fill: t.fill, day: t.day, part: 1, ai: {status: "open"}}); }); g = await at(k + "-all-new", D, k); compare(k + ", all new", g, paper(D, k), 100); if (!g.buy.includes("you only need the ones with a mark")) out.push(`${k}: all new, but it doesn't say so`);
+      for (const [name, change] of Object.entries({alarm: D => { D.status.state = "alarm"; }, old: D => { D.status.data_day = "2026-11-24"; }})) { g = await at(`${k}-${name}`, real(change), k); if (g.when !== "Don't buy anything right now" || g.list.length || g["What to sell"].length) out.push(`${k}, ${name}: ${g.buy}`); }
+    }
+    /* nobody buys what the AI sells in an emergency: not in the list, not on a ticket, not in the email */
+    for (const [name, change] of Object.entries({
+      "after the sale": t => { t.ai = {status: "not bought, because it was sold in an emergency", price: null}; },
+      "before the first visit": (t, D) => { D.modes.long.tickets.push({...t, id: "x", side: "sell", reason: "emergency", part: 1, w: .01, day: D.status.data_day, why: ["It handed in its numbers late"], ai: {status: "open"}}); }})) {
+      D = real(D => { change(buy(D, "long"), D); }); const sym = buy(D, "long").sym, p = await open("top-emergency", page("top-emergency", D), {seed: L}); g = await read(p); compare("emergency " + name, g, paper(D, "long", t => t.sym !== sym && not(t)), 100);
+      const mail = await p.evaluate(() => { const x = []; document.dispatchEvent(new CustomEvent("letters", {detail: x})); return JSON.stringify(x); }), tickets = await p.locator("section[aria-label='To buy'] .t1 strong").allInnerTexts();
+      if (tickets.includes(sym) || !tickets.length || mail.includes(`Buy ${sym} `) || !mail.includes("Buy ")) out.push(`emergency ${name}: tickets ${tickets}`); await p.context().close();
+    }
+    /* the list before a new one, on its day, and too late */
+    const quiet = more => real(D => { idle(D); more?.(D); });
+    for (const [extra, row] of [[-.02, false], [.03, false], [75.5, true]]) { g = await at("cents", real(D => { D.modes.short.value = Math.round((D.modes.short.holdings.reduce((a, h) => a + h.usd, 0) + extra) * 100) / 100; }), "short"); if (g.rows.some(r => r[0] === "SPY") !== row || row && g.rows[g.rows.length - 2][2] !== "$75.50") out.push(`${extra} left: ${JSON.stringify(g.rows.slice(-2))}`); }
+    for (const [name, time, day, words] of [["friday", "2026-12-11T22:00:00Z", "2026-12-11", "A new list comes tomorrow, Saturday. Look here again before you buy."], ["saturday", "2026-12-12T09:00:00Z", "2026-12-11", "A new list comes today, by 8 AM in New York. Look here again before you buy."], ["sunday", "2026-12-13T15:00:00Z", "2026-12-11", "The new list is late. Look here again tomorrow morning."]]) {
+      g = await at(name, quiet(D => { D.status.data_day = day; }), "long", 100, time); if (!g.buy.includes(words) || g.buy.includes("The next list comes") || g.when !== (name === "sunday" ? "Tomorrow, Monday" : "On Monday, Dec 14") || !g.list.length) out.push(`${name}: ${g.buy.slice(0, 220)}`);
+    }
+    D = quiet(D => { const m = D.modes.long; m.cash_part = .05; }); g = await at("cash", D, "long", 1000); compare("cash", g, paper(D, "long"), 1000, .05); if (g.list[g.list.length - 1].sym !== "Cash" || num(g.list[g.list.length - 1].right) !== 50) out.push("no line for the cash");
+    /* my own money: a part or all of it in the other version, and what I have already */
+    const h = BASE.modes.long.holdings[0], mine = usd => ({v: 1, mode: "short", budget: 100, marks: {x: {id: "x", mode: "long", sym: h.sym, name: h.name, side: "buy", status: "copied", at: "2026-10-01T15:00:00Z", day: "2026-10-01", decided: "2026-09-30", usd, price: h.last}}});
+    g = await at("half", bare, "short", 100, NOW, mine(38.4)); compare("half of it", g, paper(bare, "short"), 61.6); if (!g.buy.includes("The dollars are for the $61.60 of your money that isn't in long term.")) out.push("half of it: " + g.buy.slice(0, 160));
+    g = await at("none-left", bare, "short", 100, NOW, mine(100)); compare("none left", g, paper(bare, "short"), 100); if (!g.buy.includes("Your $100 is all in long term, so this is for the same money once more.")) out.push("none left: " + g.buy.slice(0, 160));
+    g = await at("have", bare, "long", 100, NOW, {...mine(10), mode: "long"}); if (g.list.find(r => r.sym === h.sym)?.tag !== "You have it" || g.list.filter(r => r.tag === "You have it").length !== 1) out.push("it doesn't see what I have");
+    /* nobody has chosen yet: the one with 5 stocks, and the switch shows the other one */
+    const p = await open("top-nobody", page("top-nobody", bare)); g = await read(p); compare("nobody chose", g, paper(bare, "short"), 100); if (g.on !== "Short term") out.push(`nobody chose: ${g.on}`);
+    await p.click("[data-mode=long]"); g = await read(p); compare("then long", g, paper(bare, "long"), 100); if (g.on !== "Long term") out.push(`then long: ${g.on}`); await p.context().close();
+    say("the top of the first page, worked out by hand", !out.length, out.slice(0, 8).join("; "));
+    const q = await open("begin", page("begin", real(idle)), {seed: S});
+    await unfold(q); await q.click("[data-act=begin]");
     say("start now leads to the round", await q.locator("[data-mode=short]").getAttribute("aria-pressed") === "true" && await q.evaluate(() => !!document.activeElement.closest("#round")) && await q.locator("[data-round]").count() > 3);
     await q.context().close();
+  },
+  async "what the stocks are worth while the market is open"() {          /* the newest visit knows the price of this minute */
+    const D = real(noon(true)), out = [], cent = x => Math.round(x * 100), num = t => +t.replace(/[$,]/g, "");
+    for (const k of ["short", "long"]) {
+      const p = await open("worth", page("worth", D), {seed: {v: 1, mode: k, budget: 100}}), text = await p.locator("#plain .first > div").nth(2).innerText(), rows = await p.locator("#plain .first > div").nth(2).locator("tbody tr").evaluateAll(r => r.map(x => [x.querySelector("b").textContent, x.cells[2].querySelector("b").textContent]));
+      const own = {}; for (const h of D.today.modes[k].stocks) if (h.held) own[h.sym] = (own[h.sym] || 0) + h.worth; const day = D.hours[k][D.hours[k].length - 1], v = day.pts[day.pts.length - 1].v, lines = rows.slice(0, -1), stocks = lines.filter(([q]) => q !== "SPY");
+      if (stocks.length !== Object.keys(own).length || stocks.some(([q, now]) => cent(num(now)) !== cent(own[q])) || cent(num(rows[rows.length - 1][1])) !== cent(v) || lines.reduce((a, r) => a + cent(num(r[1].replace("−", "-"))), 0) !== cent(v)) out.push(`${k}: ${JSON.stringify(rows)}`);
+      if (!text.includes("12:46 PM in New York")) out.push(`${k}: no time`); await p.context().close();
+    }
+    say("what the stocks are worth while the market is open", !out.length, out.join("; "));
   },
   async "why it's ahead or behind, counted by hand"() {                    /* the engine's own numbers first, then made-up ones with a known answer */
     const out = [], usd = v => "$" + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), signed = v => (v > 0 ? "+" : "−") + usd(v), NAMES = {short: "Short term", long: "Long term"};
@@ -405,7 +492,7 @@ const acts = {
   },
   async "the tabs fit on every phone"() {
     const p = await open("tabs", page("tabs", real()), {seed: L}), out = [];
-    for (const w of [320, 344, 360, 375, 393, 412, 430, 479, 480, 600, 768, 999, 1000, 1100]) for (const t of ["board", "ipos"]) {
+    for (const w of [320, 344, 360, 375, 393, 412, 430, 479, 480, 600, 768, 999, 1000, 1100]) for (const t of ["tickets", "board", "ipos"]) {
       await p.setViewportSize({width: w, height: 700}); await tab(t)(p);
       out.push(...(await p.evaluate(measure)).filter(x => /tab |sideways|off the screen/.test(x)).map(x => `${w}px: ${x}`));
     }
@@ -544,13 +631,22 @@ const acts = {
       if (/undefined|null|NaN|\$0\.00|7,777/.test(JSON.stringify(x)) || x.some(l => !l.key || !l.title || !l.text || l.key.includes(" | "))) bad("a hole, or the budget");
       if (new Set(x.map(l => l.key)).size !== x.length) bad("one thing twice");
       if (["alarm", "old-data"].includes(name) || name.startsWith("first-")) { if (wants.join() !== (name === "alarm" ? "Don't buy anything right now" : "")) bad(`says ${wants.join(", ")}`); return p.context().close(); }
-      for (const [k, title] of [["long", "Long term"], ["short", "Short term"]]) {                                                       /* the same stocks, in the same order */
-        const page = await head(title).locator("ul.lines li b").allInnerTexts(), mail = x.filter(l => l.title.startsWith(title + ": ")).flatMap(l => l.lines), syms = page.filter(t => D.modes[k].tickets.some(q => q.sym === t));
-        if (mail.length !== syms.length || mail.some((l, i) => !l.includes(`${syms[i]} (`))) bad(`${title}: ${mail.length} stocks in the email, ${syms.length} on the page`);
-        for (const l of mail) { const w = l.match(/with (.+) of your money/)?.[1], m = l.match(/at most (\$[\d.,]+)/)?.[1], text = (await head(title).innerText()).toLowerCase(); if (w && !text.includes(`${w} of your money`) || m && !text.includes(`don't pay more than ${m}`)) bad(`${title}: "${l}" isn't on the page`); }
+      const calls = await p.locator("#plain .first [data-go=offers]").allInnerTexts();
+      for (const [k, title] of [["long", "Long term"], ["short", "Short term"]]) {                                                       /* the same stocks, with the same part of the money */
+        await p.click(`[data-mode=${k}]`);
+        const rows = await p.locator("#plain .first ul.lines [data-stock]").evaluateAll(b => b.map(e => ({sym: e.dataset.stock, right: e.querySelector(".num").textContent, tag: e.querySelector(".tag")?.textContent || "", small: e.querySelector(".small")?.textContent || ""}))), mail = x.filter(l => l.title.startsWith(title + ": ")).flatMap(l => l.lines);
+        const due = rows.filter(r => r.right === "All of it" || r.tag || !D.modes[k].holdings.length), num = s => +s.replace(/[$,]/g, ""), WORD = {half: .5, "a third": 1 / 3, "a quarter": .25, "a fifth": .2, "a tenth": .1, "a twentieth": .05};
+        if (mail.length !== due.length) bad(`${title}: ${mail.length} stocks in the email, ${due.length} on the page`);
+        for (const l of mail) {
+          const [, side, sym] = l.match(/^(Buy|Sell)(?: \d+% of)? ([A-Z.-]+) \(/) || [], r = due.find(r => r.sym === sym), w = l.match(/with (.+?) of your money/)?.[1], m = l.match(/at most (\$[\d.,]*\d)/)?.[1], part = l.match(/^Sell (\d+%) of/)?.[1];
+          if (!r) { bad(`${title}: "${l}" isn't on the page`); continue; }
+          if (side === "Buy" && (Math.abs((WORD[w] || parseFloat(w) / 100) * 7777 - num(r.small.match(/add (\$[\d.,]*\d)/)?.[1] || r.right)) > 7777 * .0051 || m && !r.small.includes(`Don't pay more than ${m} a share`))) bad(`${title}: "${l}", but the page says ${r.right}, ${r.small}`);
+          if (side === "Sell" && !(part ? r.tag === "Less" && r.small.includes(`sell ${part} of it`) : r.right === "All of it")) bad(`${title}: "${l}", but the page says ${r.right}, ${r.small}`);
+        }
       }
       const offer = x.filter(l => /-(buy|sell|turn|off|dear|tell|leave|wait)/.test(l.key) && !/^(long|short)-/.test(l.key)), asks = offer.filter(l => !/-(wait|leave)/.test(l.key));
-      for (const l of asks) if (!todo.includes(l.title)) bad(`"${l.title}" isn't on the first page`);
+      for (const l of asks) if (!todo.includes(l.title) || !calls.includes(l.title)) bad(`"${l.title}" isn't on the first page`);
+      if (calls.length !== asks.length) bad(`${calls.length} offers in the list, ${asks.length} in the email`);
       if (asks.length && first.includes("Nothing to do right now")) bad("the page has nothing to do, but the email does");
       for (const t of await head("Special offers").locator("p.do").allInnerTexts()) if (!/^(Nothing to do|Wait for)/.test(t) && !offer.some(l => l.title === t)) bad(`"${t}" isn't in the email`);
       for (const l of x.filter(l => l.key.startsWith("open"))) if (!first.includes(l.title.split(" opens ")[0])) bad(`"${l.title}" isn't on the first page`);

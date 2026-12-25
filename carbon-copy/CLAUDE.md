@@ -22,6 +22,7 @@ Practice-money stock engine (Python) plus a one-file app. `SPEC.md` is the sourc
 - A past-data result is always labelled "past-data test", next to how many recipes were tried.
 - A search for better rules goes in `engine/lab*.py`: write the plan and the pass rule, commit, and only then run it.
 - Paper colours in the app mean status only: white is the AI's trade, yellow is copied, pink is skipped.
+- The first page starts with three parts, in the owner's order: what to buy (a list of stocks), the graph of how the AI is doing, what each of its stocks is worth. Keep them short, and put anything new below them. Page, tickets and email ask the same functions (`barred`, `wanted`, `amounts` in `app/`), so they can't disagree.
 - Write for someone who is not a finance professional: short and plain.
 - `letter.py` can email the owner through GitHub when there's something to do. Its words come from `letters` in `app/view.js`, never from a second place, and the owner's budget is never in them. `[letter] on` in `config.toml` is the owner's decision: switched on on December 25, 2026. It needs `issues: write` in `morning.yml`. A trial run never sends a real one: call `letter.read` and `letter.compose`, not `letter.post`.
 - Nothing goes online before `engine/tour.py` has opened the real page in a browser. Test the page with the engine's own output, not only with numbers typed into `tests/app_check.mjs`.

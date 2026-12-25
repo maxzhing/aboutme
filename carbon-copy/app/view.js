@@ -52,15 +52,16 @@ function App(D, storeKey, clock, online, fresh) {
   const hasData = () => D.modes.long.opened || D.ideas || D.modes.long.tickets.length || D.modes.short.tickets.length;
   function frame(body, full) {
     const two = full && ui.tab === "tickets", first = hasData() && (two || !S().mode && !free());
+    const pads = `<div class="wrap"><div class="pads" role="group" aria-label="Which AI account to show">${["short", "long"].map(k => `<button class="pad" data-mode="${k}" aria-pressed="${shown() === k}"><b>${NAME[k]}</b><span>${k === "short" ? "5 stocks, for months" : "More stocks, for years"}</span></button>`).join("")}</div></div>`;
     return `${D.demo ? `<p class="demo" role="note">Demo. Everything here is made up.</p>` : ""}
 <header class="top wrap"><div class="bar"><span class="mark">${MARK}StockPrediction</span>
 ${full ? `<nav class="tabs" aria-label="Screens">${TABS.map(([k, n, p]) => `<button data-go="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${icon(p)}${n}</button>`).join("")}</nav>
 <button class="icon" data-go="settings" aria-label="Settings" ${ui.tab === "settings" ? 'aria-current="page"' : ""}>${icon(`<path d="M3 7h18M3 17h18"/><path d="M14 3.5h3.5v7H14zM6.5 13.5H10v7H6.5z" fill="currentColor"/>`)}</button>` : ""}</div></header>
-${first ? `<div class="wrap">${part(plain, "The part in plain words")}</div>` : ""}${full ? `<div class="wrap"><div class="pads" role="group" aria-label="Which AI account to show">${["short", "long"].map(k => `<button class="pad" data-mode="${k}" aria-pressed="${S().mode === k}"><b>${NAME[k]}</b><span>${k === "short" ? "5 stocks, for months" : "More stocks, for years"}</span></button>`).join("")}</div></div>` : ""}
+${full || first ? pads : ""}${first ? `<div class="wrap" id="plain">${ui.newer ? `<div class="firstnote">${newer}</div>` : ""}${part(plain, "The first page")}</div>` : ""}
 <main class="wrap ${two ? "two" : ""}" id="main">${full ? `<div>${part(notices, "The messages")}${body}</div>${two ? `<aside class="side" aria-label="Scoreboard">${part(() => boardBody(true), "The scoreboard")}</aside>` : ""}` : body}</main><div class="vh" role="status" aria-live="polite" id="say">${esc(ui.say)}</div>`;
   }
 
-  /* ---- in plain words: what to buy, when, and what became of the money. For both accounts, above the choice between them ---- */
+  /* ---- what the first page is made of ---- */
   const KINDS = ["short", "long"], and = x => x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} and ${x[x.length - 1]}`;
   const FEW = {2: "half", 3: "a third", 4: "a quarter", 5: "a fifth", 10: "a tenth", 20: "a twentieth"};
   const onDay = d => { const n = desk.eastern().day; return d === n ? "today" : d === plus(n, 1) ? `tomorrow, ${WEEK[weekday(d)]}` : `on ${WEEK[weekday(d)]}, ${nice(d, d.slice(0, 4) !== n.slice(0, 4))}`; };
@@ -73,12 +74,12 @@ ${first ? `<div class="wrap">${part(plain, "The part in plain words")}</div>` : 
     if (done >= d) do d = plus(d, 1); while (!is(d));
     return {day: d, late, buy: desk.next(d)};
   }
-  /* every stock it owns this minute: the money it put in and what that made since. While the market is open the newest visit knows best */
+  /* every stock it owns this minute: the money it put in, what that made since, and what it is worth. While the market is open the newest visit knows best */
   const live = k => { const x = D.today?.modes[k]?.stocks || []; return x.length && x.every(h => !h.held || h.put != null) ? x.filter(h => h.held) : null; };
   const pricesOf = k => { const now = live(k), d = now ? D.today.day : D.status.data_day; return `${WEEK[weekday(d)]}, ${nice(d)}, ${now && !D.today.closed ? `${oclock(D.today.at)} in New York` : "when the market closed"}`; };
   function owns(k) {
-    const by = new Map();
-    for (const h of live(k) || D.modes[k].holdings) { const x = by.get(h.sym) || {sym: h.sym, name: h.name, put: 0, made: 0, fund: 0}; x.put += h.put; x.made += h.made; x.fund += h.fund_made ?? NaN; by.set(h.sym, x); }
+    const by = new Map(), now = live(k);
+    for (const h of now || D.modes[k].holdings) { const x = by.get(h.sym) || {sym: h.sym, name: h.name, put: 0, made: 0, fund: 0, worth: 0}; x.put += h.put; x.made += h.made; x.fund += h.fund_made ?? NaN; x.worth += now ? h.worth ?? h.put + h.made : h.usd; by.set(h.sym, x); }
     return [...by.values()].sort((a, b) => b.made / b.put - a.made / a.put);
   }
   /* the value of both accounts since they began, in dollars: every official close, and the looks at the market in between on the newest days. x counts trading days */
@@ -98,28 +99,82 @@ ${first ? `<div class="wrap">${part(plain, "The part in plain words")}</div>` : 
   }
   /* the trades of one account that come next. None if the page is too old or the AI stopped itself */
   const closed = () => desk.stale() || D.status.state === "alarm";
+  const alive = t => !desk.barred(t) && (!desk.past(t.fill) || ["open", "filled"].includes(t.ai?.status));
   function trades(k) {
-    const open = closed() ? [] : D.modes[k].tickets.filter(t => !desk.past(t.fill)), fill = open.map(t => t.fill).sort()[0], due = open.filter(t => t.fill === fill);
+    const open = closed() ? [] : D.modes[k].tickets.filter(t => !desk.past(t.fill) && (t.side === "sell" || alive(t))), fill = open.map(t => t.fill).sort()[0], due = open.filter(t => t.fill === fill);
     return {fill, buys: due.filter(t => t.side === "buy"), sells: due.filter(t => t.side === "sell")};
   }
   const slice = t => { const n = Math.round(1 / t.w); return Math.abs(1 / t.w - n) < .02 && FEW[n] || pct(t.w); };      /* what part of the money goes into it, like "a fifth" */
-  function todo(k) {
-    const m = D.modes[k], b = desk.room(k), whole = Math.abs(b - S().budget) < .005, off = closed(), next = nextList(k), own = owns(k), wait = m.list?.wait, {fill, buys, sells} = trades(k);
-    const part = slice, same = buys.length > 1 && new Set(buys.map(part)).size === 1;
-    const line = (t, right, small) => `<li><button class="idea" data-stock="${esc(t.sym)}"><span><b>${esc(t.sym)}</b> ${esc(t.name)}</span><span class="num"><b>${right}</b></span><span class="small quiet">${small}</span></button></li>`;
-    const mark = t => ({copied: "You bought it. ", skipped: "You skipped it. "}[S().marks[t.id]?.status] || ""), did = t => t.ai?.at && t.ai.price ? ` The AI paid ${usd(t.ai.price)}.` : t.ai?.status === "above the skip price" ? " It was too expensive for the AI." : "";
-    const shut = fill && D.half.includes(fill) ? "1 PM" : "4 PM", some = n => n === 1 ? "this stock" : `these ${n} stocks`;
-    const say = off ? `<p class="do">Don't buy anything right now</p><p>${D.status.state === "alarm" ? "The AI stopped itself, because something looked wrong." : "The prices on this page are too old."} This changes by itself once it works again.</p>`
-      : buys.length ? `<p class="do">Buy ${some(buys.length)} ${onDay(fill)}</p><p>Any time from 9:30 AM to ${shut} in New York. Put ${same ? `${part(buys[0])} of your money in each` : "this much in each"}. ${whole ? `The dollars are for your ${usd(b, b % 1 ? 2 : 0)}.` : `The dollars are for the ${usd(b)} of your money that isn't in ${NAME[desk.other(k)].toLowerCase()}.`}</p>
-<ul class="lines">${buys.map(t => line(t, usd(t.w * b), `${mark(t)}${same ? "" : `${cap(part(t))} of your money. `}${t.skip ? `Don't pay more than ${usd(t.skip)} a share.` : ""}${did(t)}`)).join("")}</ul>`
-      : `<p class="do">Buy nothing ${sells.length ? "new" : "right now"}</p>`;
-    const sell = sells.length ? `<p class="do two">Sell ${some(sells.length)} ${onDay(fill)}, if you own ${sells.length === 1 ? "it" : "them"}</p><ul class="lines">${sells.map(t => line(t, t.part >= .9995 ? "All of it" : `${pct(t.part)} of it`, mark(t) + esc(t.why[0] || "") + ".")).join("")}</ul>` : "";
-    const later = next.late ? "Its new list is late. Look again tomorrow morning." : `<b>${buys.length || sells.length ? "After that, the" : "The"} next list comes ${onDay(next.day)}</b>${next.day === desk.eastern().day ? ", by 8 AM in New York" : ""}. What's on it, you buy ${onDay(next.buy)}.`;
-    const has = wait && !own.length ? "The S&amp;P 500 fund is lower than two years ago. After a fall like that its rule has lost badly, so its money waits in the fund." : !own.length ? m.opened ? "It owns no stocks now. Its money is in the S&amp;P 500 fund." : "" : own.length > 6 ? `It owns ${own.length} stocks now.` : `It owns ${and(own.map(x => esc(x.sym)))} now.`;
-    const start = k === "short" && !off && !wait && !buys.length && !desk.round() && desk.current().length;
-    return `<section class="way"><h3>${NAME[k]}</h3><p class="small quiet">${k === "short" ? "5 stocks, a new list once a month" : "Up to 18 stocks, a new list every Saturday"}</p>${say}${sell}<p>${later}</p>${has ? `<p>${has}</p>` : ""}
-${start ? `<div class="row"><button class="btn" data-act="begin">Start now with ${start === 1 ? "that one" : `those ${start}`}</button><span class="small quiet">If you don't want to wait.</span></div>` : ""}
-${own.length ? `<details><summary>What each stock made or lost</summary><table><thead><tr><th scope="col">Stock</th><th scope="col">It put in</th><th scope="col">It made</th></tr></thead><tbody>${own.map(x => `<tr><th scope="row"><b>${esc(x.sym)}</b> <span class="quiet small">${esc(x.name)}</span></th><td>${usd(x.put, 0)}</td><td><b class="${tone(x.made)}">${cents(x.made)}</b><small>${signed(x.made / x.put)}</small></td></tr>`).join("")}</tbody></table><p class="small quiet">Prices from ${pricesOf(k)}.</p></details>` : ""}</section>`;
+
+  /* ---- the first page, in the order that the owner asked for: what to buy, how the AI is doing, what each of its stocks is worth ---- */
+  const shown = () => S().mode || "short";                                              /* before an account is chosen, the one with the fewest stocks */
+  /* "Cisco Systems, Inc. Common Stock (DE)" is Cisco Systems */
+  function brief(name) {
+    let a, b = String(name || "").replace(/^the\s+/i, "").replace(/[\s,]+american depositary.*$/i, "");
+    do { a = b; b = a.replace(/\s*\([^()]*\)$|[\s,]+(common stock|ordinary shares?|class [a-z]|inc|incorporated|corp|corporation|company|co|ltd|limited|plc|n\.?v|s\.?a|&|and)\.?$/i, ""); } while (b !== a);
+    return b || name;
+  }
+  /* what an account wants to own: the official list, changed by every trade that isn't in it yet. In short term every stock gets the same part, like in a round. What is left goes into the fund */
+  function wanted(k) {
+    const m = D.modes[k], day = D.status.data_day || "", by = new Map(), at = x => by.get(x.sym) || by.set(x.sym, {sym: x.sym, name: x.name, w: 0, had: 0, add: 0, less: 0, t: null}).get(x.sym);
+    for (const h of m.holdings) { const x = at(h); x.w = x.had += h.w; }
+    for (const t of m.tickets) {
+      if (t.side === "sell" && by.has(t.sym) && (t.fill > day || t.ai?.status === "open")) { const x = at(t); x.w *= 1 - t.part; x.less = 1 - (1 - x.less) * (1 - t.part); x.t = t; }
+      if (t.side === "buy" && t.fill > day && alive(t)) { const x = at(t); x.w += t.w; x.add += t.w; x.t = t; }
+    }
+    const list = [...by.values()].filter(x => x.w > .0005), gone = [...by.values()].filter(x => x.had && !list.includes(x)), old = m.holdings.length > 0, rank = x => !old || !x.add && !x.less ? 3 : x.less ? 2 : x.had ? 1 : 0, sum = () => list.reduce((a, x) => a + x.w, 0);
+    if (k === "short") for (const x of list) x.w = 1 / D.limits.slots;
+    const all = sum(); if (all > 1) for (const x of list) x.w /= all;
+    const rest = Math.max(0, 1 - sum()), cash = Math.min(rest, m.cash_part || 0);
+    return {list: list.sort((a, b) => rank(a) - rank(b) || b.w - a.w), gone, old, fund: rest - cash, cash};
+  }
+  /* parts of the money in whole dollars, or in cents if it's little money, so that they add up to all of it */
+  function amounts(parts, money) {
+    const one = money >= 100 ? 1 : .01, all = Math.floor(money / one + 1e-6), raw = parts.map(p => p * all), out = raw.map(x => Math.floor(x + 1e-9)), next = raw.map((x, i) => i).sort((a, b) => raw[b] - out[b] - raw[a] + out[a]);
+    const left = Math.round(raw.reduce((a, b) => a + b, 0)) - out.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < left; i++) out[next[i]]++;
+    return out.map(x => usd(x * one, one < 1 ? 2 : 0));
+  }
+  /* what a special offer wants from the owner today, in one line each. The steps stand on their own screen */
+  const calls = () => [...(D.offers?.swaps || []).map(o => [swapStep(o), swapSay, o]), ...(D.offers?.cash || []).map(o => [cashStep(o), cashSay, o])].filter(([step]) => ["buy", "dear", "sell", "turn", "off", "tell"].includes(step)).map(([, say, o]) => say(o)[0]);
+  function toBuy(k) {
+    const {day, time} = desk.eastern(), m = D.modes[k], head = "<h2>What to buy</h2>", next = nextList(k), {fill, buys} = trades(k), money = (x, d = 2) => usd(x, x % 1 > .004 && x % 1 < .996 ? d : 0);
+    if (closed()) return `${head}<p class="do">Don't buy anything right now</p><p>${D.status.state === "alarm" ? "The AI stopped itself, because something looked wrong." : "The prices on this page are too old."} This changes by itself once it works again.</p>`;
+    const on = fill || (desk.open(day) && !desk.past(day) ? day : desk.next(day)), shut = D.half.includes(on) ? "1 PM" : "4 PM", soon = !fill && !next.late && next.day < on;
+    const {list, gone, old, fund, cash} = wanted(k), room = desk.room(k), mine = room < 1 ? S().budget : room, sums = amounts([...list.map(x => x.w), fund, cash], mine), have = desk.holdings(k), other = NAME[desk.other(k)].toLowerCase();
+    const mark = t => t && {copied: "You bought it.", skipped: "You skipped it."}[S().marks[t.id]?.status], did = t => t?.ai?.at && t.ai.price ? `The AI paid ${usd(t.ai.price)}.` : t?.ai?.status === "above the skip price" ? "It was too expensive for the AI." : "";
+    const item = (sym, name, right, small, tag, i) => `<li style="--i:${i}"><button class="idea" data-stock="${esc(sym)}"><span><b>${esc(sym)}</b> ${esc(brief(name))}${tag ? ` <i class="tag">${tag}</i>` : ""}</span><span class="num"><b>${right}</b></span>${small ? `<span class="small quiet">${small}</span>` : ""}</button></li>`;
+    const kind = x => !old ? "" : x.less ? "Less" : !x.add ? "" : x.had ? "More" : "New", kinds = new Set(list.map(kind));
+    const rows = list.map((x, i) => item(x.sym, x.name, sums[i], [mark(x.t), {More: `If you have it already, add ${money(x.add * mine)}.`, Less: `If you have it already, sell ${pct(x.less)} of it.`}[kind(x)], x.t?.skip && `Don't pay more than ${usd(x.t.skip)} a share.`, x.add && did(x.t)].filter(Boolean).join(" "), have[x.sym] && kind(x) !== "Less" ? "You have it" : kind(x), i));
+    const rest = (sym, name, i) => rows.push(`<li style="--i:${rows.length}"><div class="idea"><span><b>${sym}</b> ${name}</span><span class="num"><b>${sums[i]}</b></span></div></li>`);
+    if (fund > .004) rest("SPY", "S&amp;P 500 fund", list.length);
+    if (cash > .004) rest("Cash", "Keep it for later", list.length + 1);
+    const whose = room < 1 ? `Your ${money(S().budget)} is all in ${other}, so this is for the same money once more.` : Math.abs(room - S().budget) < .005 ? `The dollars are for your ${money(room)}.` : `The dollars are for the ${usd(room)} of your money that isn't in ${other}.`;
+    const only = ["New", "More", "Less"].some(x => kinds.has(x)) ? "you only need the ones with a mark" : !gone.length ? "" : list.length ? "there's no new stock to buy" : "sell all of it, and buy SPY with the money";
+    const news = next.late ? "<b>The new list is late.</b> Look here again tomorrow morning." : soon ? `<b>A new list comes ${onDay(next.day)}${next.day === day ? ", by 8 AM in New York" : ""}.</b> Look here again before you buy.` : `<b>The next list comes ${onDay(next.day)}.</b>`;
+    const start = k === "short" && !m.list?.wait && !buys.length && !desk.round() && desk.current().length;
+    return `${head}<p class="do">${cap(onDay(on))}</p><p>Any time ${on === day && time >= "09:30" ? "until" : "from 9:30 AM to"} ${shut} in New York. ${whose}</p>${next.late || soon ? `<p>${news}</p>` : ""}${only ? `<p>Do you have the last list already? Then ${only}.</p>` : ""}
+${m.list?.wait && !list.length ? "<p>The S&amp;P 500 fund is lower than two years ago. After a fall like that the AI's rule has lost badly, so its money waits in the fund.</p>" : ""}<ul class="lines">${rows.join("")}</ul>
+${gone.length ? `<h3>What to sell</h3><p>Only if you own ${gone.length > 1 ? "one of them" : "it"}.</p><ul class="lines">${gone.map((x, i) => item(x.sym, x.name, "All of it", [mark(x.t), x.t.why[0] && `${esc(x.t.why[0])}.`].filter(Boolean).join(" "), "", i)).join("")}</ul>` : ""}
+${calls().length ? `<h3>Special offers</h3><ul class="lines">${calls().map(t => `<li><button class="idea" data-go="offers"><span>${t}</span></button></li>`).join("")}</ul>` : ""}
+<p>Buy each one only once. If you bought one from an older list and it isn't here anymore, sell it.${next.late || soon ? "" : ` ${news}`}</p>${list.some(x => x.w * mine < 1) ? `<p class="small quiet">Some of these are under $1, and most brokers want at least $1 for each buy.${k === "long" ? " Short term needs only 5 stocks." : ""}</p>` : ""}
+<details><summary>How do I buy them?</summary><ol class="count"><li>Open your broker's app and search for the letters, for example ${list.length ? esc(list[0].sym) : "SPY"}.</li><li>Choose to buy for dollars, and type the amount that stands here. If a whole share costs more, you get a part of one.</li><li>Do that once for each line.</li><li>Look here again when the next list comes.</li></ol>${start ? `<p>The app can also keep track of what you bought.</p><div class="row"><button class="btn" data-act="begin">Start a round</button></div>` : ""}</details>`;
+  }
+  /* the value of the chosen version, next to the same money in the fund */
+  function doing(k, j) {
+    const p = z(j.lines[k]), base = D.limits.start, start = usd(base, 0), n = new Set(j.lines[k].slice(1).map(q => q.day)).size, head = "<h2>How the AI is doing</h2>";
+    if (!n) return `${head}<p>It starts with ${start} of practice money. The graph starts with the first buys.</p>`;
+    const g = p.v - p.f, total = (name, c, v) => `<div><dt>${KEY(c)}${name}</dt><dd class="${tone(Math.round((v - base) * 100))}">${cents(v - base)}<small>Total return ${signed(v / base - 1)}</small><small>${start} is now ${usd(v)}</small></dd></div>`;
+    return `${head}<dl class="totals">${total("The AI", k === "long" ? "ai" : "alt", p.v)}${total("The S&amp;P 500 fund", "fund", p.f)}</dl><div class="chart" data-chart="mine"></div>
+<p>It's ${Math.abs(g) < .5 ? "level with" : `<b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b>`} the S&amp;P 500 fund since ${nice(j.lines[k][1].day, 1)}.${n < 252 ? ` That's ${plural(n, "trading day")}, and less than a year is mostly luck.` : ""}</p>`;
+  }
+  /* every stock that the AI bought: the money it put in, and what that is worth now. All lines together are the value in the graph. A cent or two can be left over from rounding, and that's no money in the fund */
+  function valued(k, j) {
+    const m = D.modes[k], own = owns(k), all = live(k) ? z(j.lines[k])?.v : m.value, cent = x => Math.round(x * 100) / 100;
+    if (all == null) return "";
+    const rest = cent(all - own.reduce((a, x) => a + cent(x.worth), 0));
+    return `<h2>What each stock is worth</h2><table><thead><tr><th scope="col">Stock</th><th scope="col">It paid</th><th scope="col">Worth now</th></tr></thead><tbody>${own.map(x => `<tr><th scope="row"><b>${esc(x.sym)}</b> <span class="small">${esc(brief(x.name))}</span></th><td>${usd(x.put)}</td><td><b>${usd(cent(x.worth))}</b><small class="${tone(Math.round(x.made * 100))}">${cents(x.made)}, ${signed(x.made / x.put)}</small></td></tr>`).join("")}
+${Math.abs(rest) >= .05 ? `<tr><th scope="row"><b>SPY</b> <span class="small">S&amp;P 500 fund${m.cash_part > .004 ? " and cash" : ""}</span></th><td></td><td><b>${usd(rest)}</b></td></tr>` : ""}<tr class="sum"><th scope="row"><b>All together</b></th><td></td><td><b>${usd(all)}</b></td></tr></tbody></table><p class="small quiet">The AI's practice money, with the prices from ${pricesOf(k)}.</p>`;
   }
   /* for the email that GitHub can send to the owner (engine/letter.py): what there is to do, in the words of the first page. Each thing has a key, so that it's only sent once. The key changes when the day does, or when a sale is added during the day */
   function letters() {
@@ -144,11 +199,16 @@ ${own.length ? `<details><summary>What each stock made or lost</summary><table><
     return out.sort((a, b) => a.rank - b.rank);
   }
   function plain() {
-    const j = journey(), on = KINDS.filter(k => j.lines[k].length > 1), base = D.limits.start, money = usd(base, 0);
-    const swaps = part(special, "The special offers"), hot = running().length + due().length > 0;
-    const head = `<h2>In plain words</h2>${hot ? swaps : ""}<div class="ways">${KINDS.map(k => part(() => todo(k), NAME[k])).join("")}</div>${part(coming, "Companies that are about to open")}${hot ? "" : swaps}`;
-    const foot = `<p class="small quiet">The AI plays with practice money, and this isn't financial advice. Nobody can promise a profit. Only use money that you can afford to lose.</p>`;
-    if (!on.length) return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p>Each version starts with ${money} of practice money. The graph starts with the first buys.</p>${part(howGood, "How good it is")}${foot}</section>`;
+    const k = shown(), j = journey(), more = part(special, "The special offers") + part(coming, "Companies that are about to open");
+    return `<section class="panel first"><div>${part(() => toBuy(k), "What to buy")}</div><div>${part(() => doing(k, j), "How the AI is doing")}</div><div>${part(() => valued(k, j), "What each stock is worth")}</div>
+<p class="small quiet">The AI plays with practice money, and this isn't financial advice. Nobody can promise a profit. Only use money that you can afford to lose.</p></section>
+${more ? `<section class="panel"><div class="ways">${more}</div></section>` : ""}
+<section class="panel">${part(() => both(j), "Both versions next to each other")}${part(howGood, "How good it is")}</section>`;
+  }
+  /* short term and long term next to each other, and why each of them is ahead or behind */
+  function both(j) {
+    const on = KINDS.filter(k => j.lines[k].length > 1), base = D.limits.start, money = usd(base, 0);
+    if (!on.length) return "";
     const now = Object.fromEntries(on.map(k => [k, z(j.lines[k])])), fund = now[j.fund], n = j.days.length, newest = on.map(k => now[k]).sort((a, c) => c.x - a.x)[0];
     const total = (name, c, v) => `<div><dt>${KEY(c)}${name}</dt><dd class="${tone(Math.round((v - base) * 100))}">${cents(v - base)}<small>Total return ${signed(v / base - 1)}</small><small>${money} is now ${usd(v)}</small></dd></div>`;
     /* why it's ahead or behind: the fewest stocks that explain at least half of it, and nothing if the stocks it owns now don't */
@@ -161,11 +221,11 @@ ${own.length ? `<details><summary>What each stock made or lost</summary><table><
     const race = k => { const g = now[k].v - now[k].f; return Math.abs(g) < .5 ? `${NAME[k]} is level with the S&amp;P 500 fund` : `${NAME[k]} is <b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b> the S&amp;P 500 fund${cause(k)}`; };
     const fell = k => drop(j.lines[k].map(p => p.v)), own = Object.fromEntries(on.map(k => [k, owns(k)])), won = k => j.lines[k].filter((p, i, a) => p.end && a[i + 1]?.day !== p.day).reduce((x, p) => x + (p.v > p.f), 0);
     const row = (name, f) => `<tr><th scope="row">${name}</th>${on.map(k => `<td>${f(k)}</td>`).join("")}</tr>`, stock = x => x ? `${esc(x.sym)} ${dir(x.made / x.put)}` : "None";
-    return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p class="small quiet">Each version started with ${money} of practice money on ${nice(j.days[0], 1)}. These numbers are from ${WEEK[weekday(newest.day)]}, ${nice(newest.day)}, ${newest.end ? "when the market closed" : `${newest.name.split(", ")[1]} in New York`}.</p>
+    return `<h3 class="how">Short term and long term compared</h3><p class="small quiet">Each version started with ${money} of practice money on ${nice(j.days[0], 1)}. These numbers are from ${WEEK[weekday(newest.day)]}, ${nice(newest.day)}, ${newest.end ? "when the market closed" : `${newest.name.split(", ")[1]} in New York`}.</p>
 <dl class="totals">${on.map(k => total(NAME[k], k === "long" ? "ai" : "alt", now[k].v)).join("")}${total("The same money in the S&amp;P 500 fund", "fund", fund.f)}</dl><div class="chart" data-chart="whole"></div>
 <p>${on.map(race).join(". ")}.${n < 252 ? ` It has run for ${plural(n, "day")}, and one day can turn that around. Less than a year is mostly luck.` : ""}</p>${on.some(cause) ? `<p class="small quiet">The numbers behind the stocks say how much more or less each one made than the fund did with the same money.</p>` : ""}
 <details><summary>More numbers</summary><table><thead><tr><th scope="col"><span class="vh">What</span></th>${on.map(k => `<th scope="col">${NAME[k]}</th>`).join("")}</tr></thead><tbody>${row("Money at the start", () => money)}${row("Money now", k => usd(now[k].v))}${row("Total return", k => dir(now[k].v / base - 1, 2))}${row("The S&amp;P 500 fund's total return", k => dir(now[k].f / base - 1, 2))}
-${row("Biggest fall on the way", k => fell(k) < .00005 ? "None" : fell(k) < .0005 ? "Under 0.1%" : `−${pct(fell(k), 1)}`)}${row("Days that ended ahead of the fund", k => `${won(k)} of ${new Set(j.lines[k].filter(p => p.end).map(p => p.day)).size}`)}${row("Stocks it owns", k => own[k].length)}${row("Best one so far", k => stock(own[k][0]))}${row("Worst one so far", k => stock(own[k].length > 1 ? z(own[k]) : null))}</tbody></table></details>${part(howGood, "How good it is")}${foot}</section>`;
+${row("Biggest fall on the way", k => fell(k) < .00005 ? "None" : fell(k) < .0005 ? "Under 0.1%" : `−${pct(fell(k), 1)}`)}${row("Days that ended ahead of the fund", k => `${won(k)} of ${new Set(j.lines[k].filter(p => p.end).map(p => p.day)).size}`)}${row("Stocks it owns", k => own[k].length)}${row("Best one so far", k => stock(own[k][0]))}${row("Worst one so far", k => stock(own[k].length > 1 ? z(own[k]) : null))}</tbody></table></details>`;
   }
   /* how often it was right. The live part comes first, because only that counts */
   function howGood() {
@@ -327,6 +387,11 @@ ${x.odd.length ? `<section class="panel"><h2>Not read</h2><p class="small quiet"
     const {days, lines, fund} = journey(), on = KINDS.filter(k => lines[k].length > 1);
     if (on.length) way(el, days, D.limits.start, [...on.map(k => ({name: NAME[k].split(" ")[0], c: k === "long" ? "ai" : "alt", pts: lines[k].map(p => ({...p, y: p.v}))})), {name: "S&P 500", c: "fund", pts: lines[fund].map(p => ({...p, y: p.f}))}]);
   }
+  /* only the version that is shown on top */
+  function mineLine(el) {
+    const k = shown(), {days, lines} = journey(), pts = lines[k];
+    way(el, days, D.limits.start, [{name: "AI", c: k === "long" ? "ai" : "alt", pts: pts.map(p => ({...p, y: p.v}))}, {name: "S&P 500", c: "fund", pts: pts.map(p => ({...p, y: p.f}))}]);
+  }
   function offerLine(el) {
     const a = D.offers.own, days = a.marks.map(m => m[0]), pts = i => [{x: 0, y: a.start, name: `${nice(days[0])}, the start`}, ...a.marks.map((m, k) => ({x: k + 1, y: m[i], name: `${nice(m[0])}, the close`}))];
     way(el, days, a.start, [{name: "Account", c: "ai", pts: pts(1)}, {name: "S&P 500", c: "fund", pts: pts(2)}]);
@@ -361,9 +426,10 @@ ${x.odd.length ? `<section class="panel"><h2>Not read</h2><p class="small quiet"
   }
 
   /* ---- messages that can sit on top of any screen ---- */
+  const newer = `<div class="note"><p>A newer page is ready.</p><div class="row"><button class="btn main" data-act="reload">Load it</button></div></div>`;
   function notices() {
     const out = [], st = D.status, old = desk.age(), last = st.data_day;
-    if (ui.newer) out.push(`<div class="note"><p>A newer page is ready.</p><div class="row"><button class="btn main" data-act="reload">Load it</button></div></div>`);
+    if (ui.newer && ui.tab !== "tickets") out.push(newer);                     /* on the first page it stands at the very top */
     if (st.state === "alarm") out.push(`<div class="note bad"><h2>The AI stopped itself</h2><p>${esc(st.text)}</p><p class="small quiet">No new tickets until this is fixed. To see more, run <b>status</b> with the button on GitHub, or type <b>carbon status</b> on a computer.</p></div>`);
     if (D.paused) out.push(`<div class="note"><h2>StockPrediction is paused</h2><p>It isn't loading prices or making decisions. To start it again, run <b>resume</b> with the button on GitHub, or type <b>carbon resume</b> on a computer.</p></div>`);
     if (D.loading) out.push(progress());
@@ -743,7 +809,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
   /* ---- line chart ---- */
   function charts() {
     document.querySelectorAll("[data-chart]").forEach(el => {
-      try { if (el.dataset.chart === "hours") return hourLine(el); if (el.dataset.chart === "whole") return wholeLine(el); if (el.dataset.chart === "offers") return offerLine(el); const b = boardData(); if (b.days.length) lines(el, b); }
+      try { if (el.dataset.chart === "hours") return hourLine(el); if (el.dataset.chart === "whole") return wholeLine(el); if (el.dataset.chart === "mine") return mineLine(el); if (el.dataset.chart === "offers") return offerLine(el); const b = boardData(); if (b.days.length) lines(el, b); }
       catch (e) { el.innerHTML = broke("This graph", e); }
     });
   }

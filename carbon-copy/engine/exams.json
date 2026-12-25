@@ -122,6 +122,20 @@
    "say": "Not far enough from 0 to rule out luck in any period"
   },
   {
+   "group": "Was an older version better? December 2026",
+   "name": "Short term: the first version and today's",
+   "result": "$20,000 grew to $560,685 and to $1,399,103 in four periods from 1999 to 2026. The fund made $166,956",
+   "verdict": "good",
+   "say": "Today's is the best of all backup copies. But failed companies are missing from old prices, and today's rule was partly chosen on these same prices"
+  },
+  {
+   "group": "Was an older version better? December 2026",
+   "name": "Long term: the first version and today's",
+   "result": "12.6% and 13.3% a year from 2010 to 2026. The fund made 13.0%",
+   "verdict": "mixed",
+   "say": "Every copy is about level with the fund"
+  },
+  {
    "group": "Which stocks should it pick from? December 2026",
    "name": "The Rider on the list it really trades, the 1,750 most traded stocks",
    "result": "2013 to November 2020: $86,190 to $117,162. The fund made about $54,000. 2021 to December 2026: $33,827 to $53,608. The fund made about $41,000",

@@ -99,6 +99,8 @@ function Desk(D, saved, clock) {
   }
 
   /* ---- tickets ---- */
+  /* nobody should buy what the AI sells in an emergency on the same day */
+  const barred = t => /emergency/.test(t.ai?.status || "") || mode(t.mode).tickets.some(s => s.side === "sell" && s.reason === "emergency" && s.sym === t.sym && s.day >= t.day && s.fill >= t.fill);
   function openTickets() {
     const out = [], free0 = S.budget - inUse("long") - inUse("short");
     let freed = 0;
@@ -127,7 +129,7 @@ function Desk(D, saved, clock) {
     let left = Math.max(0, free0 + freed), buys = [];
     const h = holdings(m);
     if (m === "long" || (r && !winding(r))) {
-      buys = mode(m).tickets.filter(t => t.side === "buy" && !S.marks[t.id] && !past(t.fill) && (m === "long" || t.day > r.decided));
+      buys = mode(m).tickets.filter(t => t.side === "buy" && !S.marks[t.id] && !past(t.fill) && !barred(t) && (m === "long" || t.day > r.decided));
       if (m === "short") {
         const until = ahead(r.start, 5), now = current();
         if (!past(until)) for (const c of now) {
@@ -230,6 +232,6 @@ function Desk(D, saved, clock) {
   }
   function offsetEast(t) { const e = new Date(t.toLocaleString("en-US", {timeZone: "America/New_York"})), u = new Date(t.toLocaleString("en-US", {timeZone: "UTC"})); return (u - e) / 60000; }
 
-  return {D, S, eastern, open, next, past, age, stale, close, last, lastDay, holdings, inUse, room, round, roundEnd, winding, current, startRound, openTickets, pastTickets, mark, undo, myLine, roundResult, setBudget, deadline, mode, other};
+  return {D, S, eastern, open, next, past, age, stale, close, last, lastDay, holdings, inUse, room, round, roundEnd, winding, current, startRound, barred, openTickets, pastTickets, mark, undo, myLine, roundResult, setBudget, deadline, mode, other};
 }
 if (typeof module !== "undefined") module.exports = {Desk, usd, pct, signed, plus, months, weekday, nice};

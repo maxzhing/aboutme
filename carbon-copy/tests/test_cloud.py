@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 import httpx
 import pytest
 
-from engine import cal, cloud, config, ledger, page, appdata
+from engine import appdata, cal, cloud, config, ledger, letter, page
 from engine.store import Store
 
 PHRASE = "seven quiet foxes read the ledger"
@@ -275,6 +275,36 @@ def test_the_address_is_the_one_that_opens_with_the_new_page(cfg, home, monkeypa
     assert go() == "https://app-gamma.vercel.app" and len(said) == 2
     stale = 999
     assert go() == "https://app-gamma.vercel.app" and "page from before" in said[-1]
+
+
+def test_the_email_goes_out_last(cfg, home, monkeypatch):
+    """First the page is tried, then it goes online, then it gets its backup copy, and only then an email may go out. If anything goes wrong on the way, there's no email."""
+    monkeypatch.setenv("VERCEL_TOKEN", "secret-token")
+    monkeypatch.setenv("CARBON_PASSPHRASE", PHRASE)
+    page.build(appdata.build(Store(), cfg, datetime(2026, 12, 5, 8, tzinfo=cal.ET)), PHRASE)
+    did, broken, state = [], [], "READY"
+
+    def answer(r):
+        if r.url.host != "api.vercel.com":
+            did.append("a visitor opens it")
+            return httpx.Response(200, text=(home / "out/index.html").read_text())
+        if r.method == "POST":
+            did.append("upload")
+        return httpx.Response(200, json=dict(id="d1", readyState=state, url="app.vercel.app", aliasAssigned=True, alias=["app.vercel.app"])) if state != "no" else httpx.Response(403, json=dict(error=dict(message="no")))
+    monkeypatch.setattr(cloud.tour, "walk", lambda f: did.append("try") or (broken, 27))
+    monkeypatch.setattr(cloud, "good_copy", lambda say: did.append("backup copy"))
+    monkeypatch.setattr(letter, "post", lambda f, url, say: did.append(f"email about {f.name} with {url}"))
+    go = lambda: did.clear() or cloud.page(lambda *a: None, httpx.Client(transport=httpx.MockTransport(answer)), lambda s: None)
+    assert go() == "https://app.vercel.app"
+    assert did == ["try", "upload", "a visitor opens it", "backup copy", "email about carbon-copy.html with https://app.vercel.app"]
+    for state in ("ERROR", "no"):
+        with pytest.raises(cloud.CloudError):
+            go()
+        assert did == ["try", "upload"]
+    broken, state = ["short tickets: it is empty"], "READY"
+    with pytest.raises(cloud.CloudError, match="it is empty"):
+        go()
+    assert did == ["try"]
 
 
 def test_a_no_from_vercel_never_shows_the_token(cfg, home, monkeypatch):
