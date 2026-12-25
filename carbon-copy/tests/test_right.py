@@ -77,3 +77,16 @@ def test_what_the_page_says_about_old_prices_is_what_was_measured():
         assert x[k]["right"] - x[k]["coin"] < .05 and x[k]["picks"] > 5000 and 0 < x[k]["fund"] < .2
     part = view[view.index("function howGood"):view.index("/* famous companies that aren't")]
     assert "Past-data test, not a real result" in part and "tried_before" in part and part.index("Past-data test") < part.index("x[k].made")
+
+
+def test_the_fair_exam_on_the_first_screen_is_what_the_table_gives():
+    """The exam with the failed companies in it can be run again from the table in this repository, so the page can't say anything else"""
+    from engine import lab_fair as F
+    x = json.loads((config.ROOT / "engine/exams.json").read_text(encoding="utf-8"))["how_good"]["fair"]
+    table, (days, index, stop) = F.load(), F.levels()
+    v = {k: F.verdict(F.choices(table, days, stop, F.SIZES[n]), days, index, F.LESS) for k, n in (("five", "5 stocks"), ("twenty", "20 stocks"))}
+    for k, r in v.items():
+        assert x[k] == round(r["rule"], 3) and x["fund"] == round(r["fund"], 3) and x[f"{k}_ahead"] == round(r["ahead"] * r["years"]) and x["of"] == r["years"] and not r["passed"]
+    assert x["companies"] == len({r["id"] for rows in table.values() for r in rows})
+    view = (config.ROOT / "app/view.js").read_text(encoding="utf-8")
+    assert "Its main idea isn't proven" in view[view.index("function howGood"):]                                                       # as long as no version of it has passed

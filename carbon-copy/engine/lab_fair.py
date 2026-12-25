@@ -46,7 +46,15 @@ MADE CLEAR BEFORE THE FIRST RUN. The table was put together from the reports and
                   filings at the SEC (ITT, Seagate, U.S. Healthcare, Rohm & Haas, Frontier).
   New companies   A part that was given away has no growth of its own over the 12 months before, so it can only be picked a year later.
   Renamed         A company that goes on under another name keeps its history. Where two companies became one, it's the history of the one that was in the S&P 500, or of the bigger one.
-  Calendar years  1995 to 2026, the last one until September 30."""
+  Calendar years  1995 to 2026, the last one until September 30.
+
+THE RESULT (December 25, 2026, one run, nothing changed afterwards). ALL THREE FAILED.
+                       a year    the fund    ahead in          t     1995-2004  2005-2014  2015-2026   without the best 2%
+  the 5 biggest        10.3%     9.3%        13 of 28 years    1.0   +6.7%      -0.7%      +2.5%       -1.0%
+  the 20 biggest       11.6%     9.3%        16 of 28 years    1.3   +9.8%      +0.9%      +2.1%       -1.3%
+  all of them          9.2%      9.3%        11 of 28 years    0.4   +4.4%      -0.2%      -1.0%       -3.8%
+So the short-term version stays as it is, and the app says that its main idea isn't proven. With only the companies that the free price file knows, all S&P 500 companies in equal parts made
+10.4% a year, and 9.4% with all of them: old tests of a simple basket were about 1% a year too kind. For the few biggest winners it made almost no difference."""
 from __future__ import annotations
 
 import csv

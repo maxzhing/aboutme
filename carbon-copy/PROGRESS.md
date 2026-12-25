@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,766 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,769 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -32,6 +32,29 @@ The first screen answers it now, in two parts that never mix:
 | Long term, the Rider's half only: picks that beat the fund (10,770 picks) | 51% | | 48% |
 
 `engine/lab_right.py` measures it. Companies that failed are missing from the old prices, which flatters all of it. Long term made 12.6% a year with the wrong company numbers, 12.6% with the right ones, and 13.3% with the two newest clues, which have some hindsight in them. So it's a tie with the fund. Alone, the Rider made 11.3% a year from 1999 on, and random stocks from its list 11.1%: no skill to see there.
+
+## Does riding winners really work? The fair exam (past-data test, December 25, 2026)
+
+**It isn't proven.** The program's main idea is to buy what grew the most in 12 months, the biggest companies first. All older tests of it had a hole: the free price file knows only about half of
+the companies that were in the S&P 500 at the end of 2000, and most of the missing ones failed or were bought. So this test has all 1,326 companies in it, from 1994 to 2026. The prices come from
+the official reports of Vanguard's S&P 500 funds: 54,473 lines, 108 report days. Splits, spin-offs, new names and the endings of companies like Enron and Lehman were looked up. All companies
+together have to grow like the S&P 500 itself, and over 32 years the differences add up to −1.5%.
+
+The rule was fixed and committed first (`engine/lab_fair.py`, 3 tries): at every report buy the strongest tenth, or only the biggest of them, in equal parts, and keep them until the next report. It
+has the same brake as the live program. After costs, without dividends on both sides, less 0.6% a year because winners pay smaller dividends:
+
+| | A year | The fund | Years ahead | t (3 was needed) | Average lead 1995 to 2004 | 2005 to 2014 | 2015 to 2026 | Without the best 2% of its picks |
+|---|---|---|---|---|---|---|---|---|
+| The 5 biggest | 10.3% | 9.3% | 13 of 28 | 1.0 | +6.7% | −0.7% | +2.5% | −1.0% |
+| The 20 biggest | 11.6% | 9.3% | 16 of 28 | 1.3 | +9.8% | +0.9% | +2.1% | −1.3% |
+| All of them, about 50 | 9.2% | 9.3% | 11 of 28 | 0.4 | +4.4% | −0.2% | −1.0% | −3.8% |
+
+**All three failed.** It had to be ahead in 3 of 4 years, with a t of 3. The 20 biggest were ahead in all three decades, but a few big winners made all of that. So nothing changes in the live program,
+and its first screen says that the main idea isn't proven. This was an exam of the idea, not of the exact recipe: the live program picks again every month, leaves out the last month, and also buys
+hot industries.
+
+**How much did the missing companies flatter the older tests?** All companies in equal parts made 10.4% a year with only the ones that the free price file knows, and 9.4% with all of them. So a simple
+basket looked about 1% a year too good. For the 5 biggest winners it made almost no difference (10.3% both ways), and the 20 biggest did a little better with all of them (11.6% and 11.4%).
 
 ## Skill test (200 runs at each level)
 

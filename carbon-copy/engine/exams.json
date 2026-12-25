@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39766,
+ "tried_before": 39769,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -197,6 +197,34 @@
    "result": "46 of 96 were cheaper than at the first trade. The middle one stayed the same",
    "verdict": "mixed",
    "say": "No clear answer. The first day can go either way"
+  },
+  {
+   "group": "Does riding winners really work? December 2026",
+   "name": "The 5 biggest winners, with all 1,326 companies that were in the S&P 500, also the ones that failed",
+   "result": "10.3% a year from 1995 to 2026, the fund 9.3%, both without dividends. Ahead in 13 of 28 years",
+   "verdict": "bad",
+   "say": "Failed. It was behind in the ten years from 2005 to 2014, and two good years of the 1990s made most of the lead"
+  },
+  {
+   "group": "Does riding winners really work? December 2026",
+   "name": "The 20 biggest winners",
+   "result": "11.6% a year, the fund 9.3%. Ahead in 16 of 28 years",
+   "verdict": "mixed",
+   "say": "Failed too. It was ahead in all three decades, but it had to be ahead in 3 of 4 years. Without the best 2% of its picks it would have been behind"
+  },
+  {
+   "group": "Does riding winners really work? December 2026",
+   "name": "All of the strongest tenth, about 50 companies",
+   "result": "9.2% a year, the fund 9.3%. Ahead in 11 of 28 years",
+   "verdict": "bad",
+   "say": "No lead at all"
+  },
+  {
+   "group": "Does riding winners really work? December 2026",
+   "name": "Were the older tests too kind, because failed companies are missing in them?",
+   "result": "All companies in equal parts made 10.4% a year with only the ones that the free price file knows, and 9.4% with all of them",
+   "verdict": "mixed",
+   "say": "Yes, by about 1% a year for a simple basket. For the few biggest winners it made almost no difference"
   },
   {
    "group": "A lead with little luck in it? December 2026",
@@ -511,6 +539,16 @@
    "short": 67970,
    "rider": 54037,
    "fund": 82580
+  },
+  "fair": {
+   "years": "1995 to 2026",
+   "companies": 1326,
+   "five": 0.103,
+   "twenty": 0.116,
+   "fund": 0.093,
+   "five_ahead": 13,
+   "twenty_ahead": 16,
+   "of": 28
   }
  }
 }

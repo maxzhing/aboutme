@@ -257,17 +257,18 @@ const acts = {
   },
   async "how good it is, counted by hand"() {
     const read = p => p.evaluate(() => { const h = [...document.querySelectorAll("#plain h3.how")].pop(), part = []; for (let e = h.nextElementSibling; e; e = e.nextElementSibling) part.push(e); const text = part.map(e => e.innerText).join("\n");
-      return {verdict: part[0].textContent, cells: [...document.querySelectorAll("#plain .how ~ .three div")].map(d => d.innerText.replace(/\s+/g, " ").trim()), text, tables: part.filter(e => e.tagName === "TABLE").map(t => [...t.rows].slice(1).map(r => [...r.cells].map(c => c.innerText.replace(/\s+/g, " ").trim())))}; });
+      return {verdict: part[0].textContent, cells: [...document.querySelectorAll("#plain .how ~ .three:not(.fair) div")].map(d => d.innerText.replace(/\s+/g, " ").trim()), text, tables: part.filter(e => e.tagName === "TABLE").map(t => [...t.rows].slice(1).map(r => [...r.cells].map(c => c.innerText.replace(/\s+/g, " ").trim())))}; });
     const own = k => { const by = {}; for (const h of BASE.modes[k].holdings) { const x = by[h.sym] ||= [0, 0]; x[0] += h.made; x[1] += h.fund_made; } const v = Object.values(by); return `${v.filter(x => x[0] > x[1]).length} of ${v.length}`; };
     const sold = BASE.modes.short.sold, more = BASE.modes.long.sold, x = BASE.exams.how_good, c = BASE.report.guesses.checks, whole = v => Math.round(v * 100) + "%", one = v => (v * 100).toFixed(1) + "%";
     const p = await open("good", LIVE, {seed: S}), a = await read(p);
     say("how good it is, counted by hand", a.verdict === "Too early to tell" && JSON.stringify(a.cells) === JSON.stringify([`Short term, now ${own("short")}`, `Long term, now ${own("long")}`, `Already sold ${sold.won + more.won} of ${sold.n + more.n}`])
       && JSON.stringify(a.tables[0].map(r => r.slice(1))) === JSON.stringify(c.filter(q => q.days).map(q => [whole(q.right), whole(q.all), String(q.days)]))
-      && JSON.stringify(a.tables[1].map(r => r.slice(1))) === JSON.stringify([...["short", "long"].map(k => [one(x[k].made), one(x[k].fund), one(x[k].random)]), ...["short", "long"].map(k => [whole(x[k].right), "", whole(x[k].coin)])]) && a.text.includes("Past-data test, not a real result"), JSON.stringify(a));
+      && JSON.stringify(a.tables[1].map(r => r.slice(1))) === JSON.stringify([...["short", "long"].map(k => [one(x[k].made), one(x[k].fund), one(x[k].random)]), ...["short", "long"].map(k => [whole(x[k].right), "", whole(x[k].coin)])]) && a.text.includes("Past-data test, not a real result")
+      && [one(x.fair.five), one(x.fair.twenty), one(x.fair.fund), "Its main idea isn't proven", `${x.fair.five_ahead} and ${x.fair.twenty_ahead} of ${x.fair.of} years`].every(s => a.text.includes(s)), JSON.stringify(a));
     await p.context().close();
     const young = D => { D.report.days = 0; D.report.guesses = {top: 30, first: "2026-12-01", checks: [[21, "2027-01-02"], [63, "2027-03-03"], [252, "2027-12-02"]].map(([h, due]) => ({h, days: 0, right: null, all: null, due}))}; for (const m of Object.values(D.modes)) m.sold = {n: 0, won: 0}; };
     const q = await open("good-young", page("good-young", real(young)), {seed: S}), b = await read(q);
-    say("the first checks have a date", b.text.includes("since Dec 1. They get checked after 1 month, the first ones on Jan 2, 2027, and after 3 months, the first ones on Mar 3, 2027.") && !b.text.includes("a year") && b.cells.length === 2 && b.tables.length === 1, JSON.stringify(b));
+    say("the first checks have a date", b.text.includes("since Dec 1. They get checked after 1 month, the first ones on Jan 2, 2027, and after 3 months, the first ones on Mar 3, 2027.") && !b.text.includes("after a year") && b.cells.length === 2 && b.tables.length === 1, JSON.stringify(b));
     await q.context().close();
     const old = D => { noon(true)(D); for (const m of Object.values(D.today.modes)) for (const h of m.stocks) delete h.fund_made; D.report.days = 400; D.report.chance = .97; };          /* a visit from before the fund was counted: no number is better than a wrong one */
     const r = await open("good-old", page("good-old", real(old)), {seed: S}), d = await read(r);
