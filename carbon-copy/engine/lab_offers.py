@@ -32,6 +32,8 @@ and shown, never guessed.
   feed itself. (2) Prices come from two files: the open one (1994 until today) and the starter kit's (until November 2020), which still has many companies that disappeared later.
   (3) Some offers were changed on the way. A new price counts from the day after it was announced, and "late" counts its 5 days from the end as it was known then. (4) If the papers name no
   price of the stock, nothing can be checked, so the offer counts as missing.
+  Corrected after the first run: Herbalife split its stock in two during its offer of 2018, and the old price range had been compared with the new, half as high price. The table now has the
+  price range that the company itself named after the split, and the code counts two shares for one. Nothing else was changed. Both versions had failed before it, for the same reason.
 
 IT PASSES IF, for early or for late (2 tries),
   1. the average result is above 0 in 2001 to 2008, in 2009 to 2017 and in 2018 to 2026, and its t over all offers is at least 3, and
@@ -140,15 +142,15 @@ def kit_prices(syms, days):
             paid = np.zeros(len(cal))
             part = 1 - f[on[:-1]] / f[on[1:]]                              # the file holds prices after dividends; the factor between them and the real price moves on the day of a dividend
             paid[on[1:]] = np.where((part > TINY) & (part < SMALL), part * raw[on[:-1]], 0)
-        x = np.full((3, len(days)), np.nan)
-        x[2] = 0
+        x = np.full((4, len(days)), np.nan)
+        x[2], x[3] = 0, 1                                                  # no company in this file split its stock during an offer
         x[0, place[here]], x[1, place[here]], x[2, place[here]] = avg[here], raw[here], paid[here]
         out[s] = x
     return out
 
 
 def prices(syms, days):
-    """{ticker: (average, close, dividend) of every fund day, in the dollars of that day}. nan where there was no price."""
+    """{ticker: (average, close, dividend, how many shares of today one share of that day has become) of every fund day, in the dollars of that day}. nan where there was no price."""
     import duckdb
     small = [s for s in syms if s != s.upper()]
     if small:
@@ -166,8 +168,8 @@ def prices(syms, days):
         bars.setdefault(s, []).append((d, h, l, c))
     place, out = {str(d): i for i, d in enumerate(days)}, {}
     for s, b in bars.items():
-        cut, x = real_splits(splits.get(s, []), b), np.full((3, len(days)), np.nan)
-        x[2] = 0
+        cut, x = real_splits(splits.get(s, []), b), np.full((4, len(days)), np.nan)
+        x[2], x[3] = 0, [later(cut, str(d)) for d in days]
         for d, h, l, c in b:
             if d in place:
                 f = later(cut, d)
@@ -181,10 +183,10 @@ def prices(syms, days):
 
 # ---- one offer ----------------------------------------------------------------------------------------------------
 def follow(o, p, f, late=False, edge=EDGE):
-    """What the rule makes of one offer. p: the stock (average, close, dividend), f: the fund (days, close, average).
+    """What the rule makes of one offer. p: the stock (average, close, dividend, shares), f: the fund (days, close, average).
     Returns why it didn't buy, or (day of the purchase, price, result minus the fund, how it ended)."""
     days, fc, fa = f
-    avg, close, div = p
+    avg, close, div, shares = p
     end = np.searchsorted(days, np.datetime64(o["ended"]), "right") - 1    # the last trading day of the offer
     b = np.searchsorted(days, np.datetime64(o["planned"] or o["ended"]), "right") - 1 - LATE if late else np.searchsorted(days, np.datetime64(o["filed"]), "right")        # planned: the end as it was known then
     stop = np.searchsorted(days, np.datetime64(o["stopped"]), "right") if o["stopped"] else None                          # the first trading day after it was called off
@@ -207,7 +209,7 @@ def follow(o, p, f, late=False, edge=EDGE):
     back = out + BACK if how == "paid" else out
     if got is None or not np.isfinite(got) or back >= len(days):
         return "missing"
-    gain = (got + div[b + 1:out + 1].sum()) / cost - 1
+    gain = (got * shares[b] / shares[out] + (div * shares[b] / shares)[b + 1:out + 1].sum()) / cost - 1        # if the stock was split on the way, one share became more
     return b, avg[b], gain - ((fc[back] if how == "paid" else fa[back]) / fa[b] * (1 - FUND) ** 2 - 1), how
 
 

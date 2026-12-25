@@ -227,6 +227,19 @@ return, the middle of 4 start days:
 
 **Both failed.** It worked until 2010 and hasn't since, and these funds own many bonds, which grew far less than the S&P 500.
 
+**Eleventh round: offers with a rule for small owners** (`engine/lab_offers.py`, 2 tries). Now and then a company offers to buy back its own stock until a fixed day. Many of these
+offers say: whoever owns fewer than 100 shares is bought first and completely. So a $20,000 account gets something that a big fund can't use. 12,183 offer papers were read, 1,032 name
+such a rule, 797 count, and 330 of them have the right prices. (Most of the others are companies without a stock market price, or companies that no longer exist.)
+
+| At most $2,000 in each offer | Offers bought | Lead over the fund for each | t (3 was needed) | Lead a year for the account | Years ahead |
+|---|---|---|---|---|---|
+| Buys the day after the offer comes out | 106 | +3.4% | 4.3 | +1.0% | 21 of 26 |
+| Buys 5 trading days before it ends | 104 | +4.0% | 5.3 | +1.2% | 20 of 26 |
+
+**Both failed, because there are too few of them:** 3.2 and 3.3 a year in the last 10 years, and the rule asked for 5. The other three parts of the rule were passed, so the lead itself
+is the least lucky one of all 13 rounds. It's small because only 99 shares count, and since 2023 there was almost nothing: +0.2%, −0.8%, +0.1% and +0.2% of the account a year.
+The first run had one wrong row (Herbalife split its stock in two during its offer of 2018). It's corrected, and the verdict was the same before.
+
 ## Does the time of day matter? (past-data test, December 23, 2026)
 
 The plan and the pass rule were committed before the first result (`engine/lab_times.py`). 38 of 40 stocks drawn at random, 500 trading days, 121 recipes. Cheaper than the day's average price, less the same for the fund:

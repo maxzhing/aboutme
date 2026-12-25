@@ -10,9 +10,8 @@ OFFER = dict(kind="range", low=10., high=12., pct=None, nav=None, new_low=None, 
 SMALL = 1 - (1 - L.FUND) ** 2                                              # the fund's own cost, given back when the money was elsewhere
 
 
-def stock(price=10., **at):
-    avg, close, div = np.full(len(DAYS), price), np.full(len(DAYS), price), np.zeros(len(DAYS))
-    return avg, close, div
+def stock(price=10.):
+    return np.full(len(DAYS), price), np.full(len(DAYS), price), np.zeros(len(DAYS)), np.ones(len(DAYS))
 
 
 def test_a_paid_offer():
@@ -42,17 +41,17 @@ def test_late_buys_five_days_before_the_end():
 
 
 def test_a_price_above_the_offer_is_taken_in_the_market():
-    avg, close, div = stock()
+    avg, close, div, one = stock()
     close[np.searchsorted(DAYS, np.datetime64("2020-01-31"))] = 12.1        # 3 days before the end
     avg[np.searchsorted(DAYS, np.datetime64("2020-02-01"))] = 13
-    _, _, x, how = L.follow(OFFER, (avg, close, div), FLAT)
+    _, _, x, how = L.follow(OFFER, (avg, close, div, one), FLAT)
     assert how == "sold in the market" and x == pytest.approx(13 * .999 / 10.01 - 1 + SMALL)
 
 
 def test_an_offer_that_is_called_off():
-    avg, close, div = stock()
+    avg, close, div, one = stock()
     avg[np.searchsorted(DAYS, np.datetime64("2020-01-21")):] = 8
-    _, _, x, how = L.follow(OFFER | dict(stopped="2020-01-20", paid=None), (avg, close, div), FLAT)
+    _, _, x, how = L.follow(OFFER | dict(stopped="2020-01-20", paid=None), (avg, close, div, one), FLAT)
     assert how == "called off" and x == pytest.approx(8 * .999 / 10.01 - 1 + SMALL)
 
 
@@ -64,10 +63,10 @@ def test_an_offer_that_was_called_off_before_the_purchase_is_not_bought():
 
 
 def test_a_dividend_on_the_way_counts():
-    avg, close, div = stock()
+    avg, close, div, one = stock()
     div[np.searchsorted(DAYS, np.datetime64("2020-01-06"))] = 5             # on the day of the purchase it's too late for that one
     div[np.searchsorted(DAYS, np.datetime64("2020-01-07"))] = .2
-    assert L.follow(OFFER, (avg, close, div), FLAT)[2] == pytest.approx(11.7 / 10.01 - 1 + SMALL)
+    assert L.follow(OFFER, (avg, close, div, one), FLAT)[2] == pytest.approx(11.7 / 10.01 - 1 + SMALL)
 
 
 def test_a_fund_that_pays_a_part_of_its_value():
@@ -125,6 +124,16 @@ def test_new_terms_count_only_after_the_company_said_so():
     assert L.expected(new, np.datetime64("2020-01-26")) == 9
     assert L.follow(new, stock(), FLAT)[1] == 10                            # early: the old price range was the one that people knew
     assert L.follow(new, stock(), FLAT, late=True) == "too expensive"
+
+
+def test_a_split_during_the_offer():
+    """Herbalife, 2018: one share became two, and the company then named half the price."""
+    at = np.searchsorted(DAYS, np.datetime64("2020-01-20"))
+    avg, close, div, shares = stock()
+    avg[at:], close[at:], shares[:at], div[at - 1], div[at + 1] = 5, 5, 2, .2, .1
+    o = OFFER | dict(new_low=5., new_high=6., changed="2020-01-19", paid=5.75)
+    assert L.follow(o, (avg, close, div, shares), FLAT)[2] == pytest.approx((2 * 5.75 + .2 + 2 * .1) / 10.01 - 1 + SMALL)
+    assert L.follow(o | dict(new_low=6., new_high=7., paid=6.5), (avg + 1, close, div, shares), FLAT, late=True)[2] == pytest.approx((6.5) / 6.006 - 1 + SMALL)
 
 
 def test_an_extension_is_not_known_before():
