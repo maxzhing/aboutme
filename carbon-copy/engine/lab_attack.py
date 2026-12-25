@@ -1,7 +1,19 @@
 """The lab, twenty-ninth round: funds that an outside investor pressures to pay out their full value. `python -m engine.lab_attack papers` (only where CONTACT_EMAIL is set)
 
-FIRST STEP, ONLY COUNTING. Nobody looked at a price or a result yet. Whoever owns more than 5% of a company and wants something from it must say so at the SEC within days (Schedule 13D). Who only holds the shares hands in a
-shorter paper (13G). So a first 13D for a closed-end fund, by somebody who isn't its own manager, mostly means pressure: buy back shares at their full value, turn into a normal fund, or close. This lists those papers."""
+SET ASIDE before any result was looked at (December 25, 2026), so it doesn't count as a try. This file only lists the papers.
+
+The idea: a closed-end fund often costs less than the things inside it. Whoever owns more than 5% of it and wants a change must say so at the SEC within days (Schedule 13D), and who only holds the shares hands in a shorter paper
+(13G). So a first 13D by somebody who isn't the fund's own manager mostly means pressure: buy back shares at their full value, turn into a normal fund, or close. A study of 1988 to 2003 (Bradley, Brav, Goldstein and Jiang, 2010)
+saw the gap halve on average. With funds that move like the S&P 500 there would be little luck in it.
+
+WHAT THE COUNT SAYS. The 410 funds of `lab_funds.csv` have 656 such first papers since 1996. 230 are about preferred shares, which banks buy. 93 come from the funds themselves, their managers or other insiders, and 47 are repeats
+by the same investor within 3 years. 286 are left, 7 of 10 from only three investors (Saba, Karpus, Bulldog), and in 197 the fund was usable on that day (`lab_funds.usable`). But only 44 of those moved like the S&P 500
+(`lab_funds.LIKE`): 26 from 2006 to 2022, 5 in 2023, 11 in 2024 and 2 since.
+
+WHY THAT ISN'T ENOUGH.
+  1. Luck stays too big. Over one year, one such fund swings by 15% against the S&P 500. With 44 cases even a real lead of 5% each would only give a t of about 2.2, and 3 is needed. No result could have passed.
+  2. The lead would be small even if the study still holds. Half of a usual gap is about 5%, once. But the average fund that moves like the S&P 500 made 3.5% a year less than the S&P 500 fund in 2011 to 2018 and 4.4% less in 2019
+     to 2026 (round thirteen). So nearly all of it would go into catching up."""
 import csv
 import re
 import sys

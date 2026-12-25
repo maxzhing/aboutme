@@ -363,6 +363,9 @@ rule for owners of fewer than 100 shares, and expects it in the first four month
 papers come. A rehearsal with that draft and made-up numbers in its blanks found a mistake in the reader: it couldn't find a new company whose name ends with a bracket, like "Mobility (USA) Corp", so it would
 have missed the terms. It's fixed, and a test keeps it that way.
 
+A twenty-ninth idea was put aside too, before any result was looked at: funds like these that an outside investor pressures to pay out their full value (`engine/lab_attack.py`). The SEC has 197 usable cases since 2002, but only 44 with
+funds that move like the S&P 500. One such fund swings by 15% a year against it, so even a real 5% couldn't have been told from luck, and funds of this kind made about 4% a year less than the S&P 500 since 2011.
+
 **Twenty-seventh and twenty-eighth round: funds that people sell for the tax in December** (`engine/lab_yearend.py`, `engine/lab_alike.py`, 1 try each). Closed-end funds belong mostly to small savers. Whoever sells one at a loss before
 New Year pays less tax, so the losers can get too cheap in December, and three studies saw them recover in January. The rule: buy 10 of them on the fourth-last trading day of the year, sell them on the last one of January, and leave the
 money in the S&P 500 fund for the rest of the year. 24 turns of the year, from December 2002 to January 2026, after costs, against the S&P 500 fund:
