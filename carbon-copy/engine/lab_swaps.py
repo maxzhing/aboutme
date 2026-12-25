@@ -55,12 +55,31 @@ ADDED BEFORE THE RUN, after reading the papers and still without a look at how a
   - Before a daughter company has its own price, the stock that the papers use for the value stands in for it: Carolina Group for Lorillard, old Domtar for new Domtar, Reinsurance Group's normal stock for its
     class B. What is sold is always what the owners really got. (New Domtar made 1 share out of 12 in 2009 and 2 out of 1 in 2014, says its form 8-K. The price file forgot that for 2007, so its price is divided by 6.)
   - Every price series is checked against the prices that the papers name. 47 of 54 fit to the cent or are within 1.2% where the papers name an average. CBS stands under its newest ticker (PSKY). For Pfizer, General
-    Electric and Outfront the price file has worked a small later spin-off into the older prices; its own list names the factor, and with it they fit to the cent too. The allowed gap is 1.5%. And for all 27 usable offers with a written discount, the final number of new shares that the company
+    Electric and Outfront the price file has worked a small later spin-off into the older prices; its own list names the factor, and with it they fit to the cent too. The allowed gap is 1.5%. And for all 28 usable offers with a written discount, the final number of new shares that the company
     published follows from that discount, its limit and our prices, with a gap of at most 0.7%.
   - "The offer ends" means the last day on which the market was open before the end. An offer that ends at 8:00 in the morning ended for us the day before. If the end is moved, the new end counts from the day
     after that became public. Shares that were bought already are kept until the real end.
   - Dividends of the new shares before they're sold don't count, because it depends on the day of delivery who gets them.
-  - "A usable offer a year in the last 10 years" is counted like in round eleven: the bought offers of the last 10 years, divided by 10."""
+  - "A usable offer a year in the last 10 years" is counted like in round eleven: the bought offers of the last 10 years, divided by 10.
+
+THE RESULT (December 25, 2026, one try and one run): PASSED, all four parts.
+  29 of the 33 offers have prices, 26 were worth at least 3% and were bought, 1.1 a year in the last 10 years. (Not worth it: Loews 2008, Danaher 2015, DuPont 2021.)
+  Average result +10.4% more than the fund in about two and a half weeks, middle +10.5%, t 4.2. 23 of 26 did better than the fund. By period +17.4% / +11.5% / +5.1%, without the 3 best +7.9%.
+  At the purchase the papers promised +7.8% on average. The rest came after the swap: the new shares, which many people sell short during such an offer, went up again.
+  The worst: McKesson, March 2020. The market crashed between the purchase and the sale, -45.6%, and -24.3% against the fund. 3M in 2022 was 12.1% behind, Medtronic in 2026 6.3%.
+  It got weaker, or luckier times are over: until 2016 it was ahead 15 times out of 15, since 2017 8 times out of 11, by +6.1% on average with a t of 1.3. The last ten years alone prove nothing.
+
+  What a whole account would have gained over the fund each year, years without an offer included (in the last 10 years):
+                                  at most 10% in one offer     25%               50%               all of it
+    $5,000                        +0.9% (+0.5%)                +2.5% (+1.6%)     +5.1% (+3.3%)     +9.1% (+6.6%)
+    $10,000                       +1.0% (+0.6%)                +2.6% (+1.7%)     +4.5% (+3.3%)     +7.0% (+5.9%)
+    $20,000                       +1.0% (+0.6%)                +2.3% (+1.7%)     +3.5% (+3.0%)     +5.1% (+5.5%)
+  Ahead in 14 years, behind in 2 (2022 and 2026), and 10 years had no offer. 99 shares are the most, so a bigger account gains less. "All of it" means one single stock for two and a half weeks:
+  McKesson would have cost a $20,000 account $6,600 in that time, $3,500 more than the fund lost with the same money.
+
+  For information: all 29 offers without the 3% condition +10.1% (t 4.5). Sold after 3, 5 or 10 trading days +10.6%, +11.4%, +11.6%. So the day of the sale isn't what makes it work.
+
+  By the plan the program gets its watcher (engine/special.py). It only watches."""
 import csv
 import json
 import re
