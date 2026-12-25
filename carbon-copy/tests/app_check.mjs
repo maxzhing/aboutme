@@ -179,6 +179,8 @@ const states = {
     const D = real(D => { const o = D.offers.cash.find(o => o.changed); D.offers.swaps = []; D.offers.cash = [o]; for (const [k, v] of Object.entries(days)) o[k] = v === null ? v : plus(BASE.made_at, v).slice(0, 10); Object.assign(o, rest?.(o)); });
     return [["plain-cash-" + name, [D, S]], ["cash-" + name, [D, L, offers]]]; })),
   ...Object.fromEntries(Object.entries(OWN).flatMap(([name, change]) => { const D = real(D => { change(D.offers.own, D); }); return [["plain-own-" + name, [D, S]], ["own-" + name, [D, L, all]]]; })), "own-none": [real(D => { D.offers.own = null; }), L, offers],
+  "offers-soon": [real(D => { Object.assign(D.offers, {swaps: [], cash: []}); }), L, offers], "offers-soon-late": [real(D => { D.offers.soon[0].late = true; D.offers.soon.push({...D.offers.soon[0], name: "Example Robots", late: false}); }), L, offers], "offers-soon-none": [real(D => { D.offers.soon = []; D.offers.swaps = []; }), L, offers],
+  "offers-soon-old": [real(D => { delete D.offers.soon; }), L, offers],
   "plain-offer-none": [real(D => { D.offers.swaps = D.offers.cash = []; }), S], "plain-offers-many": [real(), S], "offers-before-choosing": [real(), null, p => p.click("#plain [data-go=offers]")], "ipos-before-choosing": [real(), null, p => p.click("#plain [data-go=ipos]")],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],
   "settings": [real(), L, tab("settings")], "newer-page": [null, L], "locked": [null], "wrong-passphrase": [null, null, async p => { await p.fill("#pw", "not it"); await p.click("form .main"); await p.getByText("didn't work").waitFor(); }],
@@ -417,6 +419,16 @@ const acts = {
       await offers(p); if (!(await p.innerText("main")).includes(text)) out.push(`${name}: no "${text}"`); await p.context().close();
     }
     say("a swap says the right thing in every state", !out.length, out.join("; "));
+  },
+  async "a swap that is only announced stands there with its source, and nothing to buy"() {
+    const w = BASE.offers.soon[0], out = [], look = async (name, change) => { const p = await open(name, page(name, real(change)), {seed: L}); await offers(p); const text = await p.innerText("section:has(> h2:text-is('Swaps'))"), links = await p.$$eval("section:has(> h2:text-is('Swaps')) a", a => a.map(x => [x.href, x.innerText])); await p.context().close(); return [text, links]; };
+    let [text, links] = await look("soon", D => { D.offers.swaps = []; });
+    for (const t of ["None is open right now", "Announced, not started yet", `${w.name} plans a swap`, w.what, `Expected ${w.when}.`, "Don't buy anything for it yet"]) if (!text.includes(t)) out.push(`no "${t}"`);
+    if (!links.some(([href, t]) => href === w.url && t.includes(w.source))) out.push("no link to the source"); if (text.includes("Buy up to")) out.push("it says to buy");
+    [text, links] = await look("soon-late", D => { D.offers.soon[0].late = true; D.offers.soon[0].what = "<img src=x onerror='document.title=1'>"; D.offers.soon[0].url = "javascript:alert(1)"; });
+    if (!text.includes(`It was expected ${w.when}, but it hasn't started.`)) out.push("late: it doesn't say so"); if (!text.includes("<img src=x")) out.push("late: words can become a picture"); if (links.some(([href]) => href.startsWith("javascript"))) out.push("late: a bad link");
+    [text] = await look("soon-none", D => { D.offers.soon = []; D.offers.swaps = []; }); if (text.includes("Announced")) out.push("none: a headline without a list");
+    say("a swap that is only announced stands there with its source, and nothing to buy", !out.length, out.join("; "));
   },
   async "a swap says the right thing on every day"() {                    /* with the engine's own output: nothing in the data is changed, only the clock */
     const o = BASE.offers.swaps[0], p = await open("swap", page("swap", real(D => { D.offers.cash = []; })), {seed: S}), out = [];

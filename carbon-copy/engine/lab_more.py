@@ -36,7 +36,16 @@ WHAT HAPPENS THEN. If it passes, the app says for such offers that more than 99 
 
 ONLY FOR INFORMATION, none of it decides: the same for $5,000 and $10,000. An account that keeps what it earns.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (one run, December 25, 2026): IT FAILED, in all three parts. It stays at 99 shares.
+The idea was half right: the companies did take a big part, 80% in the middle offer, and everything in 14 of 66. But the average is 71%, in 3 of 10 offers it was less than half, and in one it was 6%. A share
+that comes back is sold for 5% less than the company paid, on average. By itself it ended 0.8% behind the fund.
+So a share without the right to go first beat the fund by 1.4% on average (t 2.1, 60% better than it), one with it by 3.7%. Less than half, so part 1 failed. It also got worse: +4.1% from 2001 to 2008, +1.4% until 2017,
+and -0.7% since 2018.
+Bigger accounts earned a little more since 2001 in all six cases ($20,000 with half in one offer: 6.0% a year ahead instead of 5.6%), but in the last 10 years less in five of six (2.9% instead of 3.9%), and their worst
+years got much worse (13.6% behind the fund instead of 3.5%).
+So the right to go first is what makes these offers good. For three offers the files have no price afterwards (Quest Software, MDS, AuRico Gold). They count as missing and stayed at 99 shares."""
 import csv
 import json
 

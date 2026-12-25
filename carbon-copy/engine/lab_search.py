@@ -1,4 +1,4 @@
-"""The lab: which other papers promise something to owners of few shares? `python -m engine.lab_search count` or `... list <words> <kinds of papers>`
+"""The lab: which other papers promise something to owners of few shares? `python -m engine.lab_search count` or `... list <words> <kinds of papers> <first day>`
 
 It only counts and lists papers, with the full-text search of the SEC's own website (2001 until today). No prices, no results, so it isn't a test. It only runs where CONTACT_EMAIL is set.
 
@@ -6,6 +6,7 @@ Why: the only thing that passed fair tests are offers in which owners of fewer t
 prospectus of a swap. If other kinds of papers make such a promise often enough, they are worth a test of their own."""
 import sys
 from collections import Counter
+from datetime import date
 
 from . import config
 from .sources.sec import SEARCH, SEC
@@ -31,11 +32,11 @@ def count(client, say=print):
         say(f"COUNT {words}: {x['hits']['total']['value']} papers, since 2017 {new['hits']['total']['value']}. " + ", ".join(f"{k} {n} ({late.get(k, 0)})" for k, n in kinds.items()))
 
 
-def listing(client, words, forms, say=print):
+def listing(client, words, forms, since=SINCE, say=print):
     """One line for each paper: day, form, number of the paper, companies."""
     start, seen, years = 0, set(), Counter()
     while start < MOST:
-        x = ask(client, words, forms, start)
+        x = ask(client, words, forms, start, since, str(date.today()))
         hits = x["hits"]["hits"]
         for h in hits:
             s = h["_source"]
@@ -49,11 +50,11 @@ def listing(client, words, forms, say=print):
     say(f"DONE {words} in {forms or 'everything'}: {len(seen)} papers. {dict(sorted(years.items()))}")
 
 
-def main(what="count", words="", forms=""):
+def main(what="count", words="", forms="", since=SINCE):
     client = SEC(config.load())
     if client.ready():
         sys.exit(client.ready())
-    count(client) if what == "count" else [listing(client, w.strip(), forms) for w in words.split("|")]
+    count(client) if what == "count" else [listing(client, w.strip(), forms, since) for w in words.split("|")]
 
 
 if __name__ == "__main__":

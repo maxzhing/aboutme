@@ -1,6 +1,7 @@
 """Special offers: papers written by hand, no real company and no network."""
 import json
 import re
+import tomllib
 from datetime import date, datetime, timedelta
 
 import numpy as np
@@ -295,6 +296,38 @@ def test_an_offer_that_an_older_reader_had_read(cfg, store):
     store.set("special", x)
     b = go(store, cfg, q, "2026-09-18")["cash"][0]
     assert (b["low"], b["high"], b["many"]) == (10.0, 11.5, False) and store.get("special")["offers"]["money"]["repriced"] == []     # it's read again from the start
+
+
+def test_a_swap_that_is_only_announced(cfg, store):
+    """The list by hand is in order, and an entry goes away as soon as the real papers are there."""
+    with open(config.ROOT / "offers.toml", "rb") as f:
+        rows = tomllib.load(f)["swap"]
+    for w in rows:
+        assert set(w) == {"name", "sym", "cik", "what", "when", "late", "day", "source", "url"} and isinstance(w["cik"], int), w
+        assert w["day"] <= str(date.today() + timedelta(1)) and w["day"] < w["late"] and date.fromisoformat(w["late"]) and w["url"].startswith("https://"), w
+    assert special.announced(store) == rows
+    mine = dict(name="Big Tools", sym="BIG", cik=1, what="It plans a swap.", when="in the fall", late="2026-10-01", day="2026-09-01", source="Its own words", url="https://example.com/plan")
+    other = mine | dict(name="Later Tools", sym="LATE", cik=77)
+    store.set("swaps_watch", [mine, other])
+    assert [(w["name"], w["late"]) for w in special.build(store, cfg, NOW)["soon"]] == [("Big Tools", False), ("Later Tools", False)]
+    assert [w["name"] for w in go(store, cfg, SEC(), "2026-09-15")["soon"]] == ["Later Tools"]                                     # the first one has started
+    assert [w["late"] for w in special.build(store, cfg, datetime(2026, 10, 1, 6, 20, tzinfo=cal.ET))["soon"]] == [True]
+    store.set("swaps_watch", [mine | dict(day="2026-09-20")])
+    assert len(special.build(store, cfg, NOW)["soon"]) == 1                                                                        # a second swap of the same company, announced after the first one
+
+
+def test_the_partner_goes_into_the_new_company(cfg, store):
+    """Like Eaton and Dana: the new company has a bracket in its name, and the partner's shares turn into its own, one for one."""
+    q = SEC()
+    q.lists["2026-09-14"][0] = ("424B3", "Little (USA) Corp", 2, "book")
+    q.docs["swap"] = [("SC TO-I", COVER.replace("Little Tools Holdings, Inc.", "Little (USA) Corporation"))]
+    q.pages["book"] = (BOOK.replace("Little Tools common stock", "SpinCo common stock").replace("Little Tools under", "Partner Parts under").replace("LTL", "PART") + "<p>Little (USA) Corporation is SpinCo. In the Merger, each outstanding share of "
+                       "Partner Parts common stock will be converted into the right to receive a number of shares of SpinCo common stock equal to the Merger Exchange Ratio of one.</p>")
+    store.put("companies", [dict(sym="PART", cik=5, name="Partner Parts Inc. Common Stock")])
+    store.put("prices", [dict(sym="PART", day="2026-09-14", c=20.0, src="massive")])
+    o = go(store, cfg, q, "2026-09-15")["swaps"][0]
+    assert (o["sym"], o["new"], o["partner"], o["end"], o["first"], o["worth"]) == ("BIG", "PART", "Partner Parts", "2026-10-09", True, [1.08, 1.08])
+    assert special.named("Little (USA) Corp", "Little (USA) Corporation, a daughter") == 1 and special.named("Little (USA) Corp", "Little (USA)Corpse") == 0
 
 
 def test_a_prospectus_that_comes_later(cfg, store):

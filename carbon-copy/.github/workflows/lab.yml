@@ -9,7 +9,7 @@ on:
         options: [prices, lost, offers, count, list]
         default: prices
       first:
-        description: "offers: the first morning"
+        description: "offers: the first morning. list: papers from this day on, the oldest are from 2001-01-01"
         default: "2026-09-10"
       last:
         description: "offers: the last morning"
@@ -44,4 +44,4 @@ jobs:
       - if: inputs.what == 'count'
         run: uv run --no-dev python -m engine.lab_search count
       - if: inputs.what == 'list'
-        run: uv run --no-dev python -m engine.lab_search list "$WORDS" "$FORMS"
+        run: uv run --no-dev python -m engine.lab_search list "$WORDS" "$FORMS" "$FIRST"

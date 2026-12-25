@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39771,
+ "tried_before": 39773,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -239,6 +239,20 @@
    "result": "54 offers from 2008 to 2024, each one 4.7% better than the fund on average, and 78% of them were ahead of it",
    "verdict": "good",
    "say": "It passed. The companies that had no part in finding the lead show it too. But 51 of the 54 are from 2008 to 2016, and since 2023 only 1 to 3 offers a year were still worth buying"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "These offers, bought on the first good day and not on one fixed day",
+   "result": "155 purchases, each one 4.5% better than the fund on average, and 79% of them were ahead of it",
+   "verdict": "bad",
+   "say": "Failed. The money was tied up twice as long, so an account was less far ahead lately. With $5,000 and at most a quarter in one offer it was 3.6% a year more than the fund in the last 10 years, and 4.9% with the old rule"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "More than 99 shares in these offers, if the company picks the price from a range",
+   "result": "A share that doesn't go first was 1.4% better than the fund on average, and one that goes first 3.7%, in the same 68 offers",
+   "verdict": "bad",
+   "say": "Failed. The companies took only 71% of such shares on average, and the rest came back worth less. So it stays at 99 shares at most"
   },
   {
    "group": "A lead with little luck in it? December 2026",

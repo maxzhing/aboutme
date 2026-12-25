@@ -91,6 +91,7 @@ If the newest memory is ever damaged, the next run uses the copy before it, as l
 |---|---|
 | `config.toml` | Every number and limit, with what it means. The learning part never changes it |
 | `ipos.toml` | The famous companies it follows on their way to the stock market, and what was said about them, with links |
+| `offers.toml` | Swaps that a company has announced but not started yet, with links |
 | `engine/special.py` | The lookout for special offers: it reads the SEC's new papers every morning and only shows what it finds |
 | `engine/lab*.py` | The tests of new ideas, each with its plan, its pass rule and its result. On GitHub, the **Lab** button runs the ones that need the SEC |
 | `themes.toml`, `voices.toml` | The booms it watches and the official accounts it reads when X is on |

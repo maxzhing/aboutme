@@ -9,10 +9,11 @@ before). The days and prices that it names are the ones of those rules. The read
 day to buy it knew the right price in 418, the right day in 422, and all 7 that were called off. Four have two prices for two kinds of shares, and it says so."""
 import html
 import re
+import tomllib
 from collections import Counter
 from datetime import date, timedelta
 
-from . import cal
+from . import cal, config
 from .sources import Down, SourceError
 from .sources.sec import SECOffers
 
@@ -120,7 +121,7 @@ dollars = lambda x: float(x.replace(",", ""))
 FIRST = (r"first|priority|preference|regardless of|without (?:regard to |being subject to )?prorat|not be subject to prorat|before prorat|other than (?:tenders by )?odd|except (?:for|that)[^.]{0,60}odd|exception of[^.]{0,40}odd")
 
 
-ENDINGS = {"inc", "corp", "corporation", "co", "company", "ltd", "limited", "llc", "plc", "lp", "sa", "nv", "trust", "holding", "holdings", "group", "new"}
+ENDINGS = {"inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "llc", "plc", "lp", "sa", "nv", "trust", "holding", "holdings", "group", "new"}
 SAME = r"not have any special pro|will not (?:receive|have|be given) (?:any )?(?:priority|preference)|odd lots? (?:tenders )?(?:will|shall|are)(?: also)? (?:be )?subject to (?:the same )?pro"         # small owners aren't treated better
 OTHER = r"\b(?:preferred|notes|debentures|warrants?|options?|bonds|limited partner|restricted stock|rights to)\b"
 
@@ -143,7 +144,7 @@ def named(name, t):
     words = [w for w in re.split(r"[\s,.&]+", re.sub(r"/\w+/?", " ", name)) if w]
     while words and words[-1].lower() in ENDINGS:
         words.pop()
-    return len(re.findall(r"(?i)\b" + r"[\s,.&-]+".join(map(re.escape, words[:3])) + r"\b", t)) if len(" ".join(words)) > 2 else 0
+    return len(re.findall(r"(?i)(?<!\w)" + r"[\s,.&-]+".join(map(re.escape, words[:3])) + r"(?!\w)", t)) if len(" ".join(words)) > 2 else 0
 
 
 def ranges(t):
@@ -461,6 +462,15 @@ def cash(s, cfg, o, price, end, buy):
     return out
 
 
+def announced(s):
+    """Swaps that haven't started yet. A person wrote them down in offers.toml. The demo brings its own, all made up."""
+    mine = s.get("swaps_watch")
+    if mine is not None:
+        return mine
+    with open(config.ROOT / "offers.toml", "rb") as f:
+        return tomllib.load(f)["swap"]
+
+
 def build(s, cfg, now):
     """The one that ends first on top. One that is over stays for some days, so that its last step isn't forgotten."""
     x, c, today, rows = s.get("special") or {}, cfg["special"], now.date(), []
@@ -473,8 +483,10 @@ def build(s, cfg, now):
     rows.sort(key=lambda r: r["end"] or "9999")
     low = cfg["universe"]["min_price"]
     cheap = [r for r in rows if r["kind"] != "swap" and r["price"] and (r.get("was") or r["price"]) < low]
+    started = lambda w: any(o.get("kind") == "swap" and o.get("cik") == w["cik"] and o["filed"] >= w["day"] for o in (x.get("offers") or {}).values())
+    soon = [{k: w[k] for k in ("name", "sym", "what", "when", "day", "source", "url")} | dict(late=str(today) >= w["late"]) for w in announced(s) if not started(w)]
     return dict(day=x.get("day"), missed=x.get("missed"), odd=x.get("odd") or [], swaps=[r for r in rows if r["kind"] == "swap"], cash=[r for r in rows if r["kind"] != "swap" and r not in cheap],
-                cheap=len(cheap), low=low, least=c["least"], buy_days=c["buy_days"], sell_days=c["sell_days"], back_days=c["back_days"], look_days=c["look_days"], cheaper=c["cheaper"])
+                soon=soon, cheap=len(cheap), low=low, least=c["least"], buy_days=c["buy_days"], sell_days=c["sell_days"], back_days=c["back_days"], look_days=c["look_days"], cheaper=c["cheaper"])
 
 
 def main(first, last):

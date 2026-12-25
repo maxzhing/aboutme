@@ -262,6 +262,8 @@ class World:
             both[key] = one(i, id=key, kind=kind, filed=d(-ago), planned=last, end=d(20 - ago + longer), moved=[[last, d(20 - ago + longer)]] if longer else [], off=d(off - ago) if off else None, paid=round(was * paid, 2) or None,
                             **(dict(part=98.0, value=round(was * low / .98, 2), value_day=d(-ago - 1)) if kind == "fund" else dict(low=round(was * low, 1), high=round(was * high, 1))))
         store.set("special", dict(day=str(end), at=f"{end}T06:21:00", until=str(end), missed=None, seen=11, books=[], odd=[], offers=both))
+        store.set("swaps_watch", [dict(name="Sample Motors", sym="SMPL", cik=1, what="It wants to join its made-up business with parts with another made-up company. Its owners will be able to trade their shares for shares of that one. Whoever owns fewer than 100 and "
+                                        "trades all of them goes first.", when="next spring", late=far(120), day=far(-20), source="The Example Times", url="https://example.com/motors")])
 
 
 def small_market(**kw):

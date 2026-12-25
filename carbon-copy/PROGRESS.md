@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,771 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,773 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -225,8 +225,8 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
-The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Six rounds looked for that.
-Four failed and two passed, and both of those are written promises. Each plan and pass rule was committed before the first result.
+The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Eight rounds looked for that.
+Six failed and two passed, and both of those are written promises. Each plan and pass rule was committed before the first result.
 
 **The two that passed, together.** Offers of companies in which owners of fewer than 100 shares go first: swaps (round 16) and offers that pay money (rounds 11 and 17). 182 of them since 2001 were worth
 it on the day to buy, 4.6 a year in the last 10 years. How far a whole account would have been ahead of the fund each year since 2001, and in brackets in the last 10 years and since 2023:
@@ -294,6 +294,23 @@ switched off, because the owner starts it.** Tried on the old offers as if it ha
 | 10% | +3.2% | +1.4% | +0.9% | 24 of 26 |
 | 25% | +5.4% | +2.0% | +2.3% | 22 of 26 |
 | 50% | +6.7% | +1.9% | +1.9% | 23 of 26 |
+
+**What came after that: two ways to get more out of the same offers. Both failed, so the rule stays as it is.**
+
+| | Offers | Better than the fund | Average lead | Why it failed |
+|---|---|---|---|---|
+| Nineteenth round (`engine/lab_first.py`, 1 try): buy on the first good day, not on one fixed day | 155 | 79% | +4.5% | The money is away for 23 trading days, not 11, and only 23 offers more came. $5,000 with a quarter in one offer: +3.6% a year in the last 10 years, +4.9% with the old rule |
+| Twentieth round (`engine/lab_more.py`, 1 try): more than 99 shares, if the company picks the price from a range | 68 | 60% | +1.4% | Such a share isn't first. The companies took 71% of them on average, and the rest was sold for 5% less. In the same offers a share that goes first made +3.7% |
+
+An eighteenth idea was put aside before any price was looked up: companies that go private and pay owners of few shares a fixed price. Of 367 such deals since 2001 only 7 since 2012 could have been bought.
+
+**Are there other promises to small owners?** The SEC's text search was asked for all of them since 2001 (`engine/lab_search.py`). No other kind of paper has them often enough. Mergers that pay small owners in
+cash come closest, with about 45 in 26 years. The table of 36 swaps is nearly complete: one is possibly missing (CVR Energy for CVR Refining, 2018).
+
+**But the search found the next big swap.** Eaton wants to give its owners shares of its car and truck parts business for Eaton shares, and that business then joins with Dana. The draft of November 30, 2026 has the
+rule for owners of fewer than 100 shares, and expects it in the first four months of 2027. `offers.toml` holds such announced swaps, written down by hand with their source, and the app shows them until the real
+papers come. A rehearsal with that draft and made-up numbers in its blanks found a mistake in the reader: it couldn't find a new company whose name ends with a bracket, like "Mobility (USA) Corp", so it would
+have missed the terms. It's fixed, and a test keeps it that way.
 
 **Twelfth round: hundreds of small bets around days that are known long before** (`engine/lab_dates.py`, S&P 500 companies, 2007 to 2026, 3 tries):
 
