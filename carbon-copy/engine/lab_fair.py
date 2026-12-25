@@ -116,13 +116,13 @@ def choices(table: dict, days: list, stop: dict, size: int, rule=pick) -> dict:
     return {d: [] if stop[d] else rule(table[d], size) for d in days[:-1]}
 
 
-def account(chosen: dict, days: list, index: dict, less: float = LESS, like_the_fund=frozenset()) -> dict:
-    """{report day: (what $1 in the rule became, what $1 in the fund became, stocks it buys)}. At every report the money is split again, in equal parts."""
+def account(chosen: dict, days: list, index: dict, less: float = LESS, like_the_fund=frozenset(), most: float = 1.) -> dict:
+    """{report day: (what $1 in the rule became, what $1 in the fund became, stocks it buys)}. At every report the money is split again, in equal parts, and at most `most` of it goes into one stock."""
     total, own, fund, out = 1., {}, 0., {}
     for d, n in zip(days, days[1:]):
         want = chosen[d]
         out[d] = (total, index[d] / index[days[0]], len(want))
-        target = {r["id"]: total / len(want) for r in want}
+        target = {r["id"]: total * min(1 / len(want), most) for r in want}
         rest = total - sum(target.values())
         cost = SIDE * (sum(abs(target.get(i, 0) - own.get(i, 0)) for i in {*target, *own}) + abs(rest - fund))
         keep, move = 1 - cost / total, index[n] / index[d]
@@ -139,14 +139,14 @@ def best(chosen: dict, days: list, index: dict) -> frozenset:
     return frozenset((d, i) for _, d, i in x[:math.ceil(BEST * len(x))])
 
 
-def verdict(chosen: dict, days: list, index: dict, less: float) -> dict:
-    line = account(chosen, days, index, less)
+def verdict(chosen: dict, days: list, index: dict, less: float, most: float = 1.) -> dict:
+    line = account(chosen, days, index, less, most=most)
     every = by_year(line)
     owned = {n[:4] for d, n in zip(days, days[1:]) if chosen[d]}          # the years in which it owned stocks at least for a part
     year = np.array([v for y, v in every.items() if y in owned])
     eras = [(name, float(np.mean([v for y, v in every.items() if a <= int(y) <= b]))) for name, a, b in ERAS]
     t, ahead = float(year.mean() / year.std(ddof=1) * len(year) ** .5), float((year > 0).mean())
-    rest = float(np.mean(list(by_year(account(chosen, days, index, less, best(chosen, days, index))).values())))
+    rest = float(np.mean(list(by_year(account(chosen, days, index, less, best(chosen, days, index), most)).values())))
     path = np.array([v[0] for v in line.values()])
     leads = [r["next"] - index[n] / index[d] for d, n in zip(days, days[1:]) for r in chosen[d] if r["next"] is not None]
     parts = dict(always=all(v > 0 for _, v in eras), account=ahead >= YEARS and t >= T, not_a_few=rest > 0)
