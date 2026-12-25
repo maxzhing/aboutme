@@ -35,7 +35,20 @@ those months shouldn't show it.
 THE CATCHES. Some funds that ended are missing from the list (see round thirteen). Most of these funds hold bonds, so in a January in which stocks jump, the account falls behind however well the funds do. Many of them borrow money to
 own more, so they fall harder in a crash. And 24 results are few.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (December 25, 2026, one run, nothing changed afterwards). IT FAILED, parts 3 and 5. The 24 turns of the year, after costs:
+                       over the S&P 500 fund     over all usable funds
+  all 24               +3.62% (t 3.7)            +0.90% (t 1.1)
+  2002 to 2009         +4.66%                    -0.79%
+  2010 to 2017         +3.68%                    +2.15%
+  2018 to 2025         +2.51%                    +1.34%
+It was ahead in 16 of 24 years, and 18 were needed. Without its 2 best years it's +2.66%. The worst was -4.4% (January 2024), the best +15.4% (January 2009).
+For information: 20 funds +3.06% (ahead in 18 years), all usable funds together +2.89% without costs (18 years; +5.88%, +1.54%, +1.25%), the ten best funds of the year +2.52% (18 years), trades at 0.5% each +2.97%. At the end of
+the other eleven months the same rule made between -2.79% (September) and +3.21% (March), and -0.23% on average.
+
+WHAT IT SAYS. The turn of the year really was good for these funds, and that's what the three studies say too. But it wasn't steady: most of them hold bonds, so whether the account was ahead depended on what the S&P 500 itself did in
+January. And it wasn't only the losers: the funds that had the best year did well too, and until 2009 all funds together did better than the losers. So nothing changes in the program, as the plan says."""
 import json
 
 import numpy as np
