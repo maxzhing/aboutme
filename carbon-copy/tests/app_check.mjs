@@ -124,6 +124,7 @@ const idle = D => { for (const m of Object.values(D.modes)) m.tickets = m.ticket
 const unfold = p => p.evaluate(() => document.querySelectorAll("#plain details").forEach(d => { d.open = true; }));
 const offers = async p => { await p.click("#plain [data-go=offers]"); await p.waitForSelector("h1:text('Special offers')"); };
 const all = async p => { await offers(p); await p.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; })); };
+const fee = n => async p => { await offers(p); await p.click(`[data-fee="${n}"]`); await p.locator(`[data-fee="${n}"]`).scrollIntoViewIfNeeded(); };
 const tap = sel => async p => { await tab("board")(p); await p.click(sel); };
 /* the practice account that does only special offers. "every" has one line for each thing that it can do, hold and order */
 const OWN = {
@@ -167,7 +168,7 @@ const states = {
   "ipos-half-missing": [real(D => { Object.assign(D.ipos, {missed: ["finnhub", "hackernews", "sec"], dates: null}); const r = D.ipos.soon.find(r => r.stage === "papers"); Object.assign(r, {stage: "none", gone: "2026-11-30"}); }), S, tab("ipos")],
   "ipos-no-dates": [real(D => { D.ipos.dates = []; }), L, tab("ipos")], "plain-ipo-papers": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage !== "dated"); }), S], "plain-ipo-slow": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "papers"); D.ipos.soon[0].papers.day = "2026-08-01"; }), S], "plain-ipo-secret": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "secret"); }), L],
   "plain-ipo-just-opened": [real(D => { Object.assign(D.ipos.open[0], {days: 2, name: "Made-up Minds"}); D.ipos.soon = D.ipos.soon.filter(r => r.stage === "none"); }), L],
-  "offers": [real(), L, offers], "offers-none": [real(D => { Object.assign(D.offers, {swaps: [], cash: [], cheap: 2}); }), L, offers], "offers-gone": [real(D => { delete D.offers; }), L], "offers-all-swaps": [real(), S, async p => { await offers(p); await p.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; })); }],
+  "offers": [real(), L, offers], "offers-fee": [real(), L, fee(38)], "offers-fee-some": [real(), {...L, budget: 2500}, fee(38)], "offers-fee-rich": [real(), {...L, budget: 20000}, fee(25)], "offers-tiny-budget": [real(), {...L, budget: 3}, offers], "offers-none": [real(D => { Object.assign(D.offers, {swaps: [], cash: [], cheap: 2}); }), L, offers], "offers-gone": [real(D => { delete D.offers; }), L], "offers-all-swaps": [real(), S, async p => { await offers(p); await p.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; })); }],
   "offers-first-look": [real(D => { Object.assign(D.offers, {day: null, swaps: [], cash: []}); }), L, offers], "offers-half-missing": [real(D => { Object.assign(D.offers, {missed: "The SEC didn't answer", odd: [{company: "Example Robots, Inc.", url: "https://example.com/odd", day: D.status.data_day, why: "KeyError"}]}); Object.assign(D.offers.cash[0], {part: 95.5, low: null, high: null, most: null, worth: null, kind: "fund"}); }), L, offers],
   ...Object.fromEntries([["wait", {}], ["buy", {buy: 0}], ["leave", {buy: 0, worth: [1.012, 1.012]}], ["leave-no-price", {buy: 0, worth: null}], ["tell", {buy: -1, last: 4}], ["turn", {buy: -1, last: 4, worth: [.973, .973]}], ["hold", {buy: -9, last: -2}], ["sell", {buy: -12, last: -5, sell: 0}], ["off", {off: 0}], ["over", {buy: -14, last: -7, sell: -1}],
     ["unread", {end: null, last: null, buy: null, sell: null, partner: null, worth: null, book: null}], ["everyone", {first: false}], ["late", {buy: null}]].flatMap(([name, set]) => { const D = real(D => { const o = D.offers.swaps[0]; D.offers.cash = []; for (const [k, v] of Object.entries(set)) o[k] = typeof v === "number" ? plus(BASE.made_at, v).slice(0, 10) : v; });
@@ -486,6 +487,27 @@ const acts = {
     if (!text.includes(`Left out: 2 more offers for a stock under $5.50. And the offers of Maple Example and <img src=x onerror='document.title=1'>${why}`) || title === "1") out.push("two of them");
     if ((await look("left-none", D => { D.offers.cheap = 0; delete D.offers.taxed; }))[0].includes("Left out")) out.push("none, but it says so");
     say("the page says which offers are left out, and why", !out.length, out.join("; "));
+  },
+  async "what the broker takes"() {                                      /* the engine's own numbers, for every fee and every size of account */
+    const m = BASE.exams.offers, out = [], sure = x => (Math.abs(x) < .0005 ? "" : x > 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%", box = p => p.locator("section.panel:has(> h2:text-is('How much money?'))"), p = await open("fee", page("fee", real()), {seed: L});
+    for (const [budget, size] of [[100, 1000], [2400, 2500], [5000, 5000], [9000, 10000], [1e6, 20000]]) {
+      await p.evaluate(b => { const s = JSON.parse(localStorage.getItem("carbon-copy")); s.budget = b; localStorage.setItem("carbon-copy", JSON.stringify(s)); }, budget); await p.reload(); await p.waitForSelector("body[data-ready]"); await offers(p);
+      for (const f of ["0", ...Object.keys(m.fees)]) {
+        await p.click(`[data-fee="${f}"]`); const text = await box(p).innerText(), rows = (+f ? m.fees[f] : m.sizes).find(s => s[0] === size)[1], cells = await box(p).locator("tbody tr").evaluateAll(r => r.map(x => [...x.children].slice(1).map(c => c.innerText)));
+        if (JSON.stringify(cells) !== JSON.stringify(rows.map(r => r.slice(1, 4).map(sure))) || !text.includes(`With $${size.toLocaleString("en-US")} and`)) out.push(`$${budget}, fee $${f}: other numbers`);
+        if ((+f > 0 && rows.every(r => r[2] <= 0)) !== text.includes("it isn't worth it") || !+f !== text.includes("With a fee of $38 the line")) out.push(`$${budget}, fee $${f}: other words`);
+        if (await p.locator("[data-fee][aria-pressed=true]").count() !== 1 || !await p.evaluate(f => document.activeElement?.dataset.fee === f, f)) out.push(`$${budget}, fee $${f}: the button`);
+      }
+    }
+    await p.context().close();
+    for (const [name, seed, list] of [["cash-wait", {...L, budget: 1000}, "Offers that pay money"], ["offers-wait", {...L, budget: 1000}, "Swaps"], ["cash-buy", L, "Offers that pay money"], ["offers-buy", {...L, budget: 3}, "Swaps"]]) {
+      const D = states[name][0], o = (list === "Swaps" ? D.offers.swaps : D.offers.cash)[0], q = await open(name + "-fee", page(name + "-fee", D), {seed}), first = await q.innerText("#plain"), usd = x => "$" + x.toLocaleString("en-US", x < 10 ? {minimumFractionDigits: 2, maximumFractionDigits: 2} : {maximumFractionDigits: 0});
+      const price = Math.min(o.price, o.most || o.price), pay = o.kind === "range" ? (Math.max(o.low, price) + o.high) / 2 : o.kind === "swap" ? price * o.worth[0] : o.low, each = o.kind === "swap" ? price * (o.worth[0] * .999 - 1.001) : pay - price * 1.001, n = Math.floor(seed.budget / price);
+      await offers(q); const text = await q.innerText(`section:has(> h2:text-is('${list}'))`), want = [`99 shares would bring about ${usd(99 * each)} more than they cost`, n >= 99 ? "Your broker's fee comes off that" : n ? `about ${usd(n * each)}.` : `One costs more than your $${seed.budget}.`];
+      for (const w of want) if (!text.includes(w)) out.push(`${name}: no "${w}"`);
+      if (name.endsWith("buy") && !first.includes(`if its fee is much smaller than what this should bring: about ${usd(99 * each)} with 99 shares${n && n < 99 ? `, or ${usd(n * each)} with your $${seed.budget}` : ""}.`)) out.push(`${name}: nothing about the fee on the first page`); await q.context().close();
+    }
+    say("what the broker takes", !out.length, out.slice(0, 6).join("; "));
   },
   async "the practice account for special offers"() {                     /* first with the engine's own numbers, then with every line that it can write */
     const a = BASE.offers.own, out = [], money = v => "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), panel = p => p.locator("section.panel:has(> h2:text-is('A practice account that does only this'))"), end = a.marks[a.marks.length - 1], gap = end[1] - end[2], over = a.did.filter(d => d.gain != null);

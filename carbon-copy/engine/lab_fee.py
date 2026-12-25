@@ -29,7 +29,20 @@ the lead. Either way the table in the app shows the lead with a fee too. The thi
 
 ONLY FOR INFORMATION: other fees, other parts, the years since 2023, and how many offers are left.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (December 25, 2026, one run, nothing changed afterwards). IT FAILED, parts 1 and 3. The lead a year with $38 for each offer and at most half of the money in one, since 2001 | in the last 10 years:
+              without looking at the fee     with the rule      ahead in       offers a year (last 10 years)
+  $1,000          -19.1% | -17.1%            +2.0% | +1.0%      13 of 18       0.7 instead of 7.3
+  $2,500           +1.8% |  -1.0%            +6.2% | +2.6%      20 of 24       3.0
+  $5,000           +6.0% |  +2.3%            +7.0% | +3.0%      19 of 24       3.8
+  $10,000          +6.3% |  +3.1%            +6.2% | +2.6%      20 of 25       4.2
+  $20,000          +4.7% |  +3.1%            +4.6% | +2.5%      21 of 25       4.7
+It was never behind the fund on average (part 2), and it saves small accounts from a big loss. But with $10,000 and more it made less than simply taking part in everything, because the offers that it leaves out brought more than
+they should have. And with $1,000 it was ahead in only 13 of 18 years. So the rule isn't built in.
+
+WHAT STAYS. The fee itself. Without one, $5,000 with half in each offer made 8.0% a year more than the fund in the last 10 years. With $38 for each offer it's 2.3%, and with $1,000 or less nothing is left of the lead. The app says so
+now next to every offer, and its table shows the lead with a fee."""
 import json
 
 import numpy as np

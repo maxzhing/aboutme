@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,778 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,779 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -226,10 +226,11 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
 The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Eleven rounds looked for that.
-Eight failed and three passed, and all three of those are written promises. A twelfth was one more small exam for these three, and it passed too. Each plan and pass rule was committed before the first result.
+Eight failed and three passed, and all three of those are written promises. Two more rounds looked again at these three: one more small exam, which they passed, and the broker's fee, which takes most or all of the lead away from a
+small account. Each plan and pass rule was committed before the first result.
 
 **The three that passed, together.** Offers of companies in which owners of fewer than 100 shares go first: swaps (round 16) and offers that pay money (rounds 11, 17, 21 and 24). 265 of them since 2001 were worth
-it on the day to buy, 7.7 a year in the last 10 years, and 203 did better than the fund. How far a whole account would have been ahead of the fund each year since 2001, and in brackets in the last 10 years and since 2023:
+it on the day to buy, 7.7 a year in the last 10 years, and 203 did better than the fund. How far a whole account would have been ahead of the fund each year since 2001, and in brackets in the last 10 years and since 2023, **if the broker takes nothing for it**:
 
 | At most in one offer | $5,000 | $10,000 | $20,000 |
 |---|---|---|---|
@@ -241,8 +242,22 @@ it on the day to buy, 7.7 a year in the last 10 years, and 203 did better than t
 It was ahead in 24 of 26 years. The worst year was 0.6% behind with 10% in one offer, 1.6% with 25%, 3.2% with 50% and 6.4% with all of it. The goal was fixed before the last round: at least 5% a
 year since 2001 and in the last 10 years, and ahead in 4 of 5 years. Accounts of $5,000 and $10,000 reach it with half of the money in one offer, $20,000 only with all of it. With a quarter $5,000
 just misses it. **It has become quieter:** since 2023 the lead was only about 2% a year with a quarter and 3.5% with half, and all of that comes from 4 swaps. The 12 offers of money since then made as much as the fund. At most
-99 shares count, so it's a lead for small accounts.
-The money has to be in one single stock for more than two weeks each time, someone has to tell the broker, and taxes and fees aren't in it. And it's a past-data test, so nobody can promise it.
+99 shares count, so it's a lead for small accounts, and with a broker's fee not even for the smallest (round 26, right below).
+The money has to be in one single stock for more than two weeks each time, someone has to tell the broker, and taxes aren't in it. And it's a past-data test, so nobody can promise it.
+
+**Twenty-sixth round: what the broker takes. The rule for it failed, but the fee itself matters a lot** (`engine/lab_fee.py`, 1 try). All tests above had left out what a broker takes for handing the shares in. Some take nothing. One
+large broker's price list says $38 for each offer, another one $100. 99 shares in an offer of money brought $142 more than the fund on average, and $53 in the middle case. So with $38 for each offer the same table says:
+
+| At most in one offer | $1,000 | $2,500 | $5,000 | $10,000 | $20,000 |
+|---|---|---|---|---|---|
+| 10% of the money | −32.3% (−21.5%, −10.5%) | −11.4% (−9.2%, −5.6%) | −3.8% (−3.7%, −2.6%) | +0.1% (−0.8%, −0.9%) | +1.4% (+0.3%, 0.0%) |
+| 25% | −28.4% (−22.9%, −13.9%) | −5.4% (−5.9%, −4.4%) | +1.6% (−0.7%, −1.3%) | +3.6% (+1.1%, +0.3%) | +3.2% (+1.5%, +0.9%) |
+| 50% | −19.1% (−17.1%, −12.9%) | +1.8% (−1.0%, −2.7%) | +6.0% (+2.3%, +0.6%) | +6.3% (+3.1%, +1.8%) | +4.7% (+3.1%, +2.8%) |
+| All of it | −2.7% (−6.9%, −7.7%) | +9.8% (+5.2%, +2.0%) | +10.6% (+7.3%, +4.1%) | +9.1% (+6.5%, +5.9%) | +7.0% (+6.5%, +6.8%) |
+
+The rule that was tried counts the fee as a part of the price, so a small account leaves out the offers that don't pay for it. With half in one offer it saved small accounts from the loss: +1.0% a year instead of −17.1% in the last 10
+years with $1,000, and +2.6% instead of −1.0% with $2,500. But from $10,000 on it made a little less than simply taking part in everything, and with $1,000 it was ahead in only 13 of 18 years. So it isn't built in. The app warns now next to every
+offer: what 99 shares should bring in dollars, and that the fee comes off it. Its table shows the lead with a fee too. The third practice account pays no such fee, and says so.
 
 **Twenty-first round: a better guess of what the company will pay. It passed too** (`engine/lab_guess.py`, 1 try). In an offer with a price range hardly anybody asks for less than the market pays, so the final
 price is often near the top. The old rule guessed the middle of the range and called many good offers too expensive. The new guess is the middle between what the stock costs and the top of the range. Its exam

@@ -248,6 +248,10 @@ def test_the_offers_of_money_follow_the_tested_rule(cfg):
             most = special.dearest(o, cfg, str(buy))
             assert lab_guess.who(r, buy, most) and not lab_guess.who(r, buy, most + .01), r["company"]
             higher += lab_guess.who(r, buy, most) == "new"
+            then = o | dict(low=lab_offers.terms(r, buy)[0], high=lab_offers.terms(r, buy)[1], repriced=[]) if o["kind"] != "fund" else o
+            for price in (most, round(most * .97, 2), most * 1.1):                                                                  # dearer than the rule allows: it counts from the highest price
+                guess, p = lab_guess.guess(r, buy, min(price, most)), min(price, most)
+                assert special.brings(then, price, cfg) == (pytest.approx(guess - p * (1 + L.COST), abs=1e-4), pytest.approx(guess, abs=1e-4)), r["company"]
         x = special.cash(Store(), cfg, dict(o, sym="NONE"), None, special.last_day(o, end), str(buy))
         assert (x["look"], x["back"]) == (str(days[last - L.LOOK + 1]), str(days[last + L.BACK])), r["company"]
         n += 1
@@ -285,6 +289,7 @@ def test_a_swap_from_its_first_paper_to_its_last_day(cfg, store):
     o = b["swaps"][0]
     assert (o["sym"], o["new"], o["name"], o["partner"], o["end"], o["first"], o["worth"]) == ("BIG", "LTL", "Big Tools", "Little Tools", "2026-10-09", True, [1.08, 1.08])
     assert (o["buy"], o["last"], o["sell"], o["price"], o["day"]) == ("2026-10-02", "2026-10-09", "2026-10-20", 80.0, "2026-09-14")
+    assert o["brings"] == (pytest.approx(80 * (1.08 * .999 - 1.001)), pytest.approx(86.4))                                          # $80 become $86.40, less the costs of two trades
     assert said == ["Looked for special offers. Open: 1 that swap shares, 0 that pay money."] and "fund" not in q.asked             # nobody can buy that fund on the stock market
     n = len(q.asked)
     assert go(store, cfg, q, "2026-09-15") == b and len(q.asked) == n                                                               # once a morning
@@ -301,6 +306,7 @@ def test_the_offer_of_money(cfg, store):
     b = go(store, cfg, SEC(), "2026-09-17")
     x = b["cash"][0]
     assert (x["name"], x["sym"], x["low"], x["high"], x["last"], x["worth"]) == ("Snack", "SNCK", 10.0, 11.5, "2026-10-14", [1.0101, 1.1616]) and b["cheap"] == 0
+    assert x["brings"] == (pytest.approx((x["low"] + x["high"]) / 2 - x["price"] * 1.001), 10.75)                                   # it costs less than the lowest price
     assert (x["buy"], x["look"], x["back"], x["most"], x["fit"], x["paid"], x["odd"]) == ("2026-10-07", "2026-10-12", "2026-10-21", 11.25, None, None, False)
     store.put("prices", [dict(sym="SNCK", day="2026-09-17", c=3.0, src="massive")])
     b = special.build(store, cfg, NOW + timedelta(3))

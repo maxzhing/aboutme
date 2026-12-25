@@ -59,3 +59,11 @@ def test_the_real_offers():
         for part, *numbers in table:
             v = B.account(r, start, part, 0)[0]
             assert np.allclose([v.mean(), v[-10:].mean(), v[-4:].mean()], numbers[:3], atol=.0006)
+    assert list(want["fees"]) == [str(f) for f in B.FEES[1:]] and all([s for s, _ in t] == [s for s, _ in want["sizes"]] for t in want["fees"].values())
+    for fee, sizes in want["fees"].items():                                                                     # what the app shows with a fee is the rule that takes part in everything
+        for start, table in sizes:
+            for part, a, b, c, won, worst in table:
+                v = B.account(r, start, part, int(fee), look=False)[0]
+                assert np.allclose([v.mean(), v[-10:].mean(), v[-4:].mean(), v.min()], [a, b, c, worst], atol=.0006) and (v > 0).sum() == won
+    usd = lambda swaps: [99 * x[2] * x[3] for x in r if (x[6] > 1.02) == swaps]
+    assert want["dollars"] == {k: [round(np.mean(usd(s))), round(np.median(usd(s)))] for k, s in (("money", False), ("swaps", True))}
