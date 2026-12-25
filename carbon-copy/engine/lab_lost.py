@@ -106,13 +106,15 @@ def table():
 
 
 # ---- one offer ----------------------------------------------------------------------------------------------------
-def follow(o, close, f, edge=L.EDGE):
-    """What the rule makes of one offer. close: the stock's closing price of each day, nan where the list has none. Returns why it wasn't bought, or (day, money back, price, result minus the fund, how it ended)."""
+def follow(o, close, f, edge=L.EDGE, b=None):
+    """What the rule makes of one offer. close: the stock's closing price of each day, nan where the list has none. b: buy on this day instead (engine/lab_first.py).
+    Returns why it wasn't bought, or (day, money back, price, result minus the fund, how it ended)."""
     days, fund = f[0], f[1]
     after = lambda d: int(np.searchsorted(days, np.datetime64(d), "right"))                        # the first trading day after d
     start, end, stop = after(o["filed"]), after(o["ended"]) - 1, after(o["stopped"]) if o["stopped"] else None
     aim = after(o["planned"] or o["ended"]) - 1 - L.LATE
-    b = next((aim + d for d in NEAR if np.isfinite(close[aim + d])), None)
+    if b is None:
+        b = next((aim + d for d in NEAR if np.isfinite(close[aim + d])), None)
     if aim < start or (stop is not None and b is not None and stop <= b):
         return "no time"
     if b is None:

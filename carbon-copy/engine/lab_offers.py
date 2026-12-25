@@ -185,13 +185,14 @@ def prices(syms, days):
 
 
 # ---- one offer ----------------------------------------------------------------------------------------------------
-def follow(o, p, f, late=False, edge=EDGE):
-    """What the rule makes of one offer. p: the stock (average, close, dividend, shares), f: the fund (days, close, average).
+def follow(o, p, f, late=False, edge=EDGE, b=None):
+    """What the rule makes of one offer. p: the stock (average, close, dividend, shares), f: the fund (days, close, average). b: buy on this day instead (engine/lab_first.py).
     Returns why it didn't buy, or (day of the purchase, price, result minus the fund, how it ended)."""
     days, fc, fa = f
     avg, close, div, shares = p
     end = np.searchsorted(days, np.datetime64(o["ended"]), "right") - 1    # the last trading day of the offer
-    b = np.searchsorted(days, np.datetime64(o["planned"] or o["ended"]), "right") - 1 - LATE if late else np.searchsorted(days, np.datetime64(o["filed"]), "right")        # planned: the end as it was known then
+    if b is None:
+        b = np.searchsorted(days, np.datetime64(o["planned"] or o["ended"]), "right") - 1 - LATE if late else np.searchsorted(days, np.datetime64(o["filed"]), "right")    # planned: the end as it was known then
     stop = np.searchsorted(days, np.datetime64(o["stopped"]), "right") if o["stopped"] else None                          # the first trading day after it was called off
     if b >= end or end >= len(days) or (stop is not None and stop <= b):
         return "no time"

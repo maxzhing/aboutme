@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from engine import lab_lost as Z, lab_offers as L
+from engine import lab_first as N, lab_lost as Z, lab_offers as L
 
 DAYS = np.arange("2020-01-01", "2020-03-01", dtype="datetime64[D]")        # every day counts as a trading day here
 FLAT = (DAYS, np.full(len(DAYS), 100.), np.full(len(DAYS), 100.))
@@ -217,3 +217,57 @@ def test_the_prices_from_the_lists_belong_to_the_offers():
     assert len(rows) > 2000 and all(who[r["accession"]] == r["ticker"] and r["day"] < r["list"] and float(r["close"]) > 0 for r in rows)
     assert len({(r["accession"], r["day"]) for r in rows}) == len(rows)
     assert len({r["accession"] for r in rows}) == 92
+
+
+# ---- round 19: the first good day --------------------------------------------------------------------------------
+def at(day):
+    return int(np.searchsorted(DAYS, np.datetime64(day)))
+
+
+def test_the_first_good_day_is_bought():
+    p = stock(10.8)                                                         # 11 is expected: 10.81 is 1.7% below, not enough before the last day
+    p[0][at("2020-01-15"):] = 10.6                                          # 10.61 is 3.5% below
+    b, back, price, x, how = N.files(OFFER, p, FLAT)
+    assert (str(DAYS[b]), str(DAYS[back]), price, how) == ("2020-01-15", "2020-02-08", 10.6, "paid") and x == pytest.approx(11.5 / (10.6 * 1.001) - 1 + SMALL)
+
+
+def test_on_the_last_day_1_percent_is_enough():
+    assert [str(DAYS[N.files(OFFER, stock(10.8), FLAT, first)[0]]) for first in (True, False)] == ["2020-01-29"] * 2
+    assert N.files(OFFER, stock(10.9), FLAT) == "too expensive"
+    late = stock(10.9)
+    late[0][at("2020-01-30"):] = 9                                          # cheap only after the last day: nobody would get the shares in time
+    assert N.files(OFFER, late, FLAT) == "too expensive"
+
+
+def test_the_day_uses_only_what_was_known():
+    raised = OFFER | dict(new_low=12., new_high=14., changed="2020-01-14")
+    assert str(DAYS[N.files(raised, stock(11.), FLAT)[0]]) == "2020-01-15"  # the higher price was said on the 14th, so it counts from the next morning
+    assert N.day(OFFER, np.full(len(DAYS), 5.4), FLAT) is None              # under $5.50
+    gone = OFFER | dict(stopped="2020-01-14", paid=None)
+    p = stock(10.8)
+    p[0][at("2020-01-15"):] = 9
+    assert N.day(gone, p[0], FLAT) is None and N.files(gone, p, FLAT) == "no time"
+    p[0][at("2020-01-10"):] = 10.
+    p[0][at("2020-01-15"):] = 8.
+    b, _, _, x, how = N.files(gone, p, FLAT)
+    assert (str(DAYS[b]), how) == ("2020-01-10", "called off") and x == pytest.approx(8 * .999 / 10.01 - 1 + SMALL)
+
+
+def test_the_first_good_day_on_the_lists():
+    c = np.full(len(DAYS), np.nan)
+    c[at("2020-01-17")] = 10.5                                              # the only day with a price
+    b, back, price, x, how = N.lists(OFFER, c, FLAT)
+    assert (str(DAYS[b]), str(DAYS[back]), price, how) == ("2020-01-17", "2020-02-08", 10.5, "paid") and x == pytest.approx(11.5 / (10.5 * 1.001) - 1 + SMALL)
+    assert N.lists(OFFER, c, FLAT, first=False) == "missing"
+
+
+def test_when_the_first_good_day_counts_as_better():
+    years, new = 26, [.05] * 60
+    old = {(s, p): np.full(years, .02) for s in N.SIZES for p in N.PARTS}
+    more = {k: v + .01 for k, v in old.items()}
+    assert N.verdict(new, new[:5], old, more)["passed"]
+    assert not N.verdict(new[:39], new[:5], old, more)["passed"] and not N.verdict(new, [-.01], old, more)["passed"] and not N.verdict(new, [], old, more)["passed"]
+    assert not N.verdict(new, new[:5], old, more | {(5000, .10): np.full(years, .019)})["passed"]                   # one account earned less since 2001
+    lately = {k: np.r_[v[:16] + .03, v[16:] - .001] for k, v in old.items()}
+    assert not N.verdict(new, new[:5], old, lately)["passed"]
+    assert not N.verdict(new, new[:5], old, more | {(5000, .10): np.r_[np.full(6, -.01), np.full(20, .1)]})["passed"]    # behind the fund in 6 of 26 years
