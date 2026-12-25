@@ -17,6 +17,7 @@ on:
         options: [run, day, midday, times, status, pause, resume, resume rider, resume short]      # midday is an older name for day
 permissions:
   contents: write
+  issues: write                          # only for the emails: the program opens a note here, and GitHub sends it to the owner (engine/letter.py)
 concurrency:                             # never two at once, and never stop one halfway
   group: carbon-copy
   cancel-in-progress: false

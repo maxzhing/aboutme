@@ -15,7 +15,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | 8 Learning | Built | A made-up year matches the trust formula. `engine/starter_brain.json` lists every exam |
 | 9 Schedule, locked page | Built. No real morning run yet | It needs your computer and your keys |
 | Extra: runs without your computer | Works on GitHub: two real runs, and the second got the first one's memory back. Real prices and Vercel wait for keys | `.github/workflows/morning.yml` and `engine/cloud.py`. Ten made-up mornings on empty machines keep one unbroken record (`tests/test_cloud.py`) |
-| Extra: an email when there's something to do | Built and switched off, because that's the owner's decision | `engine/letter.py`. GitHub sends it, so it costs nothing. In the practice year it would have sent 68, and no thing came twice (`tests/test_letter.py`) |
+| Extra: an email when there's something to do | On since December 25, 2026, because the owner said yes | `engine/letter.py`. GitHub sends it, so it costs nothing. In the practice year it would have sent 68, and no thing came twice (`tests/test_letter.py`) |
 | 10 Review | Done | A second reviewer found 14 gaps. All are fixed or listed below, with a test for each fix in `tests/test_review.py` |
 
 ## How good is it? (asked for on December 24, 2026)
