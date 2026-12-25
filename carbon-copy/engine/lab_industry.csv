@@ -1,0 +1,1381 @@
+id,name,from,industry,second,how
+1,"Abbott Laboratories, Inc.",1994-01-01,Medical Devices & Supplies,,list
+2,Adolph Coors Co. Class B,1994-01-01,Beverages,,list
+3,Advanced Micro Devices Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+4,Aetna Life & Casualty Co.,1994-01-01,Insurance,,by hand
+4,Aetna Life & Casualty Co.,1996-07-19,Health Care Providers,,by hand
+5,Air Products & Chemicals Inc.,1994-01-01,Chemicals,,list
+6,AirTouch Communications,1994-01-01,Wireless Telecom,,by hand
+7,Alberto-Culver Co. Class B,1994-01-01,Personal Care,,by hand
+8,"Albertson's, Inc.",1994-01-01,Grocery & Drug Retail,,by hand
+9,Alcan Aluminium Ltd.,1994-01-01,Mining & Metals,,by hand
+10,Alco Standard Corp.,1994-01-01,Commercial Services,,by hand
+11,"Alexander & Alexander Services, Inc.",1994-01-01,Insurance,,by hand
+12,"Allergan, Inc.",1994-01-01,Pharmaceuticals,,by hand
+13,AlliedSignal Inc.,1994-01-01,Aerospace & Defense,,by hand
+13,AlliedSignal Inc.,1999-12-01,Conglomerates,,by hand
+14,ALLTEL Corp.,1994-01-01,Fixed & Integrated Telecom,Wireless Telecom,by hand
+14,ALLTEL Corp.,2006-07-17,Wireless Telecom,,by hand
+15,Aluminum Co. of America,1994-01-01,Mining & Metals,,list
+16,ALZA Corp.,1994-01-01,Pharmaceuticals,,by hand
+17,Amdahl Corp.,1994-01-01,Computers & Hardware,,by hand
+18,Amerada Hess Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+19,American Barrick Resources,1994-01-01,Mining & Metals,,by hand
+20,"American Brands, Inc.",1994-01-01,Tobacco,,by hand
+20,"American Brands, Inc.",1997-05-30,Household Durables,,by hand
+20,"American Brands, Inc.",2011-10-03,Beverages,,by hand
+21,American Electric Power Co. Inc.,1994-01-01,Electric Utilities,,list
+22,American Express Co.,1994-01-01,Consumer Lending,,list
+23,American General Corp.,1994-01-01,Insurance,,by hand
+24,American Greetings Corp. Class A,1994-01-01,Household Durables,,by hand
+25,American Home Products Corp.,1994-01-01,Pharmaceuticals,,by hand
+26,American International Group Inc.,1994-01-01,Insurance,,list
+27,Ameritech Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+28,American Stores Co.,1994-01-01,Grocery & Drug Retail,,by hand
+29,Amgen Inc.,1994-01-01,Pharmaceuticals,Biotechnology,list
+30,Amoco Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+31,"AMP, Inc.",1994-01-01,Electronic Components & Instruments,,by hand
+32,AMR Corp.,1994-01-01,Airlines,,by hand
+33,Andrew Corp.,1994-01-01,Networking & Communications Equipment,,by hand
+34,"Anheuser-Busch Co., Inc.",1994-01-01,Beverages,,by hand
+35,"Apple Computer, Inc.",1994-01-01,Computers & Hardware,,list
+36,Archer-Daniels-Midland Co.,1994-01-01,Food Products,,list
+37,"Armco, Inc.",1994-01-01,Mining & Metals,,by hand
+38,Armstrong World Industries Inc.,1994-01-01,Building Products,,by hand
+39,"ASARCO, Inc.",1994-01-01,Mining & Metals,,by hand
+40,"Ashland Oil, Inc.",1994-01-01,"Oil, Gas & Fuels",,by hand
+40,"Ashland Oil, Inc.",2005-06-30,Chemicals,,by hand
+41,AT&T Corp.,1994-01-01,Fixed & Integrated Telecom,,list
+42,Atlantic Richfield Co.,1994-01-01,"Oil, Gas & Fuels",,by hand
+43,Autodesk Inc.,1994-01-01,Software,,list
+44,Automatic Data Processing Inc.,1994-01-01,Professional Services,IT Services,list
+45,Avery Dennison Corp.,1994-01-01,Packaging,,list
+46,"Avon Products, Inc.",1994-01-01,Personal Care,,by hand
+47,"Baker Hughes, Inc.",1994-01-01,Oilfield Services & Equipment,,list
+48,Ball Corp.,1994-01-01,Packaging,,list
+49,Bally Entertainment Corp.,1994-01-01,Hospitality & Leisure,,by hand
+50,Baltimore Gas & Electric Co.,1994-01-01,Electric Utilities,Multi-Utilities,by hand
+51,Banc One Corp.,1994-01-01,Banks,,by hand
+52,BankAmerica Corp.,1994-01-01,Banks,,list
+53,Bankers Trust New York Corp.,1994-01-01,Banks,Capital Markets,by hand
+54,Bank of Boston Corp.,1994-01-01,Banks,,by hand
+55,"Barnett Banks, Inc.",1994-01-01,Banks,,by hand
+56,"Bassett Furniture Industries, Inc.",1994-01-01,Household Durables,,by hand
+57,"Bausch & Lomb, Inc.",1994-01-01,Medical Devices & Supplies,,by hand
+58,Baxter International Inc.,1994-01-01,Medical Devices & Supplies,,list
+59,"Becton, Dickinson & Co.",1994-01-01,Medical Devices & Supplies,,list
+60,Bell Atlantic Corp.,1994-01-01,Fixed & Integrated Telecom,,list
+61,BellSouth Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+62,"Bemis Co., Inc.",1994-01-01,Packaging,,by hand
+63,Beneficial Corp.,1994-01-01,Consumer Lending,,by hand
+64,Bethlehem Steel Corp.,1994-01-01,Mining & Metals,,by hand
+65,"Beverly Enterprises, Inc.",1994-01-01,Health Care Providers,,by hand
+66,The BFGoodrich Co.,1994-01-01,Chemicals,,by hand
+66,The BFGoodrich Co.,1999-07-12,Aerospace & Defense,,by hand
+67,"Biomet, Inc.",1994-01-01,Medical Devices & Supplies,,by hand
+68,Black & Decker Corp.,1994-01-01,Household Durables,Machinery,by hand
+69,"Boatmen's Bancshares, Inc.",1994-01-01,Banks,,by hand
+70,The Boeing Co.,1994-01-01,Aerospace & Defense,,list
+71,Boise Cascade Corp.,1994-01-01,Paper & Wood Products,,by hand
+71,Boise Cascade Corp.,2004-10-29,Specialty Retail,,by hand
+72,Briggs & Stratton Corp.,1994-01-01,Machinery,,by hand
+73,Bristol-Myers Squibb Co.,1994-01-01,Pharmaceuticals,,list
+74,"Brown Group, Inc.",1994-01-01,Specialty Retail,,list
+75,Brown-Forman Corp. Class B,1994-01-01,Beverages,,list
+76,"Browning-Ferris Industries, Inc.",1994-01-01,Commercial Services,,by hand
+77,Bruno's Inc.,1994-01-01,Grocery & Drug Retail,,by hand
+78,Brunswick Corp.,1994-01-01,Hospitality & Leisure,Leisure Products,list
+79,"Burlington Northern, Inc.",1994-01-01,Rail & Road Transport,,by hand
+80,"Burlington Resources, Inc.",1994-01-01,"Oil, Gas & Fuels",,by hand
+81,Campbell Soup Co.,1994-01-01,Food Products,,list
+82,"Capital Cities/ABC, Inc.",1994-01-01,Media,,by hand
+83,Carolina Power & Light Co.,1994-01-01,Electric Utilities,,by hand
+84,Caterpillar Inc.,1994-01-01,Machinery,,list
+85,"CBS, Inc.",1994-01-01,Media,,by hand
+86,Centex Corp.,1994-01-01,Household Durables,,by hand
+87,Central & South West Corp.,1994-01-01,Electric Utilities,,by hand
+88,Ceridian Corp.,1994-01-01,Professional Services,IT Services,by hand
+89,Champion International Corp.,1994-01-01,Paper & Wood Products,,by hand
+90,"Charming Shoppes, Inc.",1994-01-01,Specialty Retail,,by hand
+91,The Chase Manhattan Corp.,1994-01-01,Banks,,list
+92,Chemical Banking Corp.,1994-01-01,Banks,,list
+93,Chevron Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+94,Chrysler Corp.,1994-01-01,Automobiles,,by hand
+95,The Chubb Corp.,1994-01-01,Insurance,,by hand
+96,CIGNA Corp.,1994-01-01,Insurance,,by hand
+96,CIGNA Corp.,1999-07-02,Health Care Providers,,by hand
+97,"Cincinnati Milacron, Inc.",1994-01-01,Machinery,,by hand
+98,Cinergy Corp.,1994-01-01,Electric Utilities,,by hand
+99,"Circuit City Stores, Inc.",1994-01-01,Specialty Retail,,by hand
+100,Cisco Systems Inc.,1994-01-01,Networking & Communications Equipment,,list
+101,Citicorp,1994-01-01,Banks,,by hand
+102,Clark Equipment Co.,1994-01-01,Machinery,,by hand
+103,Clorox Co.,1994-01-01,Household Products,,list
+104,Coastal Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+105,The Coca-Cola Co.,1994-01-01,Beverages,,list
+106,Colgate-Palmolive Co.,1994-01-01,Household Products,,list
+107,"Columbia Gas Systems, Inc.",1994-01-01,Gas Utilities,,by hand
+108,Columbia/HCA Healthcare Corp.,1994-01-01,Health Care Providers,,by hand
+109,Comcast Corp. Class A Special,1994-01-01,Entertainment,Media,by hand
+110,Comcast Corp. Class A,1994-01-01,Entertainment,Media,list
+111,Community Psychiatric Centers,1994-01-01,Health Care Providers,,by hand
+112,Compaq Computer Corp.,1994-01-01,Computers & Hardware,,by hand
+113,"Computer Associates International, Inc.",1994-01-01,Software,,by hand
+114,Computer Sciences Corp.,1994-01-01,IT Services,,list
+115,"ConAgra, Inc.",1994-01-01,Food Products,,list
+116,"Conrail, Inc.",1994-01-01,Rail & Road Transport,,by hand
+117,"Consolidated Edison Co. of New York, Inc.",1994-01-01,Electric Utilities,,list
+118,"Consolidated Freightways, Inc.",1994-01-01,Rail & Road Transport,Freight & Logistics,by hand
+119,Consolidated Natural Gas Co.,1994-01-01,Gas Utilities,,by hand
+120,Continental Corp.,1994-01-01,Insurance,,by hand
+121,"Cooper Industries, Inc.",1994-01-01,Electrical Equipment,,by hand
+122,Cooper Tire & Rubber Co.,1994-01-01,Auto Parts,,by hand
+123,CoreStates Financial Corp.,1994-01-01,Banks,,by hand
+124,Corning Inc.,1994-01-01,Electronic Components & Instruments,Networking & Communications Equipment,list
+125,"CPC International, Inc.",1994-01-01,Food Products,,by hand
+126,Crane Co.,1994-01-01,Machinery,,by hand
+127,"Cray Research, Inc.",1994-01-01,Computers & Hardware,,by hand
+128,"C.R. Bard, Inc.",1994-01-01,Medical Devices & Supplies,,by hand
+129,"Crown Cork & Seal Co., Inc.",1994-01-01,Packaging,,list
+130,CSX Corp.,1994-01-01,Rail & Road Transport,,list
+131,"Cummins Engine Co., Inc.",1994-01-01,Machinery,,list
+132,Cyprus Amax,1994-01-01,Mining & Metals,,by hand
+133,Dana Corp.,1994-01-01,Auto Parts,,by hand
+134,Data General Corp.,1994-01-01,Computers & Hardware,,by hand
+135,Dayton-Hudson Corp.,1994-01-01,General & Online Retail,Grocery & Drug Retail,list
+136,Dean Witter Discover & Co.,1994-01-01,Capital Markets,,list
+137,Deere & Co.,1994-01-01,Machinery,,list
+138,Delta Air Lines Inc.,1994-01-01,Airlines,,by hand
+139,Deluxe Corp.,1994-01-01,Commercial Services,,list
+140,Detroit Edison Co.,1994-01-01,Electric Utilities,,list
+141,The Dial Corp.,1994-01-01,Household Products,,by hand
+142,Digital Equipment Corp.,1994-01-01,Computers & Hardware,,by hand
+143,Dillard Department Stores Class A,1994-01-01,General & Online Retail,,list
+144,"Dominion Resources, Inc.",1994-01-01,Electric Utilities,,list
+145,Dover Corp.,1994-01-01,Machinery,,list
+146,Dow Chemical Co.,1994-01-01,Chemicals,,list
+147,"Dow Jones & Co., Inc.",1994-01-01,Media,,by hand
+148,"Dresser Industries, Inc.",1994-01-01,Oilfield Services & Equipment,,by hand
+149,DSC Communications Corp.,1994-01-01,Networking & Communications Equipment,,by hand
+150,Duke Power Co.,1994-01-01,Electric Utilities,,list
+151,The Dun & Bradstreet Corp.,1994-01-01,Professional Services,,by hand
+151,The Dun & Bradstreet Corp.,2000-10-02,Capital Markets,,by hand
+152,Eastern Enterprises,1994-01-01,Gas Utilities,,by hand
+153,Eastman Chemical,1994-01-01,Chemicals,,list
+154,Eastman Kodak Co.,1994-01-01,Leisure Products,Chemicals,by hand
+155,Eaton Corp.,1994-01-01,Machinery,,by hand
+155,Eaton Corp.,2012-11-30,Electrical Equipment,,by hand
+156,"Echlin, Inc.",1994-01-01,Auto Parts,,by hand
+157,Echo Bay Mines Ltd.,1994-01-01,Mining & Metals,,by hand
+158,Ecolab Inc.,1994-01-01,Chemicals,,list
+159,"EG & G, Inc.",1994-01-01,Electronic Components & Instruments,,by hand
+159,"EG & G, Inc.",1999-10-26,Life Science Tools,,by hand
+160,E.I. du Pont de Nemours & Co.,1994-01-01,Chemicals,,by hand
+161,Eli Lilly & Co.,1994-01-01,Pharmaceuticals,,list
+162,Emerson Electric Co.,1994-01-01,Electrical Equipment,,by hand
+162,Emerson Electric Co.,2022-05-16,Machinery,,by hand
+163,Engelhard Corp.,1994-01-01,Chemicals,,by hand
+164,Enron Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+164,Enron Corp.,1997-01-01,Power Producers & Renewables,"Oil, Gas & Fuels",by hand
+165,ENSERCH Corp.,1994-01-01,Gas Utilities,,by hand
+166,Entergy Corp.,1994-01-01,Electric Utilities,,list
+167,"E-Systems, Inc.",1994-01-01,Aerospace & Defense,,by hand
+168,Exxon Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+169,Federal Express Corp.,1994-01-01,Freight & Logistics,,list
+170,Federal Home Loan Mortgage Corp.,1994-01-01,Mortgage Finance,,list
+171,Federal National Mortgage Assn.,1994-01-01,Mortgage Finance,,list
+172,"Federal Paper Board Co., Inc.",1994-01-01,Paper & Wood Products,,by hand
+173,First Chicago Corp.,1994-01-01,Banks,,by hand
+174,First Data Corp.,1994-01-01,Payments & Specialty Finance,IT Services,by hand
+175,First Fidelity Bancorp.,1994-01-01,Banks,,by hand
+176,First Interstate Bancorp.,1994-01-01,Banks,,by hand
+177,First Mississippi Corp.,1994-01-01,Chemicals,,by hand
+178,First Union Corp.,1994-01-01,Banks,,by hand
+179,"Fleet Financial Group, Inc.",1994-01-01,Banks,,by hand
+180,"Fleetwood Enterprises, Inc.",1994-01-01,Household Durables,Automobiles,by hand
+181,"Fleming Cos., Inc.",1994-01-01,Grocery & Drug Retail,,by hand
+182,Fluor Corp.,1994-01-01,Construction & Engineering,,list
+183,FMC Corp.,1994-01-01,Chemicals,,list
+184,Ford Motor Co.,1994-01-01,Automobiles,,list
+185,Foster Wheeler Corp.,1994-01-01,Construction & Engineering,,by hand
+186,"FPL Group, Inc.",1994-01-01,Electric Utilities,,list
+187,Gannett Co. Inc.,1994-01-01,Media,,list
+188,"The Gap, Inc.",1994-01-01,Specialty Retail,,list
+189,General Dynamics Corp.,1994-01-01,Aerospace & Defense,,list
+190,General Electric Co.,1994-01-01,Conglomerates,,by hand
+190,General Electric Co.,2024-04-02,Aerospace & Defense,,by hand
+191,General Mills Inc.,1994-01-01,Food Products,,list
+192,General Motors Corp.,1994-01-01,Automobiles,,by hand
+193,General Re Corp.,1994-01-01,Insurance,,by hand
+194,General Signal Corp.,1994-01-01,Electrical Equipment,,by hand
+195,Genuine Parts Co.,1994-01-01,Specialty Retail,,list
+196,Georgia-Pacific Corp.,1994-01-01,Paper & Wood Products,,by hand
+197,"Giant Food, Inc. Class A",1994-01-01,Grocery & Drug Retail,,by hand
+198,"Giddings & Lewis, Inc.",1994-01-01,Machinery,,by hand
+199,Gillette Co.,1994-01-01,Personal Care,Household Products,by hand
+200,Torchmark Corp.,1994-01-01,Insurance,,list
+201,Golden West Financial Corp.,1994-01-01,Banks,,by hand
+202,The Goodyear Tire & Rubber Co.,1994-01-01,Auto Parts,,list
+203,"Great Atlantic & Pacific Tea Co., Inc.",1994-01-01,Grocery & Drug Retail,,by hand
+204,Great Lakes Chemical Corp.,1994-01-01,Chemicals,,by hand
+205,Great Western Financial Corp.,1994-01-01,Banks,,by hand
+206,GTE Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+207,H&R Block Inc.,1994-01-01,Consumer Services,,list
+208,Halliburton Co.,1994-01-01,Oilfield Services & Equipment,,list
+209,Handleman Co.,1994-01-01,Wholesale Distributors,,by hand
+210,"Harcourt General, Inc.",1994-01-01,Media,,by hand
+211,Harnischfeger Industries Inc.,1994-01-01,Machinery,,by hand
+212,Harris Corp.,1994-01-01,Networking & Communications Equipment,,by hand
+212,Harris Corp.,2015-05-29,Aerospace & Defense,,by hand
+213,Hartmarx Corp.,1994-01-01,Apparel & Luxury Goods,,by hand
+214,Hasbro Inc.,1994-01-01,Leisure Products,,list
+215,Helmerich & Payne Inc.,1994-01-01,Oilfield Services & Equipment,,list
+216,"Hercules, Inc.",1994-01-01,Chemicals,,by hand
+217,Hershey Foods Corp.,1994-01-01,Food Products,,list
+218,Hewlett-Packard Co.,1994-01-01,Computers & Hardware,,list
+219,H.F. Ahmanson & Co.,1994-01-01,Banks,,by hand
+220,Hilton Hotels Corp.,1994-01-01,Hospitality & Leisure,,by hand
+221,H.J. Heinz Co.,1994-01-01,Food Products,,by hand
+222,Home Depot Inc.,1994-01-01,Specialty Retail,,list
+223,Homestake Mining Co.,1994-01-01,Mining & Metals,,by hand
+224,"Honeywell, Inc.",1994-01-01,Electrical Equipment,Electronic Components & Instruments,by hand
+225,"Household International, Inc.",1994-01-01,Consumer Lending,,by hand
+226,"Houston Industries, Inc.",1994-01-01,Electric Utilities,,list
+227,Illinois Tool Works Inc.,1994-01-01,Machinery,,list
+228,Inco Ltd.,1994-01-01,Mining & Metals,,by hand
+229,Ingersoll-Rand Co.,1994-01-01,Machinery,,by hand
+229,Ingersoll-Rand Co.,2013-12-02,Building Products,,by hand
+230,"Inland Steel Industries, Inc.",1994-01-01,Mining & Metals,,by hand
+231,Intel Corp.,1994-01-01,Semiconductors & Chip Equipment,,list
+232,Intergraph Corp.,1994-01-01,Computers & Hardware,Software,by hand
+233,Interpublic Group of Cos. Inc.,1994-01-01,Media,,list
+234,International Business Machines Corp.,1994-01-01,Computers & Hardware,,by hand
+234,International Business Machines Corp.,2011-01-01,IT Services,,by hand
+235,International Flavors & Fragrances Inc.,1994-01-01,Chemicals,,list
+236,International Paper Co.,1994-01-01,Paper & Wood Products,,by hand
+236,International Paper Co.,2011-01-01,Packaging,,by hand
+237,ITT Corp.,1994-01-01,Conglomerates,,by hand
+237,ITT Corp.,1995-12-19,Hospitality & Leisure,,by hand
+238,James River Corp.,1994-01-01,Household Products,Paper & Wood Products,by hand
+239,JC Penney Co. Inc.,1994-01-01,General & Online Retail,,by hand
+240,Jefferson-Pilot Corp.,1994-01-01,Insurance,,by hand
+241,John H. Harland Co.,1994-01-01,Commercial Services,,by hand
+242,"Johnson Controls, Inc.",1994-01-01,Auto Parts,,by hand
+243,Johnson & Johnson,1994-01-01,Pharmaceuticals,,list
+244,Jostens Inc.,1994-01-01,Household Durables,,by hand
+245,"J.P. Morgan & Co., Inc.",1994-01-01,Banks,Capital Markets,by hand
+246,Kaufman & Broad Home Corp.,1994-01-01,Household Durables,,list
+247,Kellogg Co.,1994-01-01,Food Products,,list
+248,Kerr-McGee Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+249,KeyCorp,1994-01-01,Banks,,list
+250,Kimberly-Clark Corp.,1994-01-01,Household Products,,list
+251,"King World Productions, Inc.",1994-01-01,Entertainment,Media,by hand
+252,Kmart Corp.,1994-01-01,General & Online Retail,,by hand
+253,"Knight-Ridder, Inc.",1994-01-01,Media,,by hand
+254,The Kroger Co.,1994-01-01,Grocery & Drug Retail,,list
+255,Lincoln National Corp.,1994-01-01,Insurance,,list
+256,"Liz Claiborne, Inc.",1994-01-01,Apparel & Luxury Goods,,by hand
+257,Lockheed Corp.,1994-01-01,Aerospace & Defense,,by hand
+258,"Longs Drug Stores, Inc.",1994-01-01,Grocery & Drug Retail,,by hand
+259,Loral Corp.,1994-01-01,Aerospace & Defense,,by hand
+260,Lotus Development Corp.,1994-01-01,Software,,by hand
+261,Louisiana Land & Exploration Co.,1994-01-01,"Oil, Gas & Fuels",,by hand
+262,Louisiana-Pacific Corp.,1994-01-01,Paper & Wood Products,,list
+263,"Lowe's Cos., Inc.",1994-01-01,Specialty Retail,,list
+264,"Luby's Cafeterias, Inc.",1994-01-01,Hospitality & Leisure,,by hand
+265,"M/A-Com, Inc.",1994-01-01,Electronic Components & Instruments,,by hand
+266,"Mallinckrodt Group, Inc.",1994-01-01,Medical Devices & Supplies,Pharmaceuticals,by hand
+267,"Manor Care, Inc.",1994-01-01,Health Care Providers,,by hand
+268,Marriott International,1994-01-01,Hospitality & Leisure,,list
+269,"Marsh & McLennan, Inc.",1994-01-01,Insurance,,list
+270,Martin Marietta Corp.,1994-01-01,Aerospace & Defense,,list
+271,Masco Corp.,1994-01-01,Building Products,,list
+272,Mattel Inc.,1994-01-01,Leisure Products,,list
+273,Maxus Energy Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+274,May Department Stores Co.,1994-01-01,General & Online Retail,,by hand
+275,Maytag Corp.,1994-01-01,Household Durables,,by hand
+276,MBNA Corp.,1994-01-01,Consumer Lending,,by hand
+277,"McDermott International, Inc.",1994-01-01,Construction & Engineering,Oilfield Services & Equipment,by hand
+278,McDonald's Corp.,1994-01-01,Hospitality & Leisure,,list
+279,McDonnell Douglas Corp.,1994-01-01,Aerospace & Defense,,by hand
+280,"McGraw-Hill, Inc.",1994-01-01,Media,,by hand
+280,"McGraw-Hill, Inc.",2013-03-22,Capital Markets,,by hand
+281,MCI Communications Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+282,The Mead Corp.,1994-01-01,Paper & Wood Products,,by hand
+282,The Mead Corp.,2011-01-01,Packaging,,by hand
+283,"Medtronic, Inc.",1994-01-01,Medical Devices & Supplies,,list
+284,Mellon Bank Corp.,1994-01-01,Banks,,by hand
+284,Mellon Bank Corp.,2001-12-03,Capital Markets,,by hand
+285,Melville Corp.,1994-01-01,Specialty Retail,,by hand
+285,Melville Corp.,1996-11-19,Grocery & Drug Retail,,by hand
+285,Melville Corp.,2007-03-22,Health Care Providers,,by hand
+286,"Mercantile Stores Co., Inc.",1994-01-01,General & Online Retail,,by hand
+287,Merck & Co. Inc.,1994-01-01,Pharmaceuticals,,list
+288,Meredith Corp.,1994-01-01,Media,,by hand
+289,"Merrill Lynch & Co., Inc.",1994-01-01,Capital Markets,,by hand
+290,Micron Technology Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+291,Microsoft Corp.,1994-01-01,Software,,list
+292,Millipore Corp.,1994-01-01,Life Science Tools,,by hand
+293,Minnesota Mining & Manufacturing Co.,1994-01-01,Conglomerates,,list
+294,Mobil Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+295,Monsanto Co.,1994-01-01,Chemicals,,by hand
+295,Monsanto Co.,2000-03-31,Pharmaceuticals,,by hand
+296,Moore Corp. Ltd.,1994-01-01,Commercial Services,,by hand
+297,"Morrison-Knudsen Co., Inc.",1994-01-01,Construction & Engineering,,by hand
+298,"Morton International, Inc.",1994-01-01,Chemicals,,by hand
+299,"Motorola, Inc.",1994-01-01,Networking & Communications Equipment,,list
+300,"NACCO Industries, Inc. Class A",1994-01-01,Machinery,,by hand
+301,"Nalco Chemical, Inc.",1994-01-01,Chemicals,,by hand
+302,"NationsBank, Inc.",1994-01-01,Banks,,list
+303,National City Corp.,1994-01-01,Banks,,by hand
+304,National Education Corp.,1994-01-01,Consumer Services,,by hand
+305,"National Medical Enterprises, Inc.",1994-01-01,Health Care Providers,,list
+306,National Semiconductor Corp.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+307,"National Service Industries, Inc.",1994-01-01,Electrical Equipment,,by hand
+308,Navistar International Corp.,1994-01-01,Machinery,,by hand
+309,"NBD Bancorp, Inc.",1994-01-01,Banks,,by hand
+310,Newell Co.,1994-01-01,Household Products,,list
+311,Newmont Mining Corp.,1994-01-01,Mining & Metals,,list
+312,Niagara Mohawk Power Corp.,1994-01-01,Electric Utilities,,by hand
+313,Nicor Inc.,1994-01-01,Gas Utilities,,by hand
+314,NIKE Inc. Class B,1994-01-01,Apparel & Luxury Goods,,list
+315,NorAm Energy Corp.,1994-01-01,Gas Utilities,,by hand
+316,Nordstrom Inc.,1994-01-01,General & Online Retail,,list
+317,Norfolk Southern Corp.,1994-01-01,Rail & Road Transport,,list
+318,Northern States Power Co. of Minnesota,1994-01-01,Electric Utilities,,list
+319,Northern Telecom Ltd.,1994-01-01,Networking & Communications Equipment,,by hand
+320,Northrop Grumman Corp.,1994-01-01,Aerospace & Defense,,list
+321,Norwest Corp.,1994-01-01,Banks,,list
+322,"Novell, Inc.",1994-01-01,Software,,by hand
+323,Nucor Corp.,1994-01-01,Mining & Metals,,list
+324,NYNEX Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+325,Occidental Petroleum Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+326,Ogden Corp.,1994-01-01,Commercial Services,,by hand
+327,Ohio Edison Co.,1994-01-01,Electric Utilities,,list
+328,ONEOK Inc.,1994-01-01,"Oil, Gas & Fuels",,list
+329,Oracle Systems Corp.,1994-01-01,Software,,list
+330,Oryx Energy Co.,1994-01-01,"Oil, Gas & Fuels",,by hand
+331,"Oshkosh B' Gosh, Inc. Class A",1994-01-01,Apparel & Luxury Goods,,by hand
+332,Outboard Marine Corp.,1994-01-01,Leisure Products,,by hand
+333,Owens-Corning Fiberglas Corp.,1994-01-01,Building Products,,by hand
+334,PACCAR Inc.,1994-01-01,Machinery,,list
+335,Pacific Enterprises,1994-01-01,Gas Utilities,,by hand
+336,Pacific Gas & Electric Co.,1994-01-01,Electric Utilities,,list
+337,PacifiCorp,1994-01-01,Electric Utilities,,by hand
+338,Pacific Telesis Group,1994-01-01,Fixed & Integrated Telecom,,by hand
+339,Pall Corp.,1994-01-01,Machinery,,by hand
+340,Panhandle Eastern Corp.,1994-01-01,"Oil, Gas & Fuels",Gas Utilities,by hand
+341,Parker Hannifin Corp.,1994-01-01,Machinery,,list
+342,PECO Energy Corp.,1994-01-01,Multi-Utilities,Electric Utilities,list
+343,Pennzoil Co.,1994-01-01,"Oil, Gas & Fuels",,by hand
+344,Peoples Energy Corp.,1994-01-01,Gas Utilities,,by hand
+345,Pep Boys-Manny Moe & Jack,1994-01-01,Specialty Retail,,by hand
+346,PepsiCo Inc.,1994-01-01,Beverages,,list
+347,Perkin-Elmer Corp.,1994-01-01,Life Science Tools,,by hand
+348,"Pet, Inc.",1994-01-01,Food Products,,by hand
+349,Pfizer Inc.,1994-01-01,Pharmaceuticals,,list
+350,Phelps Dodge Corp.,1994-01-01,Mining & Metals,,by hand
+351,"Philip Morris Cos., Inc.",1994-01-01,Tobacco,,list
+352,Phillips Petroleum Co.,1994-01-01,"Oil, Gas & Fuels",,list
+353,Pioneer Hi Bred International,1994-01-01,Food Products,Chemicals,by hand
+354,Pitney Bowes Inc.,1994-01-01,Commercial Services,,list
+355,Pittston Services Group,1994-01-01,Freight & Logistics,Commercial Services,by hand
+356,"Placer Dome Group, Inc.",1994-01-01,Mining & Metals,,by hand
+357,PNC Bank Corp.,1994-01-01,Banks,,list
+358,Polaroid Corp.,1994-01-01,Leisure Products,,by hand
+359,Potlatch Corp.,1994-01-01,Paper & Wood Products,,by hand
+359,Potlatch Corp.,2006-01-01,Specialty REITs,,by hand
+360,PPG Industries Inc.,1994-01-01,Chemicals,,list
+361,"Praxair, Inc.",1994-01-01,Chemicals,,list
+362,"Premark International, Inc.",1994-01-01,Household Durables,,by hand
+363,Price/Costco Inc.,1994-01-01,Grocery & Drug Retail,General & Online Retail,list
+364,Procter & Gamble Co.,1994-01-01,Household Products,,list
+365,Promus Co. Inc.,1994-01-01,Hospitality & Leisure,,by hand
+366,Providian Corp.,1994-01-01,Insurance,,by hand
+366,Providian Corp.,1997-06-10,Consumer Lending,,by hand
+367,Public Service Enterprise Group Inc.,1994-01-01,Multi-Utilities,Electric Utilities,list
+368,Pulte Corp.,1994-01-01,Household Durables,,list
+369,Quaker Oats Co.,1994-01-01,Food Products,,by hand
+370,Ralston-Purina Group,1994-01-01,Food Products,,by hand
+371,Raychem Corp.,1994-01-01,Electronic Components & Instruments,,by hand
+372,Raytheon Co.,1994-01-01,Aerospace & Defense,,by hand
+373,Reebok International Ltd.,1994-01-01,Apparel & Luxury Goods,,by hand
+374,Reynolds Metals Co.,1994-01-01,Mining & Metals,,by hand
+375,Rite Aid Corp.,1994-01-01,Grocery & Drug Retail,,by hand
+376,"Roadway Services, Inc.",1994-01-01,Rail & Road Transport,Freight & Logistics,by hand
+377,Rockwell International Corp.,1994-01-01,Aerospace & Defense,,by hand
+377,Rockwell International Corp.,1996-12-06,Electrical Equipment,,by hand
+378,Rohm & Haas Co.,1994-01-01,Chemicals,,by hand
+379,"Rollins Environmental Services, Inc.",1994-01-01,Commercial Services,,by hand
+380,"Rowan Cos., Inc.",1994-01-01,Oilfield Services & Equipment,,by hand
+381,Royal Dutch Petroleum Co.,1994-01-01,"Oil, Gas & Fuels",,list
+382,R.R. Donnelley & Sons Co.,1994-01-01,Commercial Services,,by hand
+383,"Rubbermaid, Inc.",1994-01-01,Household Products,Household Durables,by hand
+384,Russell Corp.,1994-01-01,Apparel & Luxury Goods,,by hand
+385,"Ryan's Family Steak Houses, Inc.",1994-01-01,Hospitality & Leisure,,by hand
+386,"Ryder System, Inc.",1994-01-01,Industrial Distribution & Rental,,list
+387,SAFECO Corp.,1994-01-01,Insurance,,by hand
+388,Safety-Kleen Corp.,1994-01-01,Commercial Services,,by hand
+389,"Salomon, Inc.",1994-01-01,Capital Markets,,by hand
+390,"Santa Fe Energy Resources, Inc.",1994-01-01,"Oil, Gas & Fuels",,by hand
+391,Santa Fe Pacific Corp.,1994-01-01,Rail & Road Transport,,by hand
+392,Santa Fe Pacific Gold Corp.,1994-01-01,Mining & Metals,,by hand
+393,Sara Lee Corp.,1994-01-01,Food Products,,by hand
+394,SBC Communications Inc.,1994-01-01,Fixed & Integrated Telecom,,list
+395,SCE Corp.,1994-01-01,Electric Utilities,,list
+396,Schering-Plough Corp.,1994-01-01,Pharmaceuticals,,by hand
+397,Schlumberger Ltd.,1994-01-01,Oilfield Services & Equipment,,list
+398,"Scientific-Atlanta, Inc.",1994-01-01,Networking & Communications Equipment,,by hand
+399,Scott Paper Co.,1994-01-01,Household Products,Paper & Wood Products,by hand
+400,The Seagram Co. Ltd.,1994-01-01,Beverages,Entertainment,by hand
+401,"Sears, Roebuck & Co.",1994-01-01,General & Online Retail,,by hand
+402,Shared Medical Systems Corp.,1994-01-01,Health Care Technology,IT Services,by hand
+403,Shawmut National Corp.,1994-01-01,Banks,,by hand
+404,Sherwin-Williams Co.,1994-01-01,Chemicals,Building Products,list
+405,Shoney's Inc.,1994-01-01,Hospitality & Leisure,,by hand
+406,Sigma-Aldrich Corp.,1994-01-01,Chemicals,Life Science Tools,by hand
+407,Skyline Corp.,1994-01-01,Household Durables,,by hand
+408,Snap-On Inc.,1994-01-01,Machinery,,list
+409,"Sonat, Inc.",1994-01-01,"Oil, Gas & Fuels",Gas Utilities,by hand
+410,Southern Co.,1994-01-01,Electric Utilities,,list
+411,Southwest Airlines Co.,1994-01-01,Airlines,,list
+412,Springs Industries Inc. Class A,1994-01-01,Household Durables,,by hand
+413,Sprint Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+413,Sprint Corp.,2005-08-01,Wireless Telecom,,by hand
+414,SPX Corp.,1994-01-01,Machinery,,list
+415,The Stanley Works,1994-01-01,Machinery,,list
+416,"St. Jude Medical, Inc.",1994-01-01,Medical Devices & Supplies,,by hand
+417,Stone Container Corp.,1994-01-01,Packaging,,by hand
+418,"St. Paul Cos., Inc.",1994-01-01,Insurance,,list
+419,Stride Rite Corp.,1994-01-01,Apparel & Luxury Goods,,by hand
+420,"Sun Co., Inc.",1994-01-01,"Oil, Gas & Fuels",,by hand
+421,"Sun Microsystems, Inc.",1994-01-01,Computers & Hardware,,by hand
+422,SunTrust Banks Inc.,1994-01-01,Banks,,by hand
+423,SuperValu Inc.,1994-01-01,Grocery & Drug Retail,,by hand
+424,Service Corp. International,1994-01-01,Consumer Services,,list
+425,Sysco Corp.,1994-01-01,Grocery & Drug Retail,,list
+426,"Tandem Computers, Inc.",1994-01-01,Computers & Hardware,,by hand
+427,Tandy Corp.,1994-01-01,Specialty Retail,,by hand
+428,"Tektronix, Inc.",1994-01-01,Electronic Components & Instruments,,by hand
+429,"Tele-Communications, Inc. Class A",1994-01-01,Entertainment,Media,by hand
+430,Teledyne Inc.,1994-01-01,Aerospace & Defense,,by hand
+430,Teledyne Inc.,1999-11-29,Mining & Metals,,by hand
+431,Temple-Inland Inc.,1994-01-01,Packaging,Paper & Wood Products,by hand
+432,Tenneco Inc.,1994-01-01,Conglomerates,,by hand
+432,Tenneco Inc.,1999-11-04,Packaging,,by hand
+433,Texaco Inc.,1994-01-01,"Oil, Gas & Fuels",,by hand
+434,Texas Instruments Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+435,Texas Utilities Co.,1994-01-01,Electric Utilities,,by hand
+436,Textron Inc.,1994-01-01,Conglomerates,,by hand
+436,Textron Inc.,2011-01-01,Aerospace & Defense,,by hand
+437,"The Limited, Inc.",1994-01-01,Specialty Retail,,list
+438,Thomas & Betts Corp.,1994-01-01,Electrical Equipment,,by hand
+439,The Times Mirror Co. Class A,1994-01-01,Media,,by hand
+440,Time Warner Inc.,1994-01-01,Entertainment,Media,by hand
+441,The Timkin Co.,1994-01-01,Machinery,,list
+442,TJX Cos. Inc.,1994-01-01,Specialty Retail,,list
+443,"Toys R Us, Inc.",1994-01-01,Specialty Retail,,by hand
+444,Transamerica Corp.,1994-01-01,Insurance,,by hand
+445,Transco Energy Co.,1994-01-01,"Oil, Gas & Fuels",Gas Utilities,by hand
+446,Travelers Inc.,1994-01-01,Insurance,,by hand
+446,Travelers Inc.,1998-10-08,Banks,,by hand
+447,The Tribune Co.,1994-01-01,Media,,by hand
+448,Trinova Corp.,1994-01-01,Machinery,,by hand
+449,"TRW, Inc.",1994-01-01,Auto Parts,Aerospace & Defense,by hand
+450,Tyco International Ltd.,1994-01-01,Conglomerates,,by hand
+450,Tyco International Ltd.,2012-09-28,Building Products,,by hand
+451,Unicom Corp.,1994-01-01,Electric Utilities,,by hand
+452,Unilever NV,1994-01-01,Food Products,Personal Care,by hand
+453,Union Camp Corp.,1994-01-01,Paper & Wood Products,,by hand
+454,Union Carbide Corp.,1994-01-01,Chemicals,,by hand
+455,Union Electric Corp.,1994-01-01,Electric Utilities,,list
+456,Union Pacific Corp.,1994-01-01,Rail & Road Transport,,list
+457,Unisys Corp.,1994-01-01,IT Services,Computers & Hardware,list
+458,United Healthcare Corp.,1994-01-01,Health Care Providers,,list
+459,United States Surgical Corp.,1994-01-01,Medical Devices & Supplies,,by hand
+460,United Technologies Corp.,1994-01-01,Aerospace & Defense,,list
+461,Unocal Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+462,UNUM Corp.,1994-01-01,Insurance,,list
+463,Upjohn Co.,1994-01-01,Pharmaceuticals,,by hand
+464,"USAir Group, Inc.",1994-01-01,Airlines,,by hand
+465,US Bancorp,1994-01-01,Banks,,list
+466,USF&G Corp.,1994-01-01,Insurance,,by hand
+467,"U.S. Healthcare, Inc.",1994-01-01,Health Care Providers,,by hand
+468,USLIFE Corp.,1994-01-01,Insurance,,by hand
+469,"UST, Inc.",1994-01-01,Tobacco,,by hand
+470,U.S. West Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+471,USX-Marathon Group,1994-01-01,"Oil, Gas & Fuels",,by hand
+472,USX-U.S. Steel Group,1994-01-01,Mining & Metals,,list
+473,Varity Corp.,1994-01-01,Auto Parts,,by hand
+474,VF Corp.,1994-01-01,Apparel & Luxury Goods,,list
+475,Viacom International Class A,1994-01-01,Media,Entertainment,by hand
+476,Viacom International Class B,1994-01-01,Media,Entertainment,by hand
+477,Wachovia Corp.,1994-01-01,Banks,,by hand
+478,Walgreen Co.,1994-01-01,Grocery & Drug Retail,Pharmaceuticals,by hand
+479,"Wal-Mart Stores, Inc.",1994-01-01,Grocery & Drug Retail,General & Online Retail,list
+480,The Walt Disney Co.,1994-01-01,Entertainment,Media,list
+481,Warner-Lambert Co.,1994-01-01,Pharmaceuticals,,by hand
+482,Wells Fargo & Co.,1994-01-01,Banks,,list
+483,"Wendy's International, Inc.",1994-01-01,Hospitality & Leisure,,by hand
+484,Western Atlas Inc.,1994-01-01,Oilfield Services & Equipment,,by hand
+485,Westinghouse Electric Corp.,1994-01-01,Conglomerates,,by hand
+485,Westinghouse Electric Corp.,1997-12-01,Media,,by hand
+486,Westvaco Corp.,1994-01-01,Paper & Wood Products,,by hand
+487,Weyerhaeuser Co.,1994-01-01,Paper & Wood Products,,by hand
+487,Weyerhaeuser Co.,2010-01-01,Specialty REITs,,by hand
+488,Whirlpool Corp.,1994-01-01,Household Durables,,list
+489,Whitman Corp.,1994-01-01,Beverages,,by hand
+490,Williams Cos. Inc.,1994-01-01,"Oil, Gas & Fuels",Power Producers & Renewables,list
+491,"Winn-Dixie Stores, Inc.",1994-01-01,Grocery & Drug Retail,,by hand
+492,Wm. Wrigley Jr. Co.,1994-01-01,Food Products,,by hand
+493,WMX Technologies Inc.,1994-01-01,Commercial Services,,list
+494,Woolworth Corp.,1994-01-01,General & Online Retail,,by hand
+494,Woolworth Corp.,1998-06-12,Specialty Retail,,by hand
+495,"Worthington Industries, Inc.",1994-01-01,Mining & Metals,,list
+496,WR Grace & Co.,1994-01-01,Chemicals,,by hand
+497,WW Grainger Inc.,1994-01-01,Industrial Distribution & Rental,,list
+498,Xerox Corp.,1994-01-01,Computers & Hardware,Commercial Services,list
+499,Yellow Corp.,1994-01-01,Rail & Road Transport,,by hand
+500,New York Times Co. Class A,1994-01-01,Media,,list
+501,Zenith Electronics Corp.,1994-01-01,Household Durables,,by hand
+502,"Zurn Industries, Inc.",1994-01-01,Construction & Engineering,Building Products,by hand
+503,Allstate Corp.,1994-01-01,Insurance,,list
+504,Applied Materials Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+505,"The Bank of New York Co., Inc.",1994-01-01,Banks,,by hand
+505,"The Bank of New York Co., Inc.",2006-10-02,Capital Markets,,by hand
+506,Boston Scientific Corp.,1994-01-01,Medical Devices & Supplies,,list
+507,"Cabletron Systems, Inc.",1994-01-01,Networking & Communications Equipment,,by hand
+508,"CUC International, Inc.",1994-01-01,Consumer Services,,by hand
+508,"CUC International, Inc.",2006-09-01,Rail & Road Transport,,by hand
+509,Darden Restaurants Inc.,1994-01-01,Hospitality & Leisure,,list
+510,"Fruit of the Loom, Inc.",1994-01-01,Apparel & Luxury Goods,,by hand
+511,General Public Utilities Corp.,1994-01-01,Electric Utilities,,by hand
+512,Laidlaw Inc. Class B,1994-01-01,Commercial Services,,by hand
+513,Loews Corp.,1994-01-01,Insurance,,list
+514,Republic New York Corp.,1994-01-01,Banks,,by hand
+515,"Silicon Graphics, Inc.",1994-01-01,Computers & Hardware,,by hand
+516,"Tellabs, Inc.",1994-01-01,Networking & Communications Equipment,,by hand
+517,Bay Networks,1994-01-01,Networking & Communications Equipment,,by hand
+518,Com Corp.,1994-01-01,Networking & Communications Equipment,,by hand
+519,Comerica Inc.,1994-01-01,Banks,,list
+520,Federated Department Stores,1994-01-01,General & Online Retail,,list
+521,"First Bank System, Inc.",1994-01-01,Banks,,by hand
+522,"Freeport-McMoRan Copper & Gold, Inc. Class A",1994-01-01,Mining & Metals,,by hand
+523,"Freeport-McMoRan Copper & Gold, Inc. Class B",1994-01-01,Mining & Metals,,list
+524,Humana Inc.,1994-01-01,Health Care Providers,,list
+525,"ITT Hartford Group, Inc.",1994-01-01,Insurance,,list
+526,"ITT Industries, Inc.",1994-01-01,Machinery,Conglomerates,list
+527,LSI Logic Corp.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+528,Midlantic Corp.,1994-01-01,Banks,,by hand
+529,"Morgan Stanley Group, Inc.",1994-01-01,Capital Markets,,by hand
+530,PP&L Resources Inc.,1994-01-01,Electric Utilities,,list
+531,U S WEST Media Group,1994-01-01,Entertainment,Media,by hand
+532,"Willamette Industries, Inc.",1994-01-01,Paper & Wood Products,,by hand
+533,Aon Corp.,1994-01-01,Insurance,,list
+534,Case Corp.,1994-01-01,Machinery,,by hand
+535,EMC Corp.,1994-01-01,Computers & Hardware,,by hand
+536,Fifth Third Bancorp,1994-01-01,Banks,,list
+537,General Instrument,1994-01-01,Networking & Communications Equipment,,by hand
+538,Green Tree Financial Corp.,1994-01-01,Consumer Lending,,by hand
+539,Loral Space & Communications Ltd.,1994-01-01,Aerospace & Defense,Networking & Communications Equipment,by hand
+540,Tupperware Corp.,1994-01-01,Household Durables,,by hand
+541,"WorldCom, Inc.",1994-01-01,Fixed & Integrated Telecom,,by hand
+542,AutoZone Inc.,1994-01-01,Specialty Retail,,list
+543,Battle Mountain Gold Co. Class A,1994-01-01,Mining & Metals,,by hand
+544,Cognizant Corp.,1994-01-01,Professional Services,,by hand
+544,Cognizant Corp.,1998-07-01,Health Care Technology,,by hand
+545,Dell Computer Corp.,1994-01-01,Computers & Hardware,,by hand
+546,"Duracell International, Inc.",1994-01-01,Household Products,,by hand
+547,El Paso Natural Gas,1994-01-01,"Oil, Gas & Fuels",Gas Utilities,by hand
+548,Frontier Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+549,Guidant Corp.,1994-01-01,Medical Devices & Supplies,,by hand
+550,HFS Inc.,1994-01-01,Hospitality & Leisure,,by hand
+551,Infinity Broadcasting Corp.,1994-01-01,Media,,by hand
+552,"Lucent Technologies, Inc.",1994-01-01,Networking & Communications Equipment,,by hand
+553,Martin Marietta Materials Inc.,1994-01-01,Building Materials,,by hand
+554,"MBIA, Inc.",1994-01-01,Insurance,,list
+555,"MFS Communications Co., Inc.",1994-01-01,Fixed & Integrated Telecom,,by hand
+556,MGIC Investment Corp.,1994-01-01,Insurance,,list
+557,Newport News Shipbuilding Inc.,1994-01-01,Aerospace & Defense,,by hand
+558,Seagate Technology,1994-01-01,Computers & Hardware,,by hand
+559,"TCI Satellite Entertainment, Inc. Class A",1994-01-01,Entertainment,Media,by hand
+560,Thermo Electron Corp.,1994-01-01,Electronic Components & Instruments,,by hand
+560,Thermo Electron Corp.,2002-01-01,Life Science Tools,,by hand
+561,"Union Pacific Resources Group, Inc.",1994-01-01,"Oil, Gas & Fuels",,by hand
+562,"Adobe Systems, Inc.",1994-01-01,Software,,list
+563,Cardinal Health Inc.,1994-01-01,Health Care Providers,,list
+564,Charles Schwab Corp.,1994-01-01,Capital Markets,,list
+565,"Conseco, Inc.",1994-01-01,Insurance,,by hand
+566,"Countrywide Credit Industries, Inc.",1994-01-01,Mortgage Finance,,by hand
+567,Equifax Inc.,1994-01-01,Professional Services,,list
+568,HealthSouth Corp.,1994-01-01,Health Care Providers,,list
+569,Parametric Technology Corp.,1994-01-01,Software,,list
+570,State Street Corp.,1994-01-01,Capital Markets,,list
+571,Alberto-Culver Co. Class A,1994-01-01,Personal Care,,by hand
+572,Anadarko Petroleum Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+573,Apache Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+574,BB&T Corp.,1994-01-01,Banks,,list
+575,Cincinnati Financial Corp.,1994-01-01,Insurance,,list
+576,"CIPSCO, Inc.",1994-01-01,Electric Utilities,,by hand
+577,Clear Channel Communications,1994-01-01,Media,,by hand
+578,HBO & Co.,1994-01-01,Health Care Technology,Software,by hand
+579,Huntington Bancshares Inc.,1994-01-01,Banks,,list
+580,KLA-Tencor Corp.,1994-01-01,Semiconductors & Chip Equipment,,list
+581,"Mirage Resorts, Inc.",1994-01-01,Hospitality & Leisure,,by hand
+582,Omnicom Group Inc.,1994-01-01,Media,,list
+583,Owens-Illinois Inc.,1994-01-01,Packaging,,list
+584,"PharMerica, Inc.",1994-01-01,Health Care Providers,,by hand
+585,Progressive Corp. of Ohio,1994-01-01,Insurance,,list
+586,Raytheon Co. Class B,1994-01-01,Aerospace & Defense,,by hand
+587,SunAmerica Inc.,1994-01-01,Insurance,,by hand
+588,Synovus Financial Corp.,1994-01-01,Banks,,list
+589,"Tricon Global Restaurants, Inc.",1994-01-01,Hospitality & Leisure,,list
+590,"UNOVA, Inc.",1994-01-01,Electronic Components & Instruments,,by hand
+591,"Washington Mutual, Inc.",1994-01-01,Banks,Mortgage Finance,by hand
+592,360 Communications Co.,1994-01-01,Wireless Telecom,,by hand
+593,"Ascend Communications, Inc.",1994-01-01,Networking & Communications Equipment,,by hand
+594,Associates First Capital Corp.,1994-01-01,Consumer Lending,,by hand
+595,"Bear Stearns Co., Inc.",1994-01-01,Capital Markets,,by hand
+596,Capital One Financial Corp.,1994-01-01,Consumer Lending,,list
+597,"Consolidated Stores, Inc.",1994-01-01,General & Online Retail,,by hand
+598,Franklin Resources Corp.,1994-01-01,Capital Markets,,list
+599,"Gateway, Inc.",1994-01-01,Computers & Hardware,,by hand
+600,"Lehman Brothers Holdings, Inc.",1994-01-01,Capital Markets,,by hand
+601,"Mercantile Bancorp, Inc.",1994-01-01,Banks,,by hand
+602,"NEXTEL Communications, Inc.",1994-01-01,Wireless Telecom,,by hand
+603,Northern Trust Corp.,1994-01-01,Capital Markets,,list
+604,Octel Corp.,1994-01-01,Chemicals,,by hand
+605,Sealed Air Corp.,1994-01-01,Packaging,,list
+606,SLM Holding Corp.,1994-01-01,Consumer Lending,,list
+607,Summit Bancorp,1994-01-01,Banks,,by hand
+608,"Vlasic Foods International, Inc.",1994-01-01,Food Products,,by hand
+609,AES Corp.,1994-01-01,Multi-Utilities,Power Producers & Renewables,list
+610,"America Online, Inc.",1994-01-01,Internet Media & Services,,by hand
+610,"America Online, Inc.",2001-01-11,Entertainment,Internet Media & Services,by hand
+611,"BMC Software, Inc.",1994-01-01,Software,,by hand
+612,Carnival Corp.,1994-01-01,Hospitality & Leisure,,list
+613,"New Century Energies, Inc.",1994-01-01,Electric Utilities,,by hand
+614,"Coca-Cola Enterprises, Inc.",1994-01-01,Beverages,,list
+615,Compuware Corp.,1994-01-01,Software,,by hand
+616,Crestar Financial Corp.,1994-01-01,Banks,,by hand
+617,Danaher Corp.,1994-01-01,Machinery,,by hand
+617,Danaher Corp.,2016-07-05,Life Science Tools,,by hand
+618,Dollar General Corp.,1994-01-01,General & Online Retail,,by hand
+619,Electronic Data Systems Corp.,1994-01-01,IT Services,,by hand
+620,Equity Corp. International,1994-01-01,Consumer Services,,by hand
+621,Firstar Corp.,1994-01-01,Banks,,list
+622,"Fred Meyer, Inc.",1994-01-01,Grocery & Drug Retail,,by hand
+623,Kohl's Corp.,1994-01-01,General & Online Retail,,list
+624,Paychex Inc.,1994-01-01,Professional Services,IT Services,list
+625,Pennzoil-Quaker State Co.,1994-01-01,"Oil, Gas & Fuels",Chemicals,by hand
+626,"PeopleSoft, Inc.",1994-01-01,Software,,by hand
+627,"Provident Cos., Inc.",1994-01-01,Insurance,,list
+628,Regions Financial Corp.,1994-01-01,Banks,,list
+629,"Rio Hotel and Casino, Inc.",1994-01-01,Hospitality & Leisure,,by hand
+630,RJR Nabisco Holdings Corp.,1994-01-01,Tobacco,,by hand
+630,RJR Nabisco Holdings Corp.,1999-06-14,Food Products,,by hand
+631,"Safeway, Inc.",1994-01-01,Grocery & Drug Retail,,by hand
+632,Solectron Corp.,1994-01-01,Electronic Components & Instruments,,by hand
+633,Sprint PCS,1994-01-01,Wireless Telecom,,by hand
+634,Staples Inc.,1994-01-01,Specialty Retail,,by hand
+635,Union Planters Corp.,1994-01-01,Banks,,by hand
+636,Aflac Inc.,1994-01-01,Insurance,,list
+637,AmSouth Bancorp,1994-01-01,Banks,,by hand
+638,Best Buy Co. Inc.,1994-01-01,Specialty Retail,,list
+639,"CenturyTel, Inc.",1994-01-01,Fixed & Integrated Telecom,,list
+640,CMS Energy Corp.,1994-01-01,Electric Utilities,,list
+641,Delphi Automotive Systems Corp.,1994-01-01,Auto Parts,,by hand
+642,Florida Progress Corp.,1994-01-01,Electric Utilities,,by hand
+643,"Kansas City Southern Industries, Inc.",1994-01-01,Rail & Road Transport,Capital Markets,by hand
+644,"LifePoint Hospitals, Inc.",1994-01-01,Health Care Providers,,by hand
+645,"McKesson HBOC, Inc.",1994-01-01,Health Care Providers,,list
+646,"Network Appliance, Inc.",1994-01-01,Computers & Hardware,,list
+647,"Office Depot, Inc.",1994-01-01,Specialty Retail,,list
+648,"PaineWebber Group, Inc.",1994-01-01,Capital Markets,,by hand
+649,PE Corp.-Celera Genomics Group,1994-01-01,Biotechnology,Life Science Tools,by hand
+650,"R.J. Reynolds Tobacco Holdings, Inc.",1994-01-01,Tobacco,,by hand
+651,SouthTrust Corp.,1994-01-01,Banks,,by hand
+652,"Triad Hospitals, Inc.",1994-01-01,Health Care Providers,,by hand
+653,Vulcan Materials Co.,1994-01-01,Building Materials,,list
+654,"Watson Pharmaceuticals, Inc.",1994-01-01,Pharmaceuticals,,by hand
+655,WellPoint Health Networks Inc. Class A,1994-01-01,Health Care Providers,,by hand
+656,"Adaptec, Inc.",1994-01-01,Computers & Hardware,Semiconductors & Chip Equipment,by hand
+657,"ADC Telecommunications, Inc.",1994-01-01,Networking & Communications Equipment,,by hand
+658,"Allied Waste Industries, Inc.",1994-01-01,Commercial Services,,by hand
+659,Analog Devices Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+660,Bed Bath & Beyond Inc.,1994-01-01,Specialty Retail,,by hand
+661,Citrix Systems Inc.,1994-01-01,Software,,by hand
+662,"Comverse Technology, Inc.",1994-01-01,Networking & Communications Equipment,,by hand
+663,Conoco Inc. Class B,1994-01-01,"Oil, Gas & Fuels",,by hand
+664,El Paso Energy Corp.,1994-01-01,"Oil, Gas & Fuels",Gas Utilities,by hand
+665,Global Crossing Ltd.,1994-01-01,Fixed & Integrated Telecom,,by hand
+666,Leggett & Platt Inc.,1994-01-01,Household Durables,,list
+667,"Lexmark International Group, Inc. Class A",1994-01-01,Computers & Hardware,,by hand
+668,"Molex, Inc.",1994-01-01,Electronic Components & Instruments,,by hand
+669,"Molex, Inc. Class A",1994-01-01,Electronic Components & Instruments,,by hand
+670,Old Kent Financial Corp.,1994-01-01,Banks,,by hand
+671,Pinnacle West Capital Corp.,1994-01-01,Electric Utilities,,list
+672,QUALCOMM Inc.,1994-01-01,Semiconductors & Chip Equipment,Networking & Communications Equipment,list
+673,Quintiles Transnational Corp.,1994-01-01,Life Science Tools,,by hand
+674,"Teradyne, Inc.",1994-01-01,Semiconductors & Chip Equipment,,list
+675,Tosco Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+676,Transocean Sedco Forex Inc.,1994-01-01,Oilfield Services & Equipment,,list
+677,T. Rowe Price,1994-01-01,Capital Markets,,list
+678,Xilinx Inc.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+679,Yahoo! Inc.,1994-01-01,Internet Media & Services,,by hand
+680,Agilent Technologies Inc.,1994-01-01,Electronic Components & Instruments,,by hand
+680,Agilent Technologies Inc.,2014-11-03,Life Science Tools,,by hand
+681,Altera Corp.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+682,American Power Conversion Corp.,1994-01-01,Electrical Equipment,,by hand
+683,Biogen Inc.,1994-01-01,Pharmaceuticals,Biotechnology,list
+684,Broadcom Corp.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+685,Charter One Financial,1994-01-01,Banks,,by hand
+686,"Conexant Systems, Inc.",1994-01-01,Semiconductors & Chip Equipment,,by hand
+687,Convergys Corp.,1994-01-01,IT Services,Professional Services,by hand
+688,Harley-Davidson Inc.,1994-01-01,Automobiles,,list
+689,Linear Technology Corp.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+690,Maxim Integrated Products Inc.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+691,MedImmune Inc.,1994-01-01,Biotechnology,,by hand
+692,Mercury Interactive Corp.,1994-01-01,Software,,by hand
+693,NCR Corp.,1994-01-01,Computers & Hardware,,by hand
+693,NCR Corp.,2013-01-01,IT Services,,by hand
+694,"Novellus Systems, Inc.",1994-01-01,Semiconductors & Chip Equipment,,by hand
+695,o 3Com Corp.,1994-01-01,Networking & Communications Equipment,,by hand
+696,Qwest Communications International Inc.,1994-01-01,Fixed & Integrated Telecom,,by hand
+697,Sabre Holdings Corp.,1994-01-01,IT Services,Hospitality & Leisure,by hand
+698,Sanmina Corp.,1994-01-01,Electronic Components & Instruments,,list
+699,Sapient Corp.,1994-01-01,IT Services,,by hand
+700,"Siebel Systems, Inc.",1994-01-01,Software,,by hand
+701,Starbucks Corp.,1994-01-01,Hospitality & Leisure,,list
+702,Tiffany & Co.,1994-01-01,Apparel & Luxury Goods,Specialty Retail,by hand
+703,Veritas Software Corp.,1994-01-01,Software,,by hand
+704,Visteon Corp.,1994-01-01,Auto Parts,,by hand
+705,Young & Rubicam Inc.,1994-01-01,Media,,by hand
+706,"Allegheny Energy, Inc.",1994-01-01,Electric Utilities,,by hand
+707,"Ambac Financial Group, Inc.",1994-01-01,Insurance,,by hand
+708,Applied Micro Circuits Corp.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+709,Avaya Inc.,1994-01-01,Networking & Communications Equipment,,by hand
+710,"BroadVision, Inc.",1994-01-01,Software,,by hand
+711,Calpine Corp.,1994-01-01,Power Producers & Renewables,,by hand
+712,Chiron Corp.,1994-01-01,Biotechnology,,by hand
+713,"The CIT Group, Inc.",1994-01-01,Payments & Specialty Finance,,by hand
+714,Conoco Inc. Class A,1994-01-01,"Oil, Gas & Fuels",,by hand
+715,Devon Energy Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+716,"Dynegy, Inc.",1994-01-01,Power Producers & Renewables,"Oil, Gas & Fuels",by hand
+717,EOG Resources Inc.,1994-01-01,"Oil, Gas & Fuels",,list
+718,"Forest Laboratories, Inc.",1994-01-01,Pharmaceuticals,,by hand
+719,Intuit Inc.,1994-01-01,Software,,list
+720,JDS Uniphase Corp.,1994-01-01,Networking & Communications Equipment,Electronic Components & Instruments,list
+721,KeySpan Corp.,1994-01-01,Gas Utilities,,by hand
+722,Kinder Morgan Inc.,1994-01-01,"Oil, Gas & Fuels",,by hand
+723,"King Pharmaceuticals, Inc.",1994-01-01,Pharmaceuticals,,by hand
+724,Metropolitan Life Insurance Co.,1994-01-01,Insurance,,list
+725,"Nabors Industries, Inc.",1994-01-01,Oilfield Services & Equipment,,list
+726,NiSource Inc.,1994-01-01,Gas Utilities,,list
+727,"Palm, Inc.",1994-01-01,Computers & Hardware,,by hand
+728,"Power-One, Inc.",1994-01-01,Electrical Equipment,,by hand
+729,QLogic Corp.,1994-01-01,Computers & Hardware,Semiconductors & Chip Equipment,by hand
+730,Robert Half International Inc.,1994-01-01,Professional Services,,list
+731,"Starwood Hotels & Resorts Worldwide, Inc.",1994-01-01,Hospitality & Leisure,,by hand
+732,"Stilwell Financial, Inc.",1994-01-01,Capital Markets,,by hand
+733,Stryker Corp.,1994-01-01,Medical Devices & Supplies,,list
+734,"Symbol Technologies, Inc.",1994-01-01,Electronic Components & Instruments,Networking & Communications Equipment,by hand
+735,Vitesse Semiconductor Corp.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+736,Cintas Corp.,1994-01-01,Commercial Services,,list
+737,Citizens Communications Co.,1994-01-01,Fixed & Integrated Telecom,,by hand
+738,"Concord EFS, Inc.",1994-01-01,Payments & Specialty Finance,,by hand
+739,Fiserv Inc.,1994-01-01,Payments & Specialty Finance,,list
+740,"Jabil Circuit, Inc.",1994-01-01,Electronic Components & Instruments,,list
+741,"John Hancock Financial Services, Inc.",1994-01-01,Insurance,,by hand
+742,Mirant Corp.,1994-01-01,Power Producers & Renewables,,by hand
+743,Noble Drilling Corp.,1994-01-01,Oilfield Services & Equipment,,by hand
+744,"The Pepsi Bottling Group, Inc.",1994-01-01,Beverages,,by hand
+745,"TMP Worldwide, Inc.",1994-01-01,Professional Services,Internet Media & Services,by hand
+746,Univision Communications Inc.,1994-01-01,Media,,by hand
+747,"Worldcom, Inc.-MCI Group",1994-01-01,Fixed & Integrated Telecom,,by hand
+748,Zions Bancorp,1994-01-01,Banks,,list
+749,AmerisourceBergen Corp.,1994-01-01,Health Care Providers,,list
+750,AT&T Wireless Services Inc.,1994-01-01,Wireless Telecom,,by hand
+751,Ciena Corp.,1994-01-01,Networking & Communications Equipment,,list
+752,Equity Office Properties Trust REIT,1994-01-01,Office REITs,,by hand
+753,Equity Residential Properties Trust REIT,1994-01-01,Residential REITs,,list
+754,"Family Dollar Stores, Inc.",1994-01-01,General & Online Retail,,by hand
+755,Genzyme Corp.,1994-01-01,Biotechnology,,by hand
+756,Health Management Associates Class A,1994-01-01,Health Care Providers,,by hand
+757,Immunex Corp.,1994-01-01,Biotechnology,,by hand
+758,International Game Technology,1994-01-01,Hospitality & Leisure,,list
+759,"Jones Apparel Group, Inc.",1994-01-01,Apparel & Luxury Goods,,by hand
+760,NVIDIA Corp.,1994-01-01,Semiconductors & Chip Equipment,,list
+761,PMC Sierra Inc.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+762,Rockwell Collins Inc.,1994-01-01,Aerospace & Defense,,by hand
+763,"TECO Energy, Inc.",1994-01-01,Electric Utilities,,by hand
+764,Waters Corp.,1994-01-01,Life Science Tools,,list
+765,XL Capital Ltd. Class A,1994-01-01,Insurance,,by hand
+766,"Zimmer Holdings, Inc.",1994-01-01,Medical Devices & Supplies,,list
+767,ACE Ltd.,1994-01-01,Insurance,,list
+768,"American Standard Cos., Inc.",1994-01-01,Building Products,,by hand
+769,"Apollo Group, Inc. Class A",1994-01-01,Consumer Services,,by hand
+770,BJ Services Co.,1994-01-01,Oilfield Services & Equipment,,by hand
+771,"Limited Brands, Inc.",1994-01-01,Specialty Retail,,list
+772,First Tennessee National Corp.,1994-01-01,Banks,,list
+773,Marshall & Ilsley Corp.,1994-01-01,Banks,,by hand
+774,Noble Corp.,1994-01-01,Oilfield Services & Equipment,,by hand
+775,Plum Creek Timber Co. Inc. REIT,1994-01-01,Specialty REITs,,by hand
+776,Rational Software Corp.,1994-01-01,Software,,by hand
+777,"Simon Property Group, Inc. REIT",1994-01-01,Retail REITs,,list
+778,Anthem Inc.,1994-01-01,Health Care Providers,,list
+779,eBay Inc.,1994-01-01,General & Online Retail,Internet Media & Services,list
+780,Electronic Arts Inc.,1994-01-01,Entertainment,,list
+781,"The Goldman Sachs Group, Inc.",1994-01-01,Capital Markets,,list
+782,Monsanto Co.,1994-01-01,Chemicals,,by hand
+783,"North Fork Bancorp, Inc.",1994-01-01,Banks,,by hand
+784,"The Principal Financial Group, Inc.",1994-01-01,Capital Markets,,list
+785,Prudential Financial Inc.,1994-01-01,Insurance,,list
+786,Quest Diagnostics Inc.,1994-01-01,Health Care Providers,,list
+787,"R.J. Reynolds Tobacco Holdings, Inc.",1994-01-01,Tobacco,,by hand
+788,"SunGard Data Systems, Inc.",1994-01-01,IT Services,,by hand
+789,Travelers Property Casualty Corp. Class B,1994-01-01,Insurance,,by hand
+790,"United Parcel Service, Inc.",1994-01-01,Freight & Logistics,,list
+791,Apartment Investment & Management Co. Class A REIT,1994-01-01,Residential REITs,,list
+792,AutoNation Inc.,1994-01-01,Specialty Retail,,list
+793,"Federated Investors, Inc.",1994-01-01,Capital Markets,,list
+794,McCormick & Co. Inc.,1994-01-01,Food Products,,list
+795,Symantec Corp.,1994-01-01,Software,,list
+796,Express Scripts Inc.,1994-01-01,Health Care Providers,,by hand
+797,"Medco Health Solutions, Inc.",1994-01-01,Health Care Providers,,by hand
+798,ProLogis REIT,1994-01-01,Industrial REITs,,by hand
+799,"Affiliated Computer Services, Inc. Class A",1994-01-01,IT Services,,by hand
+800,"Caremark Rx, Inc.",1994-01-01,Health Care Providers,,by hand
+801,E*TRADE Financial Corp.,1994-01-01,Capital Markets,,by hand
+802,Gilead Sciences Inc.,1994-01-01,Pharmaceuticals,Biotechnology,list
+803,"Hospira, Inc.",1994-01-01,Pharmaceuticals,Medical Devices & Supplies,by hand
+804,M&T Bank Corp.,1994-01-01,Banks,,list
+805,"Mylan Laboratories, Inc.",1994-01-01,Pharmaceuticals,,list
+806,"Provident Financial Group, Inc.",1994-01-01,Banks,,by hand
+807,"Sovereign Bancorp, Inc.",1994-01-01,Banks,,by hand
+808,Valero Energy Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+809,Coach Inc.,1994-01-01,Apparel & Luxury Goods,,list
+810,Fisher Scientific International Inc.,1994-01-01,Life Science Tools,,by hand
+811,Green Point Financial Corp.,1994-01-01,Banks,,by hand
+812,Archstone-Smith Trust REIT,1994-01-01,Residential REITs,,by hand
+813,CIT Group Inc.,1994-01-01,Payments & Specialty Finance,,by hand
+814,Compass Bancshares Inc.,1994-01-01,Banks,,by hand
+815,Freescale Semiconductor Inc.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+816,L-3 Communications Holdings Inc.,1994-01-01,Aerospace & Defense,,by hand
+817,Laboratory Corp. of America Holdings,1994-01-01,Health Care Providers,,list
+818,"The News Corp., Inc.",1994-01-01,Entertainment,Media,by hand
+819,"News Corp., Inc., Class B",1994-01-01,Entertainment,Media,by hand
+820,"XTO Energy, Inc.",1994-01-01,"Oil, Gas & Fuels",,by hand
+821,National Oilwell Varco Inc.,1994-01-01,Oilfield Services & Equipment,,list
+822,Sears Holdings Corp.,1994-01-01,General & Online Retail,,by hand
+823,Constellation Brands Inc. Class A,1994-01-01,Beverages,,list
+824,DR Horton Inc.,1994-01-01,Household Durables,,list
+825,"Enterasys Networks, Inc.",1994-01-01,Networking & Communications Equipment,,by hand
+826,"Freescale Semiconductor, Inc. Class A",1994-01-01,Semiconductors & Chip Equipment,,by hand
+827,Coventry Health Care Inc.,1994-01-01,Health Care Providers,,by hand
+828,Murphy Oil Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+829,"Public Storage, Inc. REIT",1994-01-01,Specialty REITs,,list
+830,"Tyson Foods, Inc.",1994-01-01,Food Products,,list
+831,Vornado Realty Trust REIT,1994-01-01,Diversified REITs,,list
+832,Weatherford International Ltd.,1994-01-01,Oilfield Services & Equipment,,by hand
+833,Amazon.com Inc.,1994-01-01,General & Online Retail,Internet Media & Services,list
+834,Ameriprise Financial Inc.,1994-01-01,Capital Markets,,list
+835,EW Scripps Co. Class A,1994-01-01,Media,,list
+836,Genworth Financial Inc.,1994-01-01,Insurance,,list
+837,Lennar Corp. Class A,1994-01-01,Household Durables,,list
+838,Patterson Cos.,1994-01-01,Health Care Providers,,list
+839,"Whole Foods Market, Inc.",1994-01-01,Grocery & Drug Retail,,by hand
+840,Barr Pharmaceuticals Inc.,1994-01-01,Pharmaceuticals,,by hand
+841,"Boston Properties, Inc. REIT",1994-01-01,Office REITs,,list
+842,CBS Corp.,1994-01-01,Media,,list
+843,CBS Corp. Class A,1994-01-01,Media,,list
+844,Chesapeake Energy Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+845,Dean Foods Co.,1994-01-01,Food Products,,by hand
+846,Estee Lauder Cos. Class A,1994-01-01,Personal Care,,list
+847,Google Inc.,1994-01-01,Internet Media & Services,,list
+848,"Harman International Industries, Inc.",1994-01-01,Household Durables,,by hand
+849,Kimco Realty Corp. REIT,1994-01-01,Retail REITs,,list
+850,Tronox Inc. Class B,1994-01-01,Chemicals,,by hand
+851,VeriSign Inc.,1994-01-01,Software,,list
+852,"Commerce Bancorp, Inc.",1994-01-01,Banks,,by hand
+853,CONSOL Energy Inc.,1994-01-01,"Oil, Gas & Fuels",,list
+854,Embarq Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+855,Juniper Networks Inc.,1994-01-01,Networking & Communications Equipment,,list
+856,Legg Mason Inc.,1994-01-01,Capital Markets,,by hand
+857,The McClatchy Co. Class A,1994-01-01,Media,,by hand
+858,SanDisk Corp.,1994-01-01,Computers & Hardware,Semiconductors & Chip Equipment,by hand
+859,Wm. Wrigley Jr. Co. Class B,1994-01-01,Food Products,,by hand
+860,Avis Budget Group Inc.,1994-01-01,Rail & Road Transport,,list
+861,The Chicago Mercantile Exchange,1994-01-01,Capital Markets,,list
+862,Realogy Corp.,1994-01-01,Real Estate Development & Services,,by hand
+863,"Smith International, Inc.",1994-01-01,Oilfield Services & Equipment,,by hand
+864,Windstream Corp.,1994-01-01,Fixed & Integrated Telecom,,by hand
+865,Wyndham Worldwide Corp.,1994-01-01,Hospitality & Leisure,,list
+866,"CB Richard Ellis Group, Inc.",1994-01-01,Real Estate Development & Services,,list
+867,Celgene Corp.,1994-01-01,Biotechnology,,by hand
+868,Cognizant Technology Solutions Corp.,1994-01-01,IT Services,,list
+869,"DIRECTV Group, Inc.",1994-01-01,Entertainment,Media,by hand
+870,Fidelity National Information Services Inc.,1994-01-01,Payments & Specialty Finance,,list
+871,IAC/InterActiveCorp,1994-01-01,Internet Media & Services,,list
+872,Peabody Energy Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+873,Questar Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+873,Questar Corp.,2010-06-30,Gas Utilities,,by hand
+874,Terex Corp.,1994-01-01,Machinery,,list
+875,Western Union Co.,1994-01-01,Payments & Specialty Finance,,list
+876,Abercrombie & Fitch Co.,1994-01-01,Specialty Retail,,list
+877,Agere Systems Inc.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+878,"Avalonbay Communities, Inc. REIT",1994-01-01,Residential REITs,,list
+879,CH Robinson Worldwide Inc.,1994-01-01,Freight & Logistics,,list
+880,Developers Diversified Realty Corp. REIT,1994-01-01,Retail REITs,,by hand
+881,"ENSCO International, Inc.",1994-01-01,Oilfield Services & Equipment,,by hand
+882,Host Hotels & Resorts Inc. REIT,1994-01-01,Hotel REITs,,list
+883,Hudson City Bancorp Inc.,1994-01-01,Banks,,by hand
+884,Integrys Energy Group Inc.,1994-01-01,Electric Utilities,Multi-Utilities,by hand
+885,Kraft Foods Inc.,1994-01-01,Food Products,,list
+886,Polo Ralph Lauren Corp.,1994-01-01,Apparel & Luxury Goods,,list
+887,Spectra Energy Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+888,Varian Medical Systems Inc.,1994-01-01,Medical Devices & Supplies,,by hand
+889,Assurant Inc.,1994-01-01,Insurance,,list
+890,General Growth Properties Inc. REIT,1994-01-01,Retail REITs,,by hand
+891,"MEMC Electronic Materials, Inc.",1994-01-01,Semiconductors & Chip Equipment,,by hand
+892,Precision Castparts Corp.,1994-01-01,Aerospace & Defense,,by hand
+893,Akamai Technologies Inc.,1994-01-01,Software,,list
+894,"American Capital Strategies, Ltd.",1994-01-01,Capital Markets,,by hand
+895,Covidien Ltd.,1994-01-01,Medical Devices & Supplies,,by hand
+896,Discover Financial Services,1994-01-01,Consumer Lending,,list
+897,Expedia Inc.,1994-01-01,Hospitality & Leisure,,list
+898,IntercontinentalExchange Inc.,1994-01-01,Capital Markets,,list
+899,Leucadia National Corp.,1994-01-01,Conglomerates,,by hand
+899,Leucadia National Corp.,2013-03-01,Capital Markets,,by hand
+900,Microchip Technology Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+901,Tesoro Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+902,Tyco Electronics Ltd.,1994-01-01,Electronic Components & Instruments,,list
+903,American Tower Corp. Class A,1994-01-01,Specialty REITs,,list
+904,Expeditors International of Washington Inc.,1994-01-01,Freight & Logistics,,list
+905,GameStop Corp. Class A,1994-01-01,Specialty Retail,,list
+906,Jacobs Engineering Group Inc.,1994-01-01,Construction & Engineering,,list
+907,"The Manitowoc Co., Inc.",1994-01-01,Machinery,,list
+908,Noble Energy Inc.,1994-01-01,"Oil, Gas & Fuels",,by hand
+909,NYSE Euronext,1994-01-01,Capital Markets,,by hand
+910,Pepco Holdings Inc.,1994-01-01,Electric Utilities,,by hand
+911,Range Resources Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+912,Teradata Corp.,1994-01-01,Software,,list
+913,Titanium Metals Corp.,1994-01-01,Mining & Metals,,by hand
+914,Washington Post Co. Class B,1994-01-01,Media,,by hand
+914,Washington Post Co. Class B,2013-10-01,Consumer Services,,by hand
+915,Cameron International Corp.,1994-01-01,Oilfield Services & Equipment,,by hand
+916,"HCP, Inc. REIT",1994-01-01,Health Care REITs,,list
+917,Philip Morris International Inc.,1994-01-01,Tobacco,,list
+918,Total System Services Inc.,1994-01-01,Payments & Specialty Finance,,by hand
+919,AK Steel Holding Corp.,1994-01-01,Mining & Metals,,by hand
+920,Cabot Oil & Gas Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+921,Intuitive Surgical Inc.,1994-01-01,Medical Devices & Supplies,,list
+922,Lorillard Inc.,1994-01-01,Tobacco,,by hand
+923,Massey Energy Co.,1994-01-01,"Oil, Gas & Fuels",,by hand
+924,Southwestern Energy Co.,1994-01-01,"Oil, Gas & Fuels",,list
+925,Amphenol Corp.,1994-01-01,Electronic Components & Instruments,,list
+926,CF Industries Holdings Inc.,1994-01-01,Chemicals,,list
+927,DaVita Inc.,1994-01-01,Health Care Providers,,list
+928,Dr Pepper Snapple Group Inc.,1994-01-01,Beverages,,list
+929,Fastenal Co.,1994-01-01,Industrial Distribution & Rental,,list
+930,Flowserve Corp.,1994-01-01,Machinery,,list
+931,Harris Corp.,1994-01-01,Networking & Communications Equipment,,by hand
+931,Harris Corp.,2015-05-29,Aerospace & Defense,,by hand
+932,Invesco Ltd.,1994-01-01,Capital Markets,,list
+933,Mastercard Inc. Class A,1994-01-01,Payments & Specialty Finance,,list
+934,Pioneer Natural Resources Co.,1994-01-01,"Oil, Gas & Fuels",,by hand
+935,Salesforce.com Inc.,1994-01-01,Software,,list
+936,Scripps Networks Interactive,1994-01-01,Media,Entertainment,by hand
+937,"Wendy's/Arby's Group, Inc.",1994-01-01,Hospitality & Leisure,,list
+938,"Cephalon, Inc.",1994-01-01,Biotechnology,,by hand
+939,DENTSPLY International Inc.,1994-01-01,Medical Devices & Supplies,,list
+940,The Dun & Bradstreet Corp.,1994-01-01,Professional Services,,by hand
+941,"Equitable Resources, Inc.",1994-01-01,"Oil, Gas & Fuels",,list
+942,FLIR Systems Inc.,1994-01-01,Electronic Components & Instruments,,by hand
+943,JM Smucker Co.,1994-01-01,Food Products,,list
+944,Life Technologies Corp.,1994-01-01,Life Science Tools,,by hand
+945,McAfee Inc.,1994-01-01,Software,,by hand
+946,Nasdaq Stock Market Inc.,1994-01-01,Capital Markets,,list
+947,Owens-Illinois Inc.,1994-01-01,Packaging,,list
+948,People's United Financial Inc.,1994-01-01,Banks,,by hand
+949,Republic Services Inc. Class A,1994-01-01,Commercial Services,,list
+950,SCANA Corp.,1994-01-01,Electric Utilities,,by hand
+951,Stericycle Inc.,1994-01-01,Commercial Services,,list
+952,Wisconsin Energy Corp.,1994-01-01,Electric Utilities,,list
+953,Wynn Resorts Ltd.,1994-01-01,Hospitality & Leisure,,list
+954,Comcast Corp. Special Class A,1994-01-01,Entertainment,Media,by hand
+955,Denbury Resources Inc.,1994-01-01,"Oil, Gas & Fuels",,by hand
+956,Diamond Offshore Drilling Inc.,1994-01-01,Oilfield Services & Equipment,,by hand
+957,Health Care Inc. REIT,1994-01-01,Health Care REITs,,list
+958,Hormel Foods Corp.,1994-01-01,Food Products,,list
+959,Iron Mountain Inc.,1994-01-01,Specialty REITs,,list
+960,Northeast Utilities,1994-01-01,Electric Utilities,,list
+961,O'Reilly Automotive Inc.,1994-01-01,Specialty Retail,,list
+962,Time Warner Cable Inc.,1994-01-01,Entertainment,Media,by hand
+963,"Ventas, Inc. REIT",1994-01-01,Health Care REITs,,list
+964,"DeVry, Inc.",1994-01-01,Consumer Services,,list
+965,FMC Technologies Inc.,1994-01-01,Oilfield Services & Equipment,,list
+966,MetroPCS Communications Inc.,1994-01-01,Wireless Telecom,,list
+967,Quanta Services Inc.,1994-01-01,Construction & Engineering,,list
+968,Western Digital Corp.,1994-01-01,Computers & Hardware,,list
+969,"Airgas, Inc.",1994-01-01,Chemicals,,by hand
+970,CareFusion Corp.,1994-01-01,Medical Devices & Supplies,,by hand
+971,FMC Corp.,1994-01-01,Chemicals,,list
+972,Red Hat Inc.,1994-01-01,Software,,by hand
+973,Cliffs Natural Resources Inc.,1994-01-01,Mining & Metals,,list
+974,First Solar Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+975,Mead Johnson Nutrition Co. Class A,1994-01-01,Food Products,,by hand
+976,priceline.com Inc.,1994-01-01,Hospitality & Leisure,,list
+977,Roper Industries Inc.,1994-01-01,Electrical Equipment,,by hand
+977,Roper Industries Inc.,2016-12-31,Software,,by hand
+978,Ross Stores Inc.,1994-01-01,Specialty Retail,,list
+979,SAIC Inc.,1994-01-01,IT Services,,list
+980,Visa Inc. Class A,1994-01-01,Payments & Specialty Finance,,list
+981,Berkshire Hathaway Inc. Class A,1994-01-01,Insurance,,list
+982,Berkshire Hathaway Inc. Class B,1994-01-01,Insurance,,list
+983,Discovery Communications Inc. Class A,1994-01-01,Entertainment,Media,list
+984,Helmerich & Payne Inc.,1994-01-01,Oilfield Services & Equipment,,list
+985,NRG Energy Inc.,1994-01-01,Power Producers & Renewables,,list
+986,ONEOK Inc.,1994-01-01,"Oil, Gas & Fuels",,list
+987,Urban Outfitters Inc.,1994-01-01,Specialty Retail,,list
+988,CarMax Inc.,1994-01-01,Specialty Retail,,list
+989,Cerner Corp.,1994-01-01,Health Care Technology,,by hand
+990,ACE Ltd.,1994-01-01,Insurance,,list
+991,Tyco International Ltd.,1994-01-01,Conglomerates,,by hand
+991,Tyco International Ltd.,2012-09-28,Building Products,,by hand
+992,Cablevision Systems Corp. Class A,1994-01-01,Entertainment,Media,by hand
+993,F5 Networks Inc.,1994-01-01,Software,,list
+994,Ingersoll-Rand plc,1994-01-01,Machinery,,by hand
+994,Ingersoll-Rand plc,2013-12-02,Building Products,,by hand
+995,Netflix Inc.,1994-01-01,Entertainment,,list
+996,Newfield Exploration Co.,1994-01-01,"Oil, Gas & Fuels",,by hand
+997,BlackRock Inc.,1994-01-01,Capital Markets,,list
+998,Covidien plc,1994-01-01,Medical Devices & Supplies,,by hand
+999,Edwards Lifesciences Corp.,1994-01-01,Medical Devices & Supplies,,list
+1001,Joy Global Inc.,1994-01-01,Machinery,,by hand
+1002,Motorola Mobility Holdings Inc.,1994-01-01,Networking & Communications Equipment,,by hand
+1003,Noble Corp.,1994-01-01,Oilfield Services & Equipment,,by hand
+1004,Alpha Natural Resources Inc.,1994-01-01,"Oil, Gas & Fuels",,by hand
+1005,Chipotle Mexican Grill Inc. Class A,1994-01-01,Hospitality & Leisure,,list
+1006,Accenture plc Class A,1994-01-01,IT Services,,list
+1007,Marathon Petroleum Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+1008,Mosaic Co.,1994-01-01,Chemicals,,list
+1009,AGL Resources Inc.,1994-01-01,Gas Utilities,,by hand
+1010,BorgWarner Inc.,1994-01-01,Auto Parts,,list
+1011,Cooper Industries plc,1994-01-01,Electrical Equipment,,by hand
+1012,Dollar Tree Inc.,1994-01-01,General & Online Retail,,list
+1013,Perrigo Co.,1994-01-01,Pharmaceuticals,,list
+1014,TE Connectivity Ltd.,1994-01-01,Electronic Components & Instruments,,list
+1015,TripAdvisor Inc.,1994-01-01,Hospitality & Leisure,,list
+1016,Xylem Inc.,1994-01-01,Machinery,,list
+1017,Crown Castle International Corp.,1994-01-01,Specialty REITs,,list
+1018,WPX Energy Inc.,1994-01-01,"Oil, Gas & Fuels",,by hand
+1019,Alexion Pharmaceuticals Inc.,1994-01-01,Biotechnology,,by hand
+1020,"Fossil, Inc.",1994-01-01,Apparel & Luxury Goods,,list
+1021,Hillshire Brands Co.,1994-01-01,Food Products,,by hand
+1022,Kinder Morgan Inc.,1994-01-01,"Oil, Gas & Fuels",,list
+1023,Lam Research Corp.,1994-01-01,Semiconductors & Chip Equipment,,list
+1024,DE Master Blenders,1994-01-01,Food Products,,by hand
+1025,Monster Beverage Corp.,1994-01-01,Beverages,,by hand
+1026,Phillips 66,1994-01-01,"Oil, Gas & Fuels",,list
+1027,Seagate Technology plc,1994-01-01,Computers & Hardware,,list
+1028,Ensco plc Class A,1994-01-01,Oilfield Services & Equipment,,by hand
+1029,LyondellBasell Industries NV Class A,1994-01-01,Chemicals,,list
+1030,"Pentair, Inc.",1994-01-01,Machinery,,list
+1031,ADT Corp.,1994-01-01,Commercial Services,,by hand
+1032,Delphi Automotive plc,1994-01-01,Auto Parts,,list
+1033,Dollar General Corp.,1994-01-01,General & Online Retail,,list
+1034,Garmin Ltd.,1994-01-01,Electronic Components & Instruments,,list
+1035,PetSmart Inc.,1994-01-01,Specialty Retail,,by hand
+1036,AbbVie Inc.,1994-01-01,Pharmaceuticals,,list
+1037,PVH Corp.,1994-01-01,Apparel & Luxury Goods,,list
+1038,General Motors Co.,1994-01-01,Automobiles,,list
+1039,Kansas City Southern,1994-01-01,Rail & Road Transport,,by hand
+1040,Macerich Co.,1994-01-01,Retail REITs,,list
+1041,Regeneron Pharmaceuticals Inc.,1994-01-01,Biotechnology,,list
+1042,Zoetis Inc.,1994-01-01,Pharmaceuticals,,list
+1043,AMETEK Inc.,1994-01-01,Electrical Equipment,,list
+1044,Delta Air Lines Inc.,1994-01-01,Airlines,,list
+1045,Nielsen Holdings NV,1994-01-01,Professional Services,,by hand
+1046,Vertex Pharmaceuticals Inc.,1994-01-01,Biotechnology,,list
+1047,Warner Chilcott plc Class A,1994-01-01,Pharmaceuticals,,by hand
+1048,Allegion plc,1994-01-01,Building Products,,list
+1049,Alliance Data Systems Corp.,1994-01-01,Consumer Lending,,list
+1050,Facebook Inc. Class A,1994-01-01,Internet Media & Services,,list
+1051,General Growth Properties Inc.,1994-01-01,Retail REITs,,by hand
+1052,Michael Kors Holdings Ltd.,1994-01-01,Apparel & Luxury Goods,,list
+1053,Mohawk Industries Inc.,1994-01-01,Household Durables,,list
+1054,Transocean Ltd.,1994-01-01,Oilfield Services & Equipment,,list
+1055,Keurig Green Mountain Inc.,1994-01-01,Food Products,Beverages,by hand
+1056,Tractor Supply Co.,1994-01-01,Specialty Retail,,list
+1057,Affiliated Managers Group Inc.,1994-01-01,Capital Markets,,list
+1058,Avago Technologies Ltd. Class A,1994-01-01,Semiconductors & Chip Equipment,,list
+1059,Cimarex Energy Co.,1994-01-01,"Oil, Gas & Fuels",,by hand
+1060,Essex Property Trust Inc.,1994-01-01,Residential REITs,,list
+1061,Google Inc. Class C,1994-01-01,Internet Media & Services,,list
+1062,Navient Corp.,1994-01-01,Consumer Lending,,list
+1063,Under Armour Inc. Class A,1994-01-01,Apparel & Luxury Goods,,by hand
+1064,CDK Global Inc.,1994-01-01,Software,,by hand
+1065,Discovery Communications Inc.,1994-01-01,Entertainment,Media,list
+1066,Mallinckrodt plc,1994-01-01,Pharmaceuticals,,by hand
+1067,Martin Marietta Materials Inc.,1994-01-01,Building Materials,,list
+1068,United Rentals Inc.,1994-01-01,Industrial Distribution & Rental,,list
+1069,Universal Health Services Inc. Class B,1994-01-01,Health Care Providers,,list
+1070,Halyard Health Inc.,1994-01-01,Medical Devices & Supplies,,list
+1071,Level 3 Communications Inc.,1994-01-01,Fixed & Integrated Telecom,,by hand
+1072,Royal Caribbean Cruises Ltd.,1994-01-01,Hospitality & Leisure,,list
+1073,American Airlines Group Inc.,1994-01-01,Airlines,,list
+1074,Endo International plc,1994-01-01,Pharmaceuticals,,by hand
+1075,Equinix Inc.,1994-01-01,Specialty REITs,,list
+1076,Fidelity National Information Services Inc.,1994-01-01,Payments & Specialty Finance,,list
+1077,Hanesbrands Inc.,1994-01-01,Apparel & Luxury Goods,,list
+1078,HCA Holdings Inc.,1994-01-01,Health Care Providers,,list
+1079,Henry Schein Inc.,1994-01-01,Health Care Providers,,list
+1080,Skyworks Solutions Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+1081,SL Green Realty Corp.,1994-01-01,Office REITs,,list
+1082,Baxalta Inc.,1994-01-01,Biotechnology,,by hand
+1083,JB Hunt Transport Services Inc.,1994-01-01,Freight & Logistics,,list
+1084,Qorvo Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+1085,Realty Income Corp.,1994-01-01,Retail REITs,,list
+1086,Rock-Tenn Co. Class A,1994-01-01,Packaging,,by hand
+1087,Activision Blizzard Inc.,1994-01-01,Entertainment,,by hand
+1088,Advance Auto Parts Inc.,1994-01-01,Specialty Retail,,list
+1089,Columbia Pipeline Group Inc.,1994-01-01,"Oil, Gas & Fuels",,by hand
+1090,Kraft Heinz Co.,1994-01-01,Food Products,,list
+1091,PayPal Holdings Inc.,1994-01-01,Payments & Specialty Finance,,list
+1092,Signet Jewelers Ltd.,1994-01-01,Apparel & Luxury Goods,,list
+1093,United Continental Holdings Inc.,1994-01-01,Airlines,,list
+1094,WestRock Co.,1994-01-01,Packaging,,by hand
+1095,Church & Dwight Co. Inc.,1994-01-01,Household Products,,list
+1096,CSRA Inc.,1994-01-01,IT Services,,by hand
+1097,Hewlett Packard Enterprise Co.,1994-01-01,Networking & Communications Equipment,,list
+1098,Illumina Inc.,1994-01-01,Life Science Tools,,list
+1099,Synchrony Financial,1994-01-01,Consumer Lending,,list
+1100,Verisk Analytics Inc. Class A,1994-01-01,Professional Services,,list
+1101,American Water Works Co. Inc.,1994-01-01,Water Utilities,,list
+1102,California Resources Corp.,1994-01-01,"Oil, Gas & Fuels",,by hand
+1103,Centene Corp.,1994-01-01,Health Care Providers,,list
+1104,Citizens Financial Group Inc.,1994-01-01,Banks,,list
+1105,Concho Resources Inc.,1994-01-01,"Oil, Gas & Fuels",,by hand
+1106,Extra Space Storage Inc.,1994-01-01,Specialty REITs,,list
+1107,Federal Realty Investment Trust,1994-01-01,Diversified REITs,,list
+1108,Hologic Inc.,1994-01-01,Medical Devices & Supplies,,list
+1109,Twenty-First Century Fox Inc.,1994-01-01,Entertainment,Media,by hand
+1110,UDR Inc.,1994-01-01,Residential REITs,,list
+1111,Willis Towers Watson plc,1994-01-01,Insurance,,list
+1112,Acuity Brands Inc.,1994-01-01,Electrical Equipment,,list
+1113,Alaska Air Group Inc.,1994-01-01,Airlines,,list
+1114,Albemarle Corp.,1994-01-01,Chemicals,,list
+1115,Alliant Energy Corp.,1994-01-01,Electric Utilities,,list
+1116,Arthur J Gallagher & Co.,1994-01-01,Insurance,,list
+1117,Digital Realty Trust Inc.,1994-01-01,Specialty REITs,,list
+1118,Foot Locker Inc.,1994-01-01,Specialty Retail,,list
+1119,Fortune Brands Home & Security Inc.,1994-01-01,Building Products,,list
+1120,Global Payments Inc.,1994-01-01,Payments & Specialty Finance,,list
+1121,LKQ Corp.,1994-01-01,Auto Parts,,list
+1122,TransDigm Group Inc.,1994-01-01,Aerospace & Defense,,list
+1123,Ulta Salon Cosmetics & Fragrance Inc.,1994-01-01,Specialty Retail,,list
+1124,Under Armour Inc. Class A,1994-01-01,Apparel & Luxury Goods,,by hand
+1125,Charter Communications Inc. Class A,1994-01-01,Fixed & Integrated Telecom,Media,list
+1126,Cooper Cos. Inc.,1994-01-01,Medical Devices & Supplies,,list
+1127,Fortive Corp.,1994-01-01,Electronic Components & Instruments,,list
+1128,Mettler-Toledo International Inc.,1994-01-01,Life Science Tools,,list
+1129,Alphabet Inc. Class A,1994-01-01,Internet Media & Services,,list
+1130,Coty Inc. Class A,1994-01-01,Personal Care,,list
+1131,Envision Healthcare Corp.,1994-01-01,Health Care Providers,,by hand
+1132,Mid-America Apartment Communities Inc.,1994-01-01,Residential REITs,,list
+1133,News Corp. Class B,1994-01-01,Media,,by hand
+1134,Advanced Micro Devices Inc.,1994-01-01,Semiconductors & Chip Equipment,,list
+1135,Alexandria Real Estate Equities Inc.,1994-01-01,Office REITs,,list
+1136,CBOE Holdings Inc.,1994-01-01,Capital Markets,,list
+1137,Computer Sciences Corp.,1994-01-01,IT Services,,list
+1138,DISH Network Corp. Class A,1994-01-01,Entertainment,Media,by hand
+1139,IDEXX Laboratories Inc.,1994-01-01,Medical Devices & Supplies,,list
+1140,Incyte Corp.,1994-01-01,Biotechnology,,list
+1141,Raymond James Financial Inc.,1994-01-01,Capital Markets,,list
+1142,Regency Centers Corp.,1994-01-01,Retail REITs,,list
+1143,Synopsys Inc.,1994-01-01,Software,,list
+1144,TechnipFMC plc,1994-01-01,Oilfield Services & Equipment,,list
+1145,Align Technology Inc.,1994-01-01,Medical Devices & Supplies,,list
+1146,ANSYS Inc.,1994-01-01,Software,,list
+1147,Everest Re Group Ltd.,1994-01-01,Insurance,,list
+1148,Gartner Inc.,1994-01-01,IT Services,,list
+1149,Hilton Worldwide Holdings Inc.,1994-01-01,Hospitality & Leisure,,list
+1150,IHS Markit Ltd.,1994-01-01,Professional Services,,by hand
+1151,AO Smith Corp.,1994-01-01,Machinery,,list
+1152,Brighthouse Financial Inc.,1994-01-01,Insurance,,list
+1153,Cadence Design Systems Inc.,1994-01-01,Software,,list
+1154,Duke Realty Corp.,1994-01-01,Industrial REITs,,by hand
+1155,MGM Resorts International,1994-01-01,Hospitality & Leisure,,list
+1156,Packaging Corp. of America,1994-01-01,Packaging,,list
+1157,Quintiles IMS Holdings Inc.,1994-01-01,Life Science Tools,,list
+1158,ResMed Inc.,1994-01-01,Medical Devices & Supplies,,list
+1159,SBA Communications Corp. Class A,1994-01-01,Specialty REITs,,list
+1160,Lennar Corp. Class B,1994-01-01,Household Durables,,list
+1161,Norwegian Cruise Line Holdings Ltd.,1994-01-01,Hospitality & Leisure,,list
+1162,Huntington Ingalls Industries Inc.,1994-01-01,Aerospace & Defense,,list
+1163,IPG Photonics Corp.,1994-01-01,Electronic Components & Instruments,,list
+1164,Nektar Therapeutics Class A,1994-01-01,Biotechnology,,list
+1165,SVB Financial Group,1994-01-01,Banks,,by hand
+1166,Take-Two Interactive Software Inc.,1994-01-01,Entertainment,,list
+1167,ABIOMED Inc.,1994-01-01,Medical Devices & Supplies,,by hand
+1168,Broadridge Financial Solutions Inc.,1994-01-01,IT Services,,list
+1169,Copart Inc.,1994-01-01,Commercial Services,,list
+1170,Evergy Inc.,1994-01-01,Electric Utilities,,list
+1171,FleetCor Technologies Inc.,1994-01-01,Payments & Specialty Finance,,list
+1172,HollyFrontier Corp.,1994-01-01,"Oil, Gas & Fuels",,list
+1173,MSCI Inc. Class A,1994-01-01,Capital Markets,,list
+1174,News Corp. Class B,1994-01-01,Media,,list
+1175,Twitter Inc.,1994-01-01,Internet Media & Services,,by hand
+1176,Arista Networks Inc.,1994-01-01,Networking & Communications Equipment,,list
+1177,Rollins Inc.,1994-01-01,Commercial Services,,list
+1178,WellCare Health Plans Inc.,1994-01-01,Health Care Providers,,by hand
+1179,Celanese Corp. Class A,1994-01-01,Chemicals,,list
+1180,Diamondback Energy Inc.,1994-01-01,"Oil, Gas & Fuels",,list
+1181,First Republic Bank,1994-01-01,Banks,,by hand
+1182,Fortinet Inc.,1994-01-01,Software,,list
+1183,Jack Henry & Associates Inc.,1994-01-01,IT Services,,list
+1184,Keysight Technologies Inc.,1994-01-01,Electronic Components & Instruments,,list
+1185,Lamb Weston Holdings Inc.,1994-01-01,Food Products,,list
+1186,Maxim Integrated Products Inc.,1994-01-01,Semiconductors & Chip Equipment,,by hand
+1187,Atmos Energy Corp.,1994-01-01,Gas Utilities,,list
+1188,BSB Bancorp Inc.,1994-01-01,Banks,,by hand
+1190,Fox Corp. Class A,1994-01-01,Entertainment,,list
+1191,Fox Corp. Class B,1994-01-01,Media,,list
+1192,Teleflex Inc.,1994-01-01,Medical Devices & Supplies,,list
+1193,Wabtec Corp.,1994-01-01,Machinery,,list
+1194,Amcor plc,1994-01-01,Packaging,,list
+1195,Corteva Inc.,1994-01-01,Chemicals,,list
+1196,Dow Inc.,1994-01-01,Chemicals,,list
+1197,MarketAxess Holdings Inc.,1994-01-01,Capital Markets,,list
+1198,CDW Corp.,1994-01-01,IT Services,,list
+1199,IDEX Corp.,1994-01-01,Machinery,,list
+1200,Las Vegas Sands Corp.,1994-01-01,Hospitality & Leisure,,list
+1201,Leidos Holdings Inc.,1994-01-01,IT Services,,list
+1202,NVR Inc.,1994-01-01,Real Estate Development & Services,,list
+1203,Spectrum Brands Holdings Inc.,1994-01-01,Household Products,,by hand
+1204,T-Mobile US Inc.,1994-01-01,Wireless Telecom,,list
+1205,Live Nation Entertainment Inc.,1994-01-01,Entertainment,,list
+1206,News Corp.,1994-01-01,Media,,list
+1207,Old Dominion Freight Line Inc.,1994-01-01,Rail & Road Transport,,list
+1208,ServiceNow Inc.,1994-01-01,Software,,list
+1209,STERIS plc,1994-01-01,Medical Devices & Supplies,,list
+1210,WR Berkley Corp.,1994-01-01,Insurance,,list
+1211,Zebra Technologies Corp.,1994-01-01,Networking & Communications Equipment,,list
+1212,Ingersoll Rand Inc,1994-01-01,Machinery,,by hand
+1213,Paycom Software Inc,1994-01-01,Software,,list
+1214,Bio-Rad Laboratories Inc,1994-01-01,Medical Devices & Supplies,,list
+1215,Carrier Global Corp,1994-01-01,Building Products,,list
+1216,DexCom Inc,1994-01-01,Medical Devices & Supplies,,list
+1217,Domino's Pizza Inc,1994-01-01,Hospitality & Leisure,,list
+1218,Otis Worldwide Corp,1994-01-01,Machinery,,list
+1219,Teledyne Technologies Inc,1994-01-01,Electronic Components & Instruments,,list
+1220,T-Mobile US Inc,1994-01-01,Wireless Telecom,,by hand
+1221,Tyler Technologies Inc,1994-01-01,Software,,list
+1222,West Pharmaceutical Services Inc,1994-01-01,Medical Devices & Supplies,,list
+1223,Catalent Inc,1994-01-01,Pharmaceuticals,,list
+1224,Etsy Inc,1994-01-01,General & Online Retail,,list
+1225,Teradyne Inc,1994-01-01,Semiconductors & Chip Equipment,,list
+1226,Apartment Income REIT Corp,1994-01-01,Residential REITs,,by hand
+1227,Pool Corp,1994-01-01,Wholesale Distributors,,list
+1228,Tesla Inc,1994-01-01,Automobiles,,list
+1229,Viatris Inc,1994-01-01,Pharmaceuticals,,list
+1230,Vontier Corp,1994-01-01,Electronic Components & Instruments,,list
+1231,Caesars Entertainment Inc,1994-01-01,Hospitality & Leisure,,list
+1232,Enphase Energy Inc,1994-01-01,Computers & Hardware,,list
+1233,Generac Holdings Inc,1994-01-01,Electrical Equipment,,list
+1234,Monolithic Power Systems Inc,1994-01-01,Semiconductors & Chip Equipment,,list
+1235,NXP Semiconductors NV,1994-01-01,Semiconductors & Chip Equipment,,list
+1236,Penn National Gaming Inc,1994-01-01,Hospitality & Leisure,,list
+1237,Trimble Inc,1994-01-01,Electronic Components & Instruments,,list
+1238,Charles River Laboratories International Inc,1994-01-01,Life Science Tools,,list
+1239,Organon & Co,1994-01-01,Biotechnology,,list
+1240,PTC Inc,1994-01-01,Software,,list
+1241,Bio-Techne Corp,1994-01-01,Life Science Tools,,list
+1242,Brown & Brown Inc,1994-01-01,Insurance,,list
+1243,Ceridian HCM Holding Inc,1994-01-01,Software,,list
+1244,Match Group Inc/old,1994-01-01,Internet Media & Services,,list
+1245,Moderna Inc,1994-01-01,Biotechnology,,list
+1246,EPAM Systems Inc,1994-01-01,IT Services,,list
+1247,FactSet Research Systems Inc,1994-01-01,Capital Markets,,list
+1248,Signature Bank/New York NY,1994-01-01,Banks,,by hand
+1249,SolarEdge Technologies Inc,1994-01-01,Semiconductors & Chip Equipment,,list
+1250,Constellation Energy Corp,1994-01-01,Electric Utilities,,list
+1251,Molina Healthcare Inc,1994-01-01,Health Care Providers,,list
+1252,Nordson Corp,1994-01-01,Machinery,,list
+1253,Camden Property Trust,1994-01-01,Residential REITs,,list
+1254,Keurig Dr Pepper Inc,1994-01-01,Beverages,,list
+1255,ON Semiconductor Corp,1994-01-01,Semiconductors & Chip Equipment,,list
+1256,VICI Properties Inc,1994-01-01,Diversified REITs,,list
+1257,CoStar Group Inc,1994-01-01,Real Estate Development & Services,,list
+1258,Invitation Homes Inc,1994-01-01,Residential REITs,,list
+1259,Arch Capital Group Ltd,1994-01-01,Insurance,,list
+1260,EQT Corp,1994-01-01,"Oil, Gas & Fuels",,list
+1261,First Solar Inc,1994-01-01,Semiconductors & Chip Equipment,,list
+1262,News Corp,1994-01-01,Media,,list
+1263,PG&E Corp,1994-01-01,Electric Utilities,,list
+1264,Steel Dynamics Inc,1994-01-01,Mining & Metals,,list
+1265,Targa Resources Corp,1994-01-01,"Oil, Gas & Fuels",,list
+1266,Bunge Ltd,1994-01-01,Food Products,,list
+1267,Fair Isaac Corp,1994-01-01,Software,,list
+1268,GE HealthCare Technologies Inc,1994-01-01,Medical Devices & Supplies,,list
+1269,Insulet Corp,1994-01-01,Medical Devices & Supplies,,list
+1270,Axon Enterprise Inc,1994-01-01,Aerospace & Defense,,list
+1271,Palo Alto Networks Inc,1994-01-01,Software,,list
+1272,Airbnb Inc,1994-01-01,Hospitality & Leisure,,list
+1273,Blackstone Inc,1994-01-01,Capital Markets,,list
+1274,Kenvue Inc,1994-01-01,Personal Care,,list
+1275,Builders FirstSource Inc,1994-01-01,Building Products,,list
+1276,Hubbell Inc,1994-01-01,Electrical Equipment,,list
+1277,Jabil Inc,1994-01-01,Electronic Components & Instruments,,list
+1278,Lululemon Athletica Inc,1994-01-01,Specialty Retail,,list
+1279,Uber Technologies Inc,1994-01-01,Software,,list
+1280,Veralto Corp,1994-01-01,Commercial Services,,list
+1281,Deckers Outdoor Corp,1994-01-01,Apparel & Luxury Goods,,list
+1282,Super Micro Computer Inc,1994-01-01,Computers & Hardware,,list
+1283,Crowdstrike Holdings Inc,1994-01-01,Software,,list
+1284,GE Vernova Inc,1994-01-01,Electrical Equipment,,list
+1285,GoDaddy Inc,1994-01-01,Software,,list
+1286,KKR & Co Inc,1994-01-01,Capital Markets,,list
+1287,Solventum Corp,1994-01-01,Medical Devices & Supplies,,list
+1288,Vistra Corp,1994-01-01,Power Producers & Renewables,,list
+1289,Amentum Holdings Inc,1994-01-01,Aerospace & Defense,,list
+1290,Dell Technologies Inc,1994-01-01,Computers & Hardware,,list
+1291,Erie Indemnity Co,1994-01-01,Insurance,,list
+1292,Palantir Technologies Inc,1994-01-01,Software,,list
+1293,Smurfit WestRock PLC,1994-01-01,Packaging,,list
+1294,Apollo Global Management Inc,1994-01-01,Capital Markets,,list
+1295,Lennox International Inc,1994-01-01,Building Products,,list
+1296,Texas Pacific Land Corp,1994-01-01,"Oil, Gas & Fuels",,list
+1297,Workday Inc,1994-01-01,Software,,list
+1298,Expand Energy Corp,1994-01-01,"Oil, Gas & Fuels",,list
+1299,DoorDash Inc,1994-01-01,Internet Media & Services,,list
+1300,Millrose Properties Inc,1994-01-01,Specialty REITs,,by hand
+1301,TKO Group Holdings Inc,1994-01-01,Entertainment,,list
+1302,Williams-Sonoma Inc,1994-01-01,Specialty Retail,,list
+1303,Coinbase Global Inc,1994-01-01,Capital Markets,,list
+1304,Ralliant Corp,1994-01-01,Electronic Components & Instruments,,list
+1305,AppLovin Corp,1994-01-01,Software,,list
+1306,Datadog Inc,1994-01-01,Software,,list
+1307,EMCOR Group Inc,1994-01-01,Construction & Engineering,,list
+1308,Interactive Brokers Group Inc,1994-01-01,Capital Markets,,list
+1309,Robinhood Markets Inc,1994-01-01,Capital Markets,,list
+1310,Block Inc,1994-01-01,Payments & Specialty Finance,,list
+1311,Trade Desk Inc/The,1994-01-01,Software,,list
+1312,Ares Management Corp,1994-01-01,Capital Markets,,list
+1313,Carvana Co,1994-01-01,General & Online Retail,,list
+1314,Comfort Systems USA Inc,1994-01-01,Construction & Engineering,,list
+1315,CRH PLC,1994-01-01,Building Materials,,list
+1316,Qnity Electronics Inc,1994-01-01,Semiconductors & Chip Equipment,,list
+1317,Sandisk Corp/DE,1994-01-01,Computers & Hardware,,list
+1318,Ciena Corp,1994-01-01,Networking & Communications Equipment,,list
+1319,Coherent Corp,1994-01-01,Electronic Components & Instruments,,list
+1320,EchoStar Corp,1994-01-01,Networking & Communications Equipment,,list
+1321,Lumentum Holdings Inc,1994-01-01,Networking & Communications Equipment,,list
+1322,Vertiv Holdings Co,1994-01-01,Electrical Equipment,,list
+1323,Casey's General Stores Inc,1994-01-01,Grocery & Drug Retail,,list
+1324,Fedex Freight Holding Co Inc,1994-01-01,Freight & Logistics,,list
+1325,Flex Ltd,1994-01-01,Electronic Components & Instruments,,list
+1326,Honeywell Aerospace Inc,1994-01-01,Aerospace & Defense,,list
+1327,Marvell Technology Inc,1994-01-01,Semiconductors & Chip Equipment,,list
+1328,Veeva Systems Inc,1994-01-01,Health Care Technology,,list
