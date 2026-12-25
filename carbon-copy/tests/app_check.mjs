@@ -123,7 +123,24 @@ const noon = (opened, big) => D => {
 const idle = D => { for (const m of Object.values(D.modes)) m.tickets = m.tickets.filter(t => t.fill <= BASE.status.data_day); };
 const unfold = p => p.evaluate(() => document.querySelectorAll("#plain details").forEach(d => { d.open = true; }));
 const offers = async p => { await p.click("#plain [data-go=offers]"); await p.waitForSelector("h1:text('Special offers')"); };
+const all = async p => { await offers(p); await p.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; })); };
 const tap = sel => async p => { await tab("board")(p); await p.click(sel); };
+/* the practice account that does only special offers. "every" has one line for each thing that it can do, hold and order */
+const OWN = {
+  new: a => Object.assign(a, {opens: plus(BASE.status.data_day, 3).slice(0, 10), opened: null, marks: [], holds: [], did: [], orders: a.orders.filter(o => o.side === "buy")}),
+  "new-empty": a => Object.assign(a, {opens: plus(BASE.status.data_day, 3).slice(0, 10), opened: null, marks: [], holds: [], did: [], orders: []}),
+  first: a => Object.assign(a, {opened: BASE.status.data_day, marks: [[BASE.status.data_day, 4981.2, 4981.2]], holds: [], did: [], orders: []}),
+  behind: a => { a.marks = a.marks.map(([d, v, f], i) => [d, f - i * 1.7, f]); a.part = .5; },
+  off: a => Object.assign(a, {on: false, orders: a.orders.filter(o => o.side === "sell")}),
+  every: a => {
+    const day = BASE.status.data_day, next = plus(day, 3).slice(0, 10), did = {day, id: "a", name: "Example Tools", sym: "EXTL", n: 12, price: 41.27, usd: 495.7, most: 42.1, why: null}, over = {...did, put: 480.4, gain: .0319, fund: -.0042}, own = {id: "a", name: "Example Tools", sym: "EXTL", kind: "range", n: 12, price: 41.27, since: day, usd: 495.7, now: 508.9, end: next, over: false};
+    a.did = [["too expensive", 44.9], ["too cheap", 4.02], ["not worth it", 41.27], ["too big", 812.4], ["no price", null]].map(([why, price]) => ({...did, what: "left out", why, price, n: 0, usd: 0, most: why === "too expensive" ? 42.1 : null}))
+      .concat(["swapped", "called off", "the market pays more", "gives too little"].map(why => ({...over, what: "sold", why, of: "EXTL"})), {...over, what: "paid", sure: true}, {...over, what: "paid", sure: false}, {...did, what: "bought"}, {...did, what: "bought", n: 1});
+    a.holds = [own, {...own, n: 1, usd: 41.31, now: 42.02}, {...own, over: true}, {...own, kind: "swap", over: true}, {...own, n: 24.6912}];
+    const order = {side: "sell", id: "a", name: "Example Tools", sym: "EXTL", kind: "range", day: next, usd: null, price: null, most: null, least: null, above: null, under: null, why: "called off"}, buy = {...order, side: "buy", usd: 604.2, price: 41.27, most: 42.1, why: null};
+    a.orders = [buy, {...buy, kind: "swap", most: null, least: 1.03}, {...buy, price: 812.4}, {...order, above: 44, why: "the market pays more"}, {...order, kind: "swap", under: 1, why: "gives too little"}, {...order, kind: "swap", why: "swapped"}, order];
+  },
+};
 const states = {
   "choose-a-mode": [real()], "first-run": [real(first)], "first-load": [real(D => { first(D); D.loading = {done: 140, total: 500}; })],
   "tickets-long": [real(), L], "tickets-short": [real(), S], "loading": [real(D => { D.loading = {done: 312, total: 500}; }), L],
@@ -161,6 +178,7 @@ const states = {
     off: [{off: 0}], late: [{buy: null}], unread: [{}, () => ({kind: "unread", low: null, high: null, most: null, worth: null})], many: [{}, () => ({many: true})], odd: [{}, () => ({odd: true})]}).flatMap(([name, [days, rest]]) => {
     const D = real(D => { const o = D.offers.cash.find(o => o.changed); D.offers.swaps = []; D.offers.cash = [o]; for (const [k, v] of Object.entries(days)) o[k] = v === null ? v : plus(BASE.made_at, v).slice(0, 10); Object.assign(o, rest?.(o)); });
     return [["plain-cash-" + name, [D, S]], ["cash-" + name, [D, L, offers]]]; })),
+  ...Object.fromEntries(Object.entries(OWN).flatMap(([name, change]) => { const D = real(D => { change(D.offers.own, D); }); return [["plain-own-" + name, [D, S]], ["own-" + name, [D, L, all]]]; })), "own-none": [real(D => { D.offers.own = null; }), L, offers],
   "plain-offer-none": [real(D => { D.offers.swaps = D.offers.cash = []; }), S], "plain-offers-many": [real(), S], "offers-before-choosing": [real(), null, p => p.click("#plain [data-go=offers]")], "ipos-before-choosing": [real(), null, p => p.click("#plain [data-go=ipos]")],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],
   "settings": [real(), L, tab("settings")], "newer-page": [null, L], "locked": [null], "wrong-passphrase": [null, null, async p => { await p.fill("#pw", "not it"); await p.click("form .main"); await p.getByText("didn't work").waitFor(); }],
@@ -432,6 +450,28 @@ const acts = {
       if (!(await p.innerText("#plain")).includes(words)) out.push(`${d} ${time}: no "${words}"`);
     }
     say("an offer of money says the right thing on every day", !out.length && o.buy < o.look && o.look < o.last && o.last < o.back, out.join("; ")); await p.context().close();
+  },
+  async "the practice account for special offers"() {                     /* first with the engine's own numbers, then with every line that it can write */
+    const a = BASE.offers.own, out = [], money = v => "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), panel = p => p.locator("section.panel:has(> h2:text-is('A practice account that does only this'))"), end = a.marks[a.marks.length - 1], gap = end[1] - end[2], over = a.did.filter(d => d.gain != null);
+    let p = await open("own", page("own", real()), {seed: L}), text = await p.innerText("#plain");
+    if (!text.includes(`A practice account that does only this has ${money(end[1])}. The same money in the fund: ${money(end[2])}.`)) out.push("first page");
+    await offers(p); text = await panel(p).innerText();
+    for (const t of [money(end[1]), money(end[2]), `${money(Math.abs(gap))} ${gap > 0 ? "ahead of" : "behind"} the fund`, `${over.length} offers are over, and ${over.filter(d => d.gain > d.fund).length} of them did better`, "never puts more than a tenth", ...a.did.filter(d => d.price).slice(-4).map(d => money(d.price))]) if (!text.includes(t)) out.push(`no "${t}"`);
+    const graph = panel(p).locator("svg[role=img]"), read = async () => (await panel(p).locator(".read").innerText()).replace(/\s+/g, " "); await graph.focus(); await p.keyboard.press("ArrowLeft"); await p.keyboard.press("ArrowRight");
+    const now = await read(); await p.keyboard.press("ArrowLeft"); const then = await read(), was = a.marks[a.marks.length - 2];
+    for (const [got, [, v, f]] of [[now, end], [then, was]]) if (!got.includes(money(v)) || !got.includes(money(f))) out.push(`the graph reads "${got}"`);
+    await p.context().close();
+    const say2 = {new: ["It starts", "$5,000 of practice money", "What it ordered"], "new-empty": ["It starts", "$5,000 of practice money"], first: ["It's level with the fund. No offer is over yet. Less than a year is mostly luck."], behind: ["behind the fund", "never puts more than half"], off: ["It doesn't start anything new right now"],
+      every: ["Bought 12 shares of Example Tools at $41.27.", "Bought 1 share of", "Example Tools paid $41.27 for each share.", "this is the least that it can be", "Sold the new shares from Example Tools at", "because the offer was called off", "because the market paid more than the offer", "because the swap gave less than it cost", "The money in it made +3.2%, and the same money in the fund −0.4%.",
+        "One cost $44.90, and at most $42.10 was allowed", "because one cost only $4.02", "The swap gave too little", "because one share costs more than a tenth of its money", "because a price was missing", "12 shares of Example Tools", "1 share of Example Tools", "24.69 shares of", "about $508.90 is on the way", "new shares worth about $508.90 are on the way",
+        "Buy Example Tools for up to $604, if one costs at most $42.10.", "if it gives at least $103 for every $100", "It leaves Example Tools out, because one share costs more than a tenth of its money.", "only if one costs more than $44.00 the evening before", "only if the swap gives less than $100 for every $100 by then", "Sell the new shares from Example Tools.", "Sell Example Tools, because the offer was called off."]};
+    for (const [name, words] of Object.entries(say2)) {
+      p = await open("own-" + name, page("own-" + name, states["own-" + name][0]), {seed: L}); const first = await p.innerText("#plain"); await all(p); text = (await panel(p).innerText()).replace(/\s+/g, " ");
+      for (const w of words) if (!text.includes(w)) out.push(`${name}: no "${w}"`);
+      if (/undefined|null|NaN|\$0\.00/.test(text + first)) out.push(`${name}: a hole in the text`); if (name.startsWith("new") !== first.includes("A practice account that does only this starts")) out.push(`${name}: first page`); await p.context().close();
+    }
+    p = await open("own-none", page("own-none", states["own-none"][0]), {seed: L}); const first = await p.innerText("#plain"); await offers(p); if (await panel(p).count() || first.includes("A practice account that does only this") || !(await p.innerText("main")).includes("It only shows them, and the AI's practice money stays out of it.")) out.push("it's there before it was started"); await p.context().close();
+    say("the practice account for special offers", !out.length, out.join("; "));
   },
   async "an evil company name does nothing"() {
     const D = real(d => { for (const t of d.modes.long.tickets) { t.name = "<img src=x onerror=\"document.title='bad'\">"; t.why = ["</script><script>document.title='bad'</script>"]; } });

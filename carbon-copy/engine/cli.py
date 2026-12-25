@@ -60,6 +60,17 @@ def watch(s, cfg, now, say=print, days=1):
             say(f"The look at {what} didn't work ({type(e).__name__}).")
 
 
+def third(s, cfg, now, say=print):
+    """The practice account that does nothing but special offers. Returns whether it wrote something down. It has its own money, so it may never stop a run either."""
+    from . import offers
+    try:
+        return offers.step(s, cfg, now, say)
+    except Exception as e:
+        s.rollback()
+        say(f"The practice account for special offers didn't work ({type(e).__name__}).")
+        return False
+
+
 def cmd_run(a):
     from . import history, publish, schedule
     from .gather import Gather
@@ -82,13 +93,14 @@ def cmd_run(a):
             print(e)
             schedule.notify("StockPrediction stopped itself", "Something looked too good to be true. Open the app to see why.")
             return 3
-        if state == "done" and os.environ.get("GITHUB_OUTPUT"):      # tells GitHub that the memory is the same as before
-            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-                f.write("same=yes\n")
         if state == "ok" and now.weekday() == 5 and history.ready():
             from . import research
             research.search(s, cfg, now, 6)                          # a few new ideas each quiet Saturday. Every try is written down
         watch(s, cfg, now, say)
+        wrote = third(s, cfg, now, say)
+        if state == "done" and not wrote and os.environ.get("GITHUB_OUTPUT"):      # tells GitHub that the memory is the same as before
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write("same=yes\n")
         files = app(s, cfg, now)
         new = [r for r in s.rows("SELECT id, side, fill_day FROM orders") if r[0] not in before]
         if new and state == "ok":
@@ -140,6 +152,7 @@ def cmd_demo(a):
         shutil.rmtree(home)                                         # made-up data only, in a folder of its own
     os.environ["CARBON_HOME"] = str(home)
     cfg, s = config.load(), Store()
+    cfg["offers"]["on"] = True                                      # the sample app shows every part of the app, also the account that the owner hasn't started yet
     print("Making a year of made-up trades. This takes about a minute.")
     w, _ = demo.play(s, cfg, days=a.days, say=print)
     now = demo.mornings(w.days[-1], cal.as_date(w.days[-1]) + timedelta(1))[-1]
@@ -224,6 +237,10 @@ def cmd_status(a):
         for h, half in acc["halves"].items():
             if half["brake"].get("out"):
                 print(f"  BRAKE           {h} is in the fund." + (f" carbon resume {h} takes the brake off" if h != "analysts" else ""))
+    own = s.get("offers")
+    if own:
+        print(f"  Special offers  " + (f"AI ${own['marks'][-1][1]:,.2f}, same money in the S&P 500 fund ${own['marks'][-1][2]:,.2f}, after {len(own['marks'])} trading day{'' if len(own['marks']) == 1 else 's'}"
+                                       if own["marks"] else f"starts on {own['opens']} with ${own['start']:,}") + f". In {len(own['pos'])} offers now, {len(own['orders'])} orders waiting")
     if cfg["paid"]["x_monthly_usd"]:
         from .sources import X
         print(f"  Tweets          {X(cfg, store=s).left()} posts left this month")

@@ -241,10 +241,11 @@ class World:
                                dates=[dict(name="Sample Chat, Inc.", day=d(8), sym="CHAT", exchange="Example Exchange", price="21.00-24.00", usd=9e8), dict(name="Nowhere Airlines Corp", day=d(12), sym="NOWH", exchange="Example Exchange", price="14.00-16.00", usd=7e8)]))
 
     def offers(self, store):
-        """A made-up swap that ends in some days, and four made-up offers that pay money: one to wait for, one whose day to buy is the next one, one to tell the broker about, and one that is over."""
+        """A made-up swap that ends in some days, and four made-up offers that pay money: one to wait for, one whose day to buy is the next one, one to tell the broker about, and one that is over. And seven
+        older ones, with every ending that there is, for the practice account that does nothing else."""
         end = dt.date.fromisoformat(self.days[-1])
         far, d = lambda n: str(end + dt.timedelta(n)), lambda n: str(cal.add_days(end, n))
-        a, b, x, y, v, w = [i for i in np.argsort(-self.usd[-1]) if np.isfinite(self.price[-20:, i]).all() and self.price[-1, i] > 20][5:11]
+        a, b, x, y, v, w = [i for i in np.argsort(-self.usd[-1]) if np.isfinite(self.price[-20:, i]).all() and 20 < self.price[-1, i] < 300][5:11]
         now = lambda i, back=0: float(self.price[-1 - back, i])
         one = lambda i, **kw: dict(cik=9000000 + int(i), company=self.names[i], sym=self.syms[i], raised=[], ratio=None, ratio_day=None, off=None, morning=False, moved=[], papers=[], first=True, filed=far(-24), url="https://example.com/offer",
                                    repriced=[], paid=None, part=None, value=None, value_day=None, many=False) | kw
@@ -254,6 +255,12 @@ class World:
                 "three": one(y, id="three", kind="price", low=round(now(y) * 1.05, 1), high=round(now(y) * 1.05, 1), end=d(6), planned=d(6), repriced=[[far(-3), round(now(y) * .98, 1), round(now(y) * .98, 1), round(now(y) * 1.05, 1), round(now(y) * 1.05, 1)]]),
                 "four": one(v, id="four", kind="fund", low=None, high=None, part=98.0, value=round(now(v, 1) * 1.08, 2), value_day=d(-6), end=d(3), planned=d(3)),
                 "five": one(w, id="five", kind="price", low=round(now(w, 7) * 1.06, 1), high=round(now(w, 7) * 1.06, 1), paid=round(now(w, 7) * 1.06, 1), end=d(-2), planned=d(-2))}
+        some = [i for i in np.argsort(-self.usd[-1]) if np.isfinite(self.price[-260:, i]).all() and self.price[-260:, i].min() > 20 and self.price[-260:, i].max() < 400 and i not in (a, b, x, y, v, w)]
+        for i, (key, ago, kind, low, high, paid, off, longer) in zip(some, (("six", 230, "range", 1.00, 1.10, 1.07, 0, 0), ("seven", 195, "price", 1.08, 1.08, 1.08, 0, 0), ("eight", 160, "range", .98, 1.09, 0, 15, 0), ("nine", 130, "price", 1.01, 1.01, 1.01, 0, 0),
+                                                                            ("ten", 100, "fund", 1.10, 1.10, 1.09, 0, 0), ("eleven", 75, "range", 1.02, 1.12, 1.03, 0, 10), ("twelve", 48, "price", 1.06, 1.06, 1.06, 0, 0))):
+            was, last = now(i, ago), d(20 - ago)
+            both[key] = one(i, id=key, kind=kind, filed=d(-ago), planned=last, end=d(20 - ago + longer), moved=[[last, d(20 - ago + longer)]] if longer else [], off=d(off - ago) if off else None, paid=round(was * paid, 2) or None,
+                            **(dict(part=98.0, value=round(was * low / .98, 2), value_day=d(-ago - 1)) if kind == "fund" else dict(low=round(was * low, 1), high=round(was * high, 1))))
         store.set("special", dict(day=str(end), at=f"{end}T06:21:00", until=str(end), missed=None, seen=11, books=[], odd=[], offers=both))
 
 
@@ -298,19 +305,29 @@ def mornings(first, last):
     return out
 
 
+def told(o, day):
+    """A made-up offer as its papers told it by the morning of a day."""
+    o = dict(o, moved=[m for m in o["moved"] if m[0] < day], repriced=[r for r in o["repriced"] if r[0] < day], off=o["off"] if o["off"] and o["off"] < day else None)
+    o["end"] = o["moved"][-1][1] if o["moved"] else o["planned"]
+    return dict(o, paid=o["paid"] if o["end"] < day else None)
+
+
 def play(store, cfg, days=252, say=lambda *a: None, world=None, market=None):
     """Run the real engine once for every morning of the last year of the made-up world."""
-    from . import load
+    from . import load, offers
     from .run import Engine
     w = world or World()
     if not store.rows("SELECT 1 FROM prices LIMIT 1"):
         w.fill(store)
     m = market or load.market(store, cfg, w.days[-1], keep=w.syms, rows=5000)
-    runs = mornings(w.days[-days - 1], cal.as_date(w.days[-1]) + dt.timedelta(1))
+    runs, papers = mornings(w.days[-days - 1], cal.as_date(w.days[-1]) + dt.timedelta(1)), store.get("special")
     for k, now in enumerate(runs):
         e = Engine(store, cfg, now, DemoGather(store), say=lambda *a: None, market=m)
         e.show = k == len(runs) - 1                               # the list of ideas is only needed for the last day
         e.run()
+        if papers:
+            store.set("special", papers | dict(offers={i: told(o, str(now.date())) for i, o in papers["offers"].items() if o["filed"] < str(now.date())}))
+            offers.step(store, cfg, now, say=lambda *a: None)
         if k % 50 == 0:
             say(f"  demo: day {k} of {len(runs)}")
     return w, m

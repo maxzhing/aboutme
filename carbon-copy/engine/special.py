@@ -418,19 +418,28 @@ def buying(o, c):
             return d if d > seen else None
 
 
+def called(s, sym, other):
+    """A company's name in short. `other`: the name in the paper, if we don't know the stock."""
+    return short((s.rows("SELECT name FROM companies WHERE sym=?", (sym,)) or [(other,)])[0][0] or other)
+
+
+def odd(o, price, c):
+    """Whether it seems to pay so much or so little for a stock of this price that something must have been read wrong."""
+    return not 1 / c["odd_price"] < sum(fair(o)) / 2 / price < c["odd_price"]
+
+
 def show(s, cfg, o):
     c = cfg["special"]
     last = lambda sym: (s.rows("SELECT c, day FROM prices WHERE sym=? AND c IS NOT NULL ORDER BY day DESC, src='backup' LIMIT 1", (sym,)) or [(None, None)])[0]
-    name = lambda sym, other: short((s.rows("SELECT name FROM companies WHERE sym=?", (sym,)) or [(other,)])[0][0] or other)
     a, on = last(o["sym"])
     out = {k: o.get(k) for k in ("id", "kind", "sym", "new", "filed", "url", "book", "end", "first", "dollar", "limit", "ratio", "low", "high", "part", "off")}
-    out |= dict(name=name(o["sym"], o["company"]), price=a, day=on, moved=bool(o["moved"]), worth=None)
+    out |= dict(name=called(s, o["sym"], o["company"]), price=a, day=on, moved=bool(o["moved"]), worth=None)
     if o["end"]:
         end = last_day(o, o["end"])
         out |= dict(last=str(end), buy=buying(o, c), sell=str(cal.add_days(end, c["sell_days"])))
     if o["kind"] == "swap" and o["end"]:
         b, other = last(o["new"])
-        out |= dict(partner=name(o["new"], o["daughter"]), new_price=b)
+        out |= dict(partner=called(s, o["new"], o["daughter"]), new_price=b)
         if a and b and on == other:
             out["worth"] = value(o, a, b)
     elif o["kind"] in MONEY and o["end"]:
@@ -445,7 +454,7 @@ def cash(s, cfg, o, price, end, buy):
     out = dict(low=low, high=high, value=o.get("value"), value_day=o.get("value_day"), many=bool(o.get("many")), changed=(o.get("repriced") or [None])[-1], paid=o.get("paid"), most=dearest(o, cfg),
                look=str(cal.add_days(end, 1 - c["look_days"])), back=str(cal.add_days(end, c["back_days"])), was=None, fit=None, odd=False)
     if low and price:
-        out |= dict(worth=value(dict(o, low=low, high=high), price, None), odd=not 1 / c["odd_price"] < (low + high) / 2 / price < c["odd_price"])
+        out |= dict(worth=value(dict(o, low=low, high=high), price, None), odd=odd(o, price, c))
     then = s.rows("SELECT COALESCE(vw, c) FROM prices WHERE sym=? AND day=? AND c IS NOT NULL ORDER BY src='backup' LIMIT 1", (o["sym"], buy))
     if then and low:                                                     # the day to buy is over: was it cheap enough on that day?
         out |= dict(was=then[0][0], fit=then[0][0] <= dearest(o, cfg, buy))

@@ -208,6 +208,7 @@ details[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
 /* the ledger */
 .lines>li{border-bottom:1px solid var(--line);padding:10px 0}
 .lines>li:last-child{border-bottom:0}
+.own h3{margin-top:18px}
 .idea{display:grid;grid-template-columns:1fr auto;gap:1px 12px;width:100%;text-align:left;border:0;background:none;padding:4px 0;min-height:48px;color:inherit}
 .idea b{font-stretch:78%;font-size:18px;font-weight:800}
 .idea:hover b{text-decoration:underline;text-underline-offset:3px}
@@ -279,7 +280,7 @@ nav.tabs button:hover{color:var(--dtext);text-decoration:underline;text-underlin
 nav.tabs button[aria-current=page]{padding:9px 18px 8px;margin:0;box-shadow:none;text-decoration:none;color:var(--ink)}
 main.two{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:40px;align-items:start}
 main.two .side{display:block}
-.cols{columns:2;column-gap:28px}.cols+section{margin-top:24px}.cols>section{break-inside:avoid;margin:0 0 24px}
+.cols{columns:2;column-gap:28px}.cols+section{margin-top:24px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.cols>section{break-inside:avoid;margin:0 0 24px}
 .cells .more{display:inline}
 .t1 b strong{font-size:84px}.amount{font-size:40px}
 .fields>div{grid-template-columns:84px 1fr}

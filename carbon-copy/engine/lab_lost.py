@@ -73,7 +73,12 @@ too little, or already cost as much as the offer pays. Only 99 shares fit, so it
 
 LOOKED AT AFTERWARDS. Several offers ran at the same time: grouped by month it's 43 months, +4.6%, t 6.1. If every purchase had cost 1% more, it would be +3.7% and 76% better than the fund. Funds that buy back
 their shares: 13, +6.9%. One fixed price: 17, +5.6%. A range of prices: 24, +2.9%. Every trade was looked at by hand, and all but two were bought 5 or 6 trading days before the end, early enough
-for the shares to arrive in time."""
+for the shares to arrive in time.
+
+REPLAYED MORNING BY MORNING. The third practice account (engine/offers.py) was tried on all 182 offers that the three rounds bought, as if it had run every morning since 2001 and had only known what was public
+by then. It bought 181 (one has no earlier price in our files), and all of them ended the same way with the same result, at most 0.06% apart. That account keeps what it earns, and the accounts above start
+every year with the same money. So it's soon so big that 99 shares hardly matter: from $5,000 on, its lead was 3.2% a year since 2001 and 1.4% in the last 10 years with a tenth in one offer, 5.4% and 2.0% with
+a quarter, 6.7% and 1.9% with half."""
 import csv
 import json
 import re
