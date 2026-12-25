@@ -19,7 +19,7 @@ def loose(words: str) -> str:
 
 
 START = re.compile(rf"(?i){loose('Common Stock')}\s?s?\s*(?:\(\s*[\d.\s]+%\s*\)|(?=\n\s*-{{5,}})|(?=[ \t]*\n))")
-END = re.compile(rf"(?i){loose('Common Stock')}\s?s?\s*(?:\(\s*[\d.\s]+%\s*\)\s*)?(?:\(\d\)|\d)?\s*\(\s*{loose('Cost')}[^)]*\)?")
+END = re.compile(rf"(?i){loose('Common Stock')}\s?s?\s*(?:\(\s*[\d.\s]+%\s*\)\s*)?(?:\(\d\)|\d)?(?:\s|<[sc]>)*\(\s*{loose('Cost')}[^)]*\)?")
 
 
 def number(s: str) -> int:
