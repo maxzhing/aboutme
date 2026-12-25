@@ -174,7 +174,7 @@ const states = {
     ["unread", {end: null, last: null, buy: null, sell: null, partner: null, worth: null, book: null}], ["everyone", {first: false}], ["late", {buy: null}]].flatMap(([name, set]) => { const D = real(D => { const o = D.offers.swaps[0]; D.offers.cash = []; for (const [k, v] of Object.entries(set)) o[k] = typeof v === "number" ? plus(BASE.made_at, v).slice(0, 10) : v; });
       return [["plain-offer-" + name, [D, S]], ["offers-" + name, [D, L, offers]]]; })),
   /* offers that pay money: the days count from today, everything else is written over the engine's own numbers */
-  ...Object.fromEntries(Object.entries({wait: [{}], buy: [{buy: 0}], dear: [{buy: 0}, o => ({price: o.most + .01})], missed: [{buy: -1, last: 4}, o => ({fit: false, was: o.most + 1})], tell: [{buy: -1, last: 4}], "tell-dearer": [{buy: -1, look: 1, last: 4}, o => ({price: o.high * 1.1})],
+  ...Object.fromEntries(Object.entries({wait: [{}], buy: [{buy: 0}], dear: [{buy: 0}, o => ({price: o.most + .01})], missed: [{buy: -1, last: 4}, o => ({fit: false, was: o.most + 1})], tell: [{buy: -1, last: 4}], "tell-limit": [{buy: -1, last: 4}, o => ({fit: false, got: true, was: o.most + .01})], "tell-dearer": [{buy: -1, look: 1, last: 4}, o => ({price: o.high * 1.1})],
     turn: [{buy: -4, look: 0, last: 2}, o => ({price: o.high * 1.1})], hold: [{buy: -9, last: -2, back: 5}, () => ({fit: true, was: 700})], over: [{buy: -14, last: -7, back: -1}, o => ({fit: true, was: 700, paid: o.high})], gone: [{buy: -14, last: -7, back: -1}, () => ({fit: false, was: 900})],
     off: [{off: 0}], late: [{buy: null}], unread: [{}, () => ({kind: "unread", low: null, high: null, most: null, worth: null})], many: [{}, () => ({many: true})], odd: [{}, () => ({odd: true})]}).flatMap(([name, [days, rest]]) => {
     const D = real(D => { const o = D.offers.cash.find(o => o.changed); D.offers.swaps = []; D.offers.cash = [o]; for (const [k, v] of Object.entries(days)) o[k] = v === null ? v : plus(BASE.made_at, v).slice(0, 10); Object.assign(o, rest?.(o)); });
@@ -458,8 +458,8 @@ const acts = {
     say("a swap says the right thing on every day", o.first === true && o.buy === back(o.last, BASE.offers.buy_days) && !out.length, out.join("; ")); await p.context().close();
   },
   async "an offer of money says the right thing in every state"() {
-    const words = {wait: "Don't buy yet", buy: "Buy up to 99 shares of", dear: "costs too much right now", missed: "The rule wanted at most", tell: "Tell your broker now", "tell-dearer": "Tell your broker now", turn: "Sell it on the market instead", hold: "The money should be there by", over: "It paid $", gone: "None is open right now",
-      off: "called its offer off", late: "too soon to buy now", unread: "couldn't read what it pays", many: "more than one price", odd: "That can't be right"}, now = ["buy", "dear", "tell", "tell-dearer", "turn", "off"], out = [];
+    const words = {wait: "Don't buy yet", buy: "Buy up to 99 shares of", dear: "costs too much right now", missed: "The rule wanted at most", tell: "Tell your broker now", "tell-limit": "Tell your broker now", "tell-dearer": "Tell your broker now", turn: "Sell it on the market instead", hold: "The money should be there by", over: "It paid $", gone: "None is open right now",
+      off: "called its offer off", late: "too soon to buy now", unread: "couldn't read what it pays", many: "more than one price", odd: "That can't be right"}, now = ["buy", "dear", "tell", "tell-limit", "tell-dearer", "turn", "off"], out = [];
     for (const [name, text] of Object.entries(words)) {
       const D = states["cash-" + name][0], o = D.offers.cash[0], p = await open("cash-" + name, page("cash-" + name, D), {seed: L}), first = await p.innerText("#plain");
       if (now.includes(name) === first.includes("Nothing to do right now") || now.includes(name) !== first.includes(text)) out.push(`${name}: first page`);
@@ -530,6 +530,35 @@ const acts = {
     }
     p = await open("own-none", page("own-none", states["own-none"][0]), {seed: L}); const first = await p.innerText("#plain"); await offers(p); if (await panel(p).count() || first.includes("A practice account that does only this") || !(await p.innerText("main")).includes("It only shows them, and the AI's practice money stays out of it.")) out.push("it's there before it was started"); await p.context().close();
     say("the practice account for special offers", !out.length, out.join("; "));
+  },
+  async "the email says what the first page says"() {                    /* engine/letter.py asks the page with this event. Every state of the first page, with a budget that nobody else may see */
+    const out = [], ask = p => p.evaluate(() => { const x = [], main = document.getElementById("main"), before = main.innerHTML; document.dispatchEvent(new CustomEvent("letters", {detail: x})); if (main.innerHTML !== before) x.push({key: "changed"}); return x; });
+    let some = 0;
+    const list = Object.entries(states).filter(([name, [D]]) => D && !D.demo && /^(plain|offers-|cash-|alarm|old-data|waiting|first-|no-trades|brake|paused)/.test(name));
+    const one = async ([name, [D, , steps]]) => {
+      const p = await open("mail-" + name, page("mail-" + name, D), {seed: {...L, budget: 7777}}), x = [], bad = t => out.push(`${name}: ${t}`);
+      if (name === "plain-on-the-day") await steps(p);
+      x.push(...await ask(p)); some += x.length;
+      const first = await p.innerText("#plain").catch(() => ""), todo = await p.locator("#plain .way p.do").allInnerTexts(), head = k => p.locator(`#plain .way:has(> h3:text-is('${k}'))`);
+      const wants = x.map(l => l.title);
+      if (/undefined|null|NaN|\$0\.00|7,777/.test(JSON.stringify(x)) || x.some(l => !l.key || !l.title || !l.text || l.key.includes(" | "))) bad("a hole, or the budget");
+      if (new Set(x.map(l => l.key)).size !== x.length) bad("one thing twice");
+      if (["alarm", "old-data"].includes(name) || name.startsWith("first-")) { if (wants.join() !== (name === "alarm" ? "Don't buy anything right now" : "")) bad(`says ${wants.join(", ")}`); return p.context().close(); }
+      for (const [k, title] of [["long", "Long term"], ["short", "Short term"]]) {                                                       /* the same stocks, in the same order */
+        const page = await head(title).locator("ul.lines li b").allInnerTexts(), mail = x.filter(l => l.title.startsWith(title + ": ")).flatMap(l => l.lines), syms = page.filter(t => D.modes[k].tickets.some(q => q.sym === t));
+        if (mail.length !== syms.length || mail.some((l, i) => !l.includes(`${syms[i]} (`))) bad(`${title}: ${mail.length} stocks in the email, ${syms.length} on the page`);
+        for (const l of mail) { const w = l.match(/with (.+) of your money/)?.[1], m = l.match(/at most (\$[\d.,]+)/)?.[1], text = (await head(title).innerText()).toLowerCase(); if (w && !text.includes(`${w} of your money`) || m && !text.includes(`don't pay more than ${m}`)) bad(`${title}: "${l}" isn't on the page`); }
+      }
+      const offer = x.filter(l => /-(buy|sell|turn|off|dear|tell|leave|wait)/.test(l.key) && !/^(long|short)-/.test(l.key)), asks = offer.filter(l => !/-(wait|leave)/.test(l.key));
+      for (const l of asks) if (!todo.includes(l.title)) bad(`"${l.title}" isn't on the first page`);
+      if (asks.length && first.includes("Nothing to do right now")) bad("the page has nothing to do, but the email does");
+      for (const t of await head("Special offers").locator("p.do").allInnerTexts()) if (!/^(Nothing to do|Wait for)/.test(t) && !offer.some(l => l.title === t)) bad(`"${t}" isn't in the email`);
+      for (const l of x.filter(l => l.key.startsWith("open"))) if (!first.includes(l.title.split(" opens ")[0])) bad(`"${l.title}" isn't on the first page`);
+      await p.context().close();
+    };
+    await Promise.all([0, 1, 2, 3].map(async k => { for (let i = k; i < list.length; i += 4) await one(list[i]); }));
+    const p = await open("mail-demo", "file://" + DEMO, {seed: L}); if ((await ask(p)).length) out.push("an email about made-up trades"); await p.context().close();
+    say("the email says what the first page says", !out.length && some > 100, [`${some} things`, ...out].slice(0, 12).join("; "));
   },
   async "an evil company name does nothing"() {
     const D = real(d => { for (const t of d.modes.long.tickets) { t.name = "<img src=x onerror=\"document.title='bad'\">"; t.why = ["</script><script>document.title='bad'</script>"]; } });

@@ -96,10 +96,16 @@ ${first ? `<div class="wrap">${part(plain, "The part in plain words")}</div>` : 
     }
     return {days, lines, fund: lines.long.length && lines.long[0].x <= (lines.short[0]?.x ?? 1e9) ? "long" : "short"};
   }
+  /* the trades of one account that come next. None if the page is too old or the AI stopped itself */
+  const closed = () => desk.stale() || D.status.state === "alarm";
+  function trades(k) {
+    const open = closed() ? [] : D.modes[k].tickets.filter(t => !desk.past(t.fill)), fill = open.map(t => t.fill).sort()[0], due = open.filter(t => t.fill === fill);
+    return {fill, buys: due.filter(t => t.side === "buy"), sells: due.filter(t => t.side === "sell")};
+  }
+  const slice = t => { const n = Math.round(1 / t.w); return Math.abs(1 / t.w - n) < .02 && FEW[n] || pct(t.w); };      /* what part of the money goes into it, like "a fifth" */
   function todo(k) {
-    const m = D.modes[k], b = desk.room(k), whole = Math.abs(b - S().budget) < .005, off = desk.stale() || D.status.state === "alarm", next = nextList(k), own = owns(k), wait = m.list?.wait;
-    const open = off ? [] : m.tickets.filter(t => !desk.past(t.fill)), fill = open.map(t => t.fill).sort()[0], due = open.filter(t => t.fill === fill), buys = due.filter(t => t.side === "buy"), sells = due.filter(t => t.side === "sell");
-    const part = t => { const n = Math.round(1 / t.w); return Math.abs(1 / t.w - n) < .02 && FEW[n] || pct(t.w); }, same = buys.length > 1 && new Set(buys.map(part)).size === 1;
+    const m = D.modes[k], b = desk.room(k), whole = Math.abs(b - S().budget) < .005, off = closed(), next = nextList(k), own = owns(k), wait = m.list?.wait, {fill, buys, sells} = trades(k);
+    const part = slice, same = buys.length > 1 && new Set(buys.map(part)).size === 1;
     const line = (t, right, small) => `<li><button class="idea" data-stock="${esc(t.sym)}"><span><b>${esc(t.sym)}</b> ${esc(t.name)}</span><span class="num"><b>${right}</b></span><span class="small quiet">${small}</span></button></li>`;
     const mark = t => ({copied: "You bought it. ", skipped: "You skipped it. "}[S().marks[t.id]?.status] || ""), did = t => t.ai?.at && t.ai.price ? ` The AI paid ${usd(t.ai.price)}.` : t.ai?.status === "above the skip price" ? " It was too expensive for the AI." : "";
     const shut = fill && D.half.includes(fill) ? "1 PM" : "4 PM", some = n => n === 1 ? "this stock" : `these ${n} stocks`;
@@ -114,6 +120,28 @@ ${first ? `<div class="wrap">${part(plain, "The part in plain words")}</div>` : 
     return `<section class="way"><h3>${NAME[k]}</h3><p class="small quiet">${k === "short" ? "5 stocks, a new list once a month" : "Up to 18 stocks, a new list every Saturday"}</p>${say}${sell}<p>${later}</p>${has ? `<p>${has}</p>` : ""}
 ${start ? `<div class="row"><button class="btn" data-act="begin">Start now with ${start === 1 ? "that one" : `those ${start}`}</button><span class="small quiet">If you don't want to wait.</span></div>` : ""}
 ${own.length ? `<details><summary>What each stock made or lost</summary><table><thead><tr><th scope="col">Stock</th><th scope="col">It put in</th><th scope="col">It made</th></tr></thead><tbody>${own.map(x => `<tr><th scope="row"><b>${esc(x.sym)}</b> <span class="quiet small">${esc(x.name)}</span></th><td>${usd(x.put, 0)}</td><td><b class="${tone(x.made)}">${cents(x.made)}</b><small>${signed(x.made / x.put)}</small></td></tr>`).join("")}</tbody></table><p class="small quiet">Prices from ${pricesOf(k)}.</p></details>` : ""}</section>`;
+  }
+  /* for the email that GitHub can send to the owner (engine/letter.py): what there is to do, in the words of the first page. Each thing has a key, so that it's only sent once. The key changes when the day does, or when a sale is added during the day */
+  function letters() {
+    const out = [], box = document.createElement("div"), bare = t => { box.innerHTML = t; return box.textContent.replace(/\s+/g, " ").trim(); }, add = (rank, key, [title, text], lines = []) => out.push({rank, key, title: bare(title), text: bare(text), lines: lines.map(bare)});
+    if (D.demo) return out;                                             /* never about made-up trades */
+    if (D.status.state === "alarm") add(0, `alarm-${(D.status.at || "").slice(0, 10)}`, ["Don't buy anything right now", "The AI stopped itself, because something looked wrong. This changes by itself once it works again."]);
+    if (D.status.state === "alarm" || !D.status.data_day || desk.stale()) return out;       /* and nobody should act on old prices */
+    for (const k of KINDS) {
+      const {fill, buys, sells} = trades(k), name = t => `${esc(t.sym)} (${esc(t.name)})`, count = [buys.length && `buy ${buys.length}`, sells.length && `sell ${sells.length}`].filter(Boolean);
+      if (fill) add(2, `${k}-${fill}${sells.map(t => `-${t.sym}`).sort().join("")}`, [`${NAME[k]}: ${and(count)} on ${theDay(fill)}`, `Any time from 9:30 AM to ${D.half.includes(fill) ? "1 PM" : "4 PM"} in New York.${buys.length ? " The app turns the parts into dollars for you." : ""}`],
+        [...buys.map(t => `Buy ${name(t)} with ${slice(t)} of your money${t.skip ? `, for at most ${usd(t.skip)} a share` : ""}`), ...sells.map(t => `Sell ${t.part < .9995 ? `${pct(t.part)} of ` : ""}${name(t)}, if you own it`)]);
+    }
+    /* the steps of an offer that aren't here need nothing from the owner */
+    const x = D.offers, RANK = {buy: 0, sell: 0, turn: 0, off: 0, dear: 1, tell: 1, leave: 3, wait: 4}, day = {wait: o => `-${o.buy}`, tell: o => `-${o.last}`};
+    for (const [list, stepOf, sayOf] of x ? [[x.swaps, swapStep, swapSay], [x.cash, cashStep, cashSay]] : []) for (const o of list) {
+      const step = stepOf(o);
+      if (step in RANK) { const [head, text] = sayOf(o, true); add(RANK[step], `${o.id}-${step}${day[step]?.(o) || ""}`, [head, text + (step === "wait" && list === x.cash ? " Ask your broker the 3 questions in the app before that." : "")]); }
+    }
+    const i = D.ipos, r = i?.soon[0];
+    for (const o of (i?.open || []).filter(o => o.days <= i.new)) add(3, `open-${o.sym}`, openSay(o));
+    if (r?.stage === "dated") add(3, `opens-${r.name}-${r.date.day}`, [dateSay(r)[0], `${dateSay(r)[1]} ${calmly()}`]);
+    return out.sort((a, b) => a.rank - b.rank);
   }
   function plain() {
     const j = journey(), on = KINDS.filter(k => j.lines[k].length > 1), base = D.limits.start, money = usd(base, 0);
@@ -160,11 +188,13 @@ ${Math.abs(x.long.made - x.long.fund) < .01 ? `<p class="small">Long term is abo
 <details><summary>What these numbers can't tell</summary><p class="small quiet">Companies that failed are missing from old prices, so all of it looks better than it was, the random stocks too. A pick is right if it beat the fund until the next monthly list. For long term only the half that buys strong stocks in hot industries is counted there. The other half, the analysts who vote, hasn't shown any clear skill in tests. They also look at what famous investors own, and those names were chosen in 2026, so there is some hindsight in it: without its two newest clues, long term made 12.6% a year. And in Hong Kong, a market that no test had touched, both ended behind the index fund.</p></details>`;
   }
   /* famous companies that aren't on the stock market yet: the one that is closest, and one that has just opened */
+  const openSay = o => [`${esc(o.name)} is open now`, `It trades as ${esc(o.sym)} since ${nice(o.opened)}. Its first day ended at ${usd(o.close)}, and now it's at ${usd(o.last)}. ${calmly()}`];
+  const dateSay = r => [`${esc(r.name)} opens ${onDay(r.date.day)}`, `${howToBuy} The day can still move.`];
   function coming() {
     const x = D.ipos, r = x?.soon[0], fresh = (x?.open || []).filter(o => o.days <= x.new);
     if (!r && !fresh.length) return "";
-    const opened = fresh.map(o => `<p class="do">${esc(o.name)} is open now</p><p>It trades as ${esc(o.sym)} since ${nice(o.opened)}. Its first day ended at ${usd(o.close)}, and now it's at ${usd(o.last)}. ${calmly()}</p>`).join("");
-    const next = !r ? "" : r.stage === "dated" ? `<p class="do">${esc(r.name)} opens ${onDay(r.date.day)}</p><p>${howToBuy} The day can still move.</p><p>${calmly()}</p>`
+    const opened = fresh.map(o => { const [head, text] = openSay(o); return `<p class="do">${head}</p><p>${text}</p>`; }).join("");
+    const next = !r ? "" : r.stage === "dated" ? `<p class="do">${dateSay(r)[0]}</p><p>${dateSay(r)[1]}</p><p>${calmly()}</p>`
       : r.stage === "papers" ? `<p class="do">${esc(r.name)} is getting close</p><p>Its public papers came out ${on(r.papers.day)}. ${usual(r.papers.day)} You can't buy it yet.</p>`
       : `<p class="do">You can't buy ${esc(r.name)} yet</p><p>${r.stage === "secret" ? secret(r) : r.asked ? "It hasn't handed in any papers." : NOLOOK}${r.note ? ` ${esc(r.note)}` : ""}</p><p>${then()}</p>`;
     return `<section class="way"><h3>Famous companies coming to the stock market</h3>${opened}${next}<div class="row"><button class="btn" data-go="ipos">See the whole list</button></div></section>`;
@@ -176,7 +206,7 @@ ${Math.abs(x.long.made - x.long.fund) < .01 ? `<p class="small">Long term is abo
     const each = o.brings?.[0] || 0, p = o.most ? Math.min(o.price, o.most) : o.price, n = Math.floor(S().budget / p), money = x => usd(x, x < 10 ? 2 : 0);
     return each > 0 && {p, n, all: money(99 * each), mine: n && n < 99 ? money(n * each) : ""};
   };
-  const less = o => { const g = gain(o); return g ? `, and if its fee is much smaller than what this should bring: about ${g.all} with 99 shares${g.mine ? `, or ${g.mine} with your ${usd(S().budget, 0)}` : ""}` : ""; };
+  const less = (o, mail) => { const g = gain(o); return g ? `, and if its fee is much smaller than what this should bring: about ${g.all} with 99 shares${g.mine && !mail ? `, or ${g.mine} with your ${usd(S().budget, 0)}` : ""}` : ""; };
   const brings = o => {
     const g = gain(o), own = usd(S().budget, 0);
     if (!g) return "";
@@ -188,11 +218,11 @@ ${Math.abs(x.long.made - x.long.fund) < .01 ? `<p class="small">Long term is abo
   const running = () => (D.offers?.swaps || []).filter(o => !["unread", "all", "late", "over"].includes(swapStep(o)));
   const long = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {month: "long", year: "numeric", timeZone: "UTC"});
   const theDay = d => d ? `${WEEK[weekday(d)]}, ${nice(d)}` : "not known yet";
-  function swapSay(o) {
+  function swapSay(o, mail) {
     const step = swapStep(o), a = esc(o.name), b = esc(o.partner || "the other company"), shut = d => D.half.includes(d) ? "1 PM" : "4 PM";
     const gives = `For every $100 of ${a} you'd get ${o.worth ? `about ${usd(100 * o.worth[0], 0)}` : `up to ${usd(100 * (o.dollar || 1), 0)}`} in ${b} shares.`;
     return {wait: [`${a} swaps its shares`, `${gives} Owners of fewer than 100 shares go first. <b>Don't buy yet. The day to buy is ${theDay(o.buy)}.</b> Ask your broker the 3 questions before that.`],
-      buy: [`Buy up to 99 shares of ${a} today`, `Shortly before the market closes at ${shut(o.buy)} in New York. One costs about ${usd(o.price)}, and how many you take is your choice. ${gives} Only do it if your broker said yes to the 3 questions${less(o)}.`],
+      buy: [`Buy up to 99 shares of ${a} today`, `Shortly before the market closes at ${shut(o.buy)} in New York. One costs about ${usd(o.price)}, and how many you take is your choice. ${gives} Only do it if your broker said yes to the 3 questions${less(o, mail)}.`],
       leave: [`Leave the swap of ${a}`, o.worth ? `It gives only about ${usd(100 * o.worth[0], 0)} for every $100 now, and the rule wants at least ${usd(100 + 100 * D.offers.least, 0)}.` : "A price is missing, so nobody can say what it's worth today."],
       tell: [`Own ${a}? Tell your broker now`, `Say: "I want to take part in the exchange offer of ${a} with all my shares. I own fewer than 100, so please mark them as an odd lot." The last day is ${theDay(o.last)}, but many brokers want to know some days earlier. The day to buy was ${theDay(o.buy)}. If you missed it, leave this one.`],
       turn: [`Don't swap ${a} right now`, `It gives less than it costs: only about ${o.worth && usd(100 * o.worth[0])} in ${b} shares for every $100. If that's still so on the last day, ${theDay(o.last)}, keep your shares out of the swap and sell them. Did you already tell your broker? Until the end you can take them back.`],
@@ -204,12 +234,12 @@ ${Math.abs(x.long.made - x.long.fund) < .01 ? `<p class="small">Long term is abo
   /* an offer that pays money. The day to buy, the highest price and the day to look again come from the engine, and they are the ones of the tested rule */
   const cashStep = o => { const n = desk.eastern().day, past = desk.past, ended = o.last && past(o.last);
     return o.off ? "off" : !o.last || !o.most || o.many || o.odd ? ended ? "gone" : "unread" : !o.buy ? ended ? "gone" : "late" : n < o.buy ? "wait" : !past(o.buy) ? o.price && o.price <= o.most ? "buy" : "dear"
-      : o.fit === false ? ended ? "gone" : "missed" : !ended ? n >= o.look && o.price > o.high ? "turn" : "tell" : n < o.back ? "hold" : "over"; };
+      : o.fit === false && !o.got ? ended ? "gone" : "missed" : !ended ? n >= o.look && o.price > o.high ? "turn" : "tell" : n < o.back ? "hold" : "over"; };
   const pays = o => o.kind === "fund" ? `${o.part < 100 ? `${+o.part.toFixed(1)}% of ` : ""}what its holdings are worth, about ${usd(o.low)}` : o.low === o.high ? usd(o.low) : `${usd(o.low)} to ${usd(o.high)}`;
-  function cashSay(o) {
+  function cashSay(o, mail) {
     const a = esc(o.name), most = o.most && usd(o.most), cost = o.price && usd(o.price), offer = o.low && pays(o);
     return {wait: [`${a} buys back its own shares`, `It pays ${offer} for each one. Owners of fewer than 100 shares go first. <b>Don't buy yet. The day to buy is ${theDay(o.buy)}, and only if one costs at most ${most} then.</b>${cost ? ` It costs ${cost} now.` : ""}`],
-      buy: [`Buy up to 99 shares of ${a} today`, `<b>Pay at most ${most} for each one.</b> A limit order does that for you. It cost ${cost} at the last close, and the company pays ${offer}. How many you take is your choice. Only do it if your broker said yes to the 3 questions${less(o)}.`],
+      buy: [`Buy up to 99 shares of ${a} today`, `<b>Pay at most ${most} for each one.</b> A limit order does that for you. It cost ${cost} at the last close, and the company pays ${offer}. How many you take is your choice. Only do it if your broker said yes to the 3 questions${less(o, mail)}.`],
       dear: [`${a} costs too much right now`, `Today is the day to buy it, but only for at most ${most}, because the company pays ${offer}. ${cost ? `It cost ${cost} at the last close.` : "Its price is missing."} Put in a limit order at ${most}, or leave it.`],
       missed: [`Leave the offer of ${a}`, `On the day to buy, ${theDay(o.buy)}, one cost ${usd(o.was || 0)}. The rule wanted at most ${most}.`],
       tell: [`Own ${a}? Tell your broker now`, `Say: "I want to take part in the tender offer of ${a} with all my shares, at whatever price it pays in the end. I own fewer than 100, so please mark them as an odd lot." The last day is ${theDay(o.last)}, but many brokers want to know some days earlier. The day to buy was ${theDay(o.buy)}. If you missed it, leave this one.`],
@@ -878,6 +908,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     else if (calm()) return fresh().then(d => { if (!(d.made_at > D.made_at) || !calm()) return; D = d; desk = Desk(D, box.get(), clock); ui.say = "New numbers came in"; draw(); });
   }).catch(() => {});
   if (online) { check(); setInterval(check, 120000); document.addEventListener("visibilitychange", check); }
+  document.addEventListener("letters", e => e.detail.push(...letters()));
   draw();
   document.body.dataset.ready = "1";
 }

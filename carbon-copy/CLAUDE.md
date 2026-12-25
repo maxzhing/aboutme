@@ -23,4 +23,5 @@ Practice-money stock engine (Python) plus a one-file app. `SPEC.md` is the sourc
 - A search for better rules goes in `engine/lab*.py`: write the plan and the pass rule, commit, and only then run it.
 - Paper colours in the app mean status only: white is the AI's trade, yellow is copied, pink is skipped.
 - Write for someone who is not a finance professional: short and plain.
+- `letter.py` can email the owner through GitHub when there's something to do. Its words come from `letters` in `app/view.js`, never from a second place, and the owner's budget is never in them. `[letter] on` in `config.toml` is the owner's decision. It needs `issues: write` in `morning.yml`, and no real email goes out before the owner said yes.
 - Nothing goes online before `engine/tour.py` has opened the real page in a browser. Test the page with the engine's own output, not only with numbers typed into `tests/app_check.mjs`.

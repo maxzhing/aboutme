@@ -15,6 +15,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | 8 Learning | Built | A made-up year matches the trust formula. `engine/starter_brain.json` lists every exam |
 | 9 Schedule, locked page | Built. No real morning run yet | It needs your computer and your keys |
 | Extra: runs without your computer | Works on GitHub: two real runs, and the second got the first one's memory back. Real prices and Vercel wait for keys | `.github/workflows/morning.yml` and `engine/cloud.py`. Ten made-up mornings on empty machines keep one unbroken record (`tests/test_cloud.py`) |
+| Extra: an email when there's something to do | Built and switched off, because that's the owner's decision | `engine/letter.py`. GitHub sends it, so it costs nothing. In the practice year it would have sent 68, and no thing came twice (`tests/test_letter.py`) |
 | 10 Review | Done | A second reviewer found 14 gaps. All are fixed or listed below, with a test for each fix in `tests/test_review.py` |
 
 ## How good is it? (asked for on December 24, 2026)
@@ -172,6 +173,18 @@ The tenth round, plan committed first (`engine/lab_people.py`). It brought facts
 The last three were found in a rehearsal of the next Saturday, on a copy of the live memory. The AI would have bought Porch because of its 127%.
 
 On past data the fixes changed almost nothing: from $43,891, $30,945 and $42,693 to $44,155, $30,967 and $42,761. So the numbers are right now, but that alone doesn't beat the fund. Still open: 180 companies now have no free cash flow, because they call their spending on buildings and machines something the program doesn't know. Missing is better than wrong, and those names come next.
+
+## Two mistakes on the first page (found and fixed on December 25, 2026)
+
+Neither had happened for real yet.
+
+1. **The page broke when the AI stopped itself.** If a stock's chance looks too good to be true, the program calls that a bug and stops. That state had no day for its prices, so the first page broke, and the check before publishing
+   would have kept the page from before online. Nobody would have seen the warning. The old test had used numbers typed by hand, and they had the missing day in them. Now a test opens what the engine itself writes on such a
+   morning (`tests/test_run.py`).
+2. **The wrong advice after a limit order.** An offer that pays money is bought on one day, for at most a certain price. If the stock's average price on that day was a little higher, the app said the next morning: "Leave the offer".
+   But a limit order can have been filled at some moment of that day, and then the owner has to tell the broker. Now it only says so if the stock was too expensive all day.
+
+After that, 751 pages of a whole practice year were opened in a browser, each at its own minute: every morning, and two visits to the open market on every day. None of them broke.
 
 ## The search for a bigger lead (past-data test, December 23, 2026)
 

@@ -43,22 +43,27 @@ def browser():
     return next((b for b in (os.environ.get("CARBON_BROWSER"), *BROWSERS) if b and shutil.which(b)), None)
 
 
-def walk(page, seconds=60):
-    """Returns (what broke, how many steps it took), or None when there is no browser to try it with."""
+def inside(page, script, answer, seconds=60):
+    """Opens the page in a browser with nothing in it, runs a script at its end, and returns (what the script wrote into <pre id=answer>, None) or (None, why there is nothing). (None, None) means that there is no browser."""
     b = browser()
     if not b:
-        return None
+        return None, None
     text = Path(page).read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory() as t:
         f = Path(t, "page.html")
-        f.write_text(WALK.join(text.rsplit("</body>", 1)), encoding="utf-8")
+        f.write_text(script.join(text.rsplit("</body>", 1)), encoding="utf-8")
         go = [b, "--headless", "--no-sandbox", "--disable-gpu", "--disable-extensions", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run", f"--user-data-dir={t}/me", "--window-size=390,844", "--virtual-time-budget=8000", "--dump-dom", f.as_uri()]
         try:
             out = subprocess.run(go, capture_output=True, text=True, timeout=seconds, env={k: v for k, v in os.environ.items() if not re.search("KEY|TOKEN|PASS|EMAIL|SECRET", k)}).stdout
         except subprocess.TimeoutExpired:
-            return ["the browser didn't finish"], 0
-    m = re.search(r'<pre id="walked">(.*?)</pre>', out, re.S)
-    if not m:
-        return ["the page stopped the browser"], 0
-    got = json.loads(html.unescape(m[1]))
+            return None, "the browser didn't finish"
+    m = re.search(rf'<pre id="{answer}">(.*?)</pre>', out, re.S)
+    return (json.loads(html.unescape(m[1])), None) if m else (None, "the page stopped the browser")
+
+
+def walk(page, seconds=60):
+    """Returns (what broke, how many steps it took), or None when there is no browser to try it with."""
+    got, why = inside(page, WALK, "walked", seconds)
+    if got is None:
+        return ([why], 0) if why else None
     return got["bad"], got["seen"]

@@ -3,9 +3,11 @@ import json
 
 import pytest
 
-from engine import cal, demo, ledger, load
+from engine import appdata, cal, demo, ledger, letter, load, page, tour
+from engine.odds import TooGoodToBeTrue
 from engine.run import Engine
 from engine.store import Store
+from tests.world import at
 
 
 @pytest.fixture(scope="module")
@@ -143,6 +145,25 @@ def test_pause_stops_everything(cfg, home, world):
     m = load.market(s, cfg, world.days[-1], keep=world.syms, rows=5000)
     assert Engine(s, cfg, demo.morning("2026-11-03"), demo.DemoGather(s), say=lambda *a: None, market=m).run() == "paused"
     assert s.rows("SELECT COUNT(*) FROM predictions")[0][0] == 0
+
+
+def test_the_page_still_opens_when_it_stopped_itself(cfg, home, world, monkeypatch):
+    """The one morning on which the owner has to see the page. It once broke, and the page from before would have stayed online."""
+    s = fresh(home, world)
+    m = load.market(s, cfg, world.days[-1], keep=world.syms, rows=5000)
+    *good, last = demo.mornings("2026-10-08", "2026-10-13")
+    go(s, cfg, m, good)
+
+    def bug(self, sc):
+        raise TooGoodToBeTrue("A stock shows a 99% buy chance. That is a bug, so the run stopped.")
+    monkeypatch.setattr(Engine, "chances", bug)
+    with pytest.raises(TooGoodToBeTrue):
+        go(s, cfg, m, [last])
+    d = appdata.build(s, cfg, last)
+    assert d["status"]["state"] == "alarm" and d["status"]["data_day"] == s.get("last_day") == "2026-10-09" and d["modes"]["long"]["tickets"]
+    f = at(page.build(d)[0], last)
+    if tour.browser():
+        assert tour.walk(f)[0] == [] and [x["title"] for x in letter.read(f)] == ["Don't buy anything right now"]
 
 
 def test_no_fund_price_means_no_decision(cfg, home):

@@ -324,7 +324,11 @@ def test_an_offer_of_money_from_its_first_paper_to_its_money(cfg, store):
     assert (x["paid"], x["last"], x["back"]) == (11.25, "2026-10-14", "2026-10-21")
     store.put("prices", [dict(sym="SNCK", day="2026-10-07", c=11.4, vw=11.3, src="massive")], replace=True)
     x = special.build(store, cfg, datetime(2026, 10, 16, 7, tzinfo=cal.ET))["cash"][0]
-    assert (x["was"], x["fit"]) == (11.3, False)                                                                                   # the day's average was too high
+    assert (x["was"], x["fit"], x["got"]) == (11.3, False, False)                                                                  # the day's average was too high
+    store.put("prices", [dict(sym="SNCK", day="2026-10-07", c=11.4, vw=11.3, l=11.2, src="massive")], replace=True)
+    x = special.build(store, cfg, datetime(2026, 10, 16, 7, tzinfo=cal.ET))["cash"][0]
+    assert (x["was"], x["fit"], x["got"]) == (11.3, False, True)                                                                   # but a limit order at $11.25 was filled at some moment
+    assert special.build(store, cfg, datetime(2026, 10, 7, 7, tzinfo=cal.ET))["cash"][0]["was"] is None                             # and on that morning nobody could know it
     store.put("prices", [dict(sym="SNCK", day="2026-10-15", c=6.0, src="massive")], replace=True)
     assert special.build(store, cfg, datetime(2026, 10, 16, 7, tzinfo=cal.ET))["cash"][0]["odd"]                                    # it can't pay nearly twice the price: read wrong
     assert special.build(store, cfg, datetime(2026, 10, 28, 7, tzinfo=cal.ET))["cash"] and not special.build(store, cfg, datetime(2026, 10, 30, 7, tzinfo=cal.ET))["cash"]

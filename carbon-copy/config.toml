@@ -147,6 +147,11 @@ start             = 5000      # pretend dollars
 part              = 0.50      # most in one offer. The owner chose half. The two other accounts keep their tenth (max_position)
 shares            = 99        # most shares in one offer, because only owners of fewer than 100 go first
 
+[letter]                      # an email from GitHub to the owner when there is something to do (engine/letter.py)
+on                = false     # the owner decides. It also needs a line "issues: write" under permissions in .github/workflows/morning.yml
+most              = 10        # things in one email. The rest comes with the next one
+newest            = 50        # so many of the newest emails are looked at, so that nothing comes twice
+
 [sources]                     # seconds to wait between two calls, kept a little slower than each site's limit
 massive           = 12.5      # 5 calls a minute
 sec               = 0.13      # at most 8 a second

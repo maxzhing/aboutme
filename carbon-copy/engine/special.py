@@ -466,9 +466,9 @@ def odd(o, price, c):
     return not 1 / c["odd_price"] < sum(fair(o)) / 2 / price < c["odd_price"]
 
 
-def show(s, cfg, o):
-    c = cfg["special"]
-    last = lambda sym: (s.rows("SELECT c, day FROM prices WHERE sym=? AND c IS NOT NULL ORDER BY day DESC, src='backup' LIMIT 1", (sym,)) or [(None, None)])[0]
+def show(s, cfg, o, now):
+    c, known = cfg["special"], str(cal.last_unlocked(now))
+    last = lambda sym: (s.rows("SELECT c, day FROM prices WHERE sym=? AND day<=? AND c IS NOT NULL ORDER BY day DESC, src='backup' LIMIT 1", (sym, known)) or [(None, None)])[0]
     a, on = last(o["sym"])
     out = {k: o.get(k) for k in ("id", "kind", "sym", "new", "filed", "url", "book", "end", "first", "dollar", "limit", "ratio", "low", "high", "part", "off")}
     out |= dict(name=called(s, o["sym"], o["company"]), price=a, day=on, moved=bool(o["moved"]), worth=None, brings=None)
@@ -482,21 +482,22 @@ def show(s, cfg, o):
             cost = cfg["account"]["cost_per_side"]
             out |= dict(worth=x, brings=(round(a * (x[0] * (1 - cost) - 1 - cost), 4), round(a * x[0], 4)))
     elif o["kind"] in MONEY and o["end"]:
-        out |= cash(s, cfg, o, a, end, out["buy"])
+        out |= cash(s, cfg, o, a, end, out["buy"], known)
     return out
 
 
-def cash(s, cfg, o, price, end, buy):
+def cash(s, cfg, o, price, end, buy, known="9999"):
     """What to know about an offer that pays money: the least and the most it can pay, the highest price to buy at, the morning from which a stock that costs more than that is sold in the market, the day
-    on which the money is back, and what the stock cost on the day to buy."""
+    on which the money is back, and what the stock cost on the day to buy. `fit`: its average price of that day was low enough, and that is what the tested rule asks. `got`: it was low enough at some
+    moment, so an owner with a limit order can have shares, and still has to tell the broker."""
     c, (low, high) = cfg["special"], fair(o)
     out = dict(low=low, high=high, value=o.get("value"), value_day=o.get("value_day"), many=bool(o.get("many")), changed=(o.get("repriced") or [None])[-1], paid=o.get("paid"), most=dearest(o, cfg),
                look=str(cal.add_days(end, 1 - c["look_days"])), back=str(cal.add_days(end, c["back_days"])), was=None, fit=None, odd=False)
     if low and price:
         out |= dict(worth=value(dict(o, low=low, high=high), price, None), odd=odd(o, price, c), brings=brings(o, price, cfg))
-    then = s.rows("SELECT COALESCE(vw, c) FROM prices WHERE sym=? AND day=? AND c IS NOT NULL ORDER BY src='backup' LIMIT 1", (o["sym"], buy))
+    then = s.rows("SELECT COALESCE(vw, c), COALESCE(l, vw, c) FROM prices WHERE sym=? AND day=? AND day<=? AND c IS NOT NULL ORDER BY src='backup' LIMIT 1", (o["sym"], buy, known))
     if then and low:                                                     # the day to buy is over: was it cheap enough on that day?
-        out |= dict(was=then[0][0], fit=then[0][0] <= dearest(o, cfg, buy))
+        out |= dict(was=then[0][0], fit=then[0][0] <= dearest(o, cfg, buy), got=min(then[0]) <= dearest(o, cfg, buy))
     return out
 
 
@@ -517,7 +518,7 @@ def build(s, cfg, now):
             if o.get("tax") and not over(o, today):
                 taxed.append(called(s, o["sym"], o["company"]))
             elif not o.get("tax") and not over(o, today, c["after_days"]):
-                rows.append(show(s, cfg, o))
+                rows.append(show(s, cfg, o, now))
         except ODD:                                                      # an odd one can't take the page down with it
             continue
     rows.sort(key=lambda r: r["end"] or "9999")

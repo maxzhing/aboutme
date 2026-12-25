@@ -18,7 +18,8 @@ def build(store, cfg, now, demo=False):
     marks = {k: [json.loads(r[0]) | {"day": r[1]} for r in s.rows("SELECT body, day FROM marks WHERE mode=? ORDER BY day", (k,))] for k in ("long", "short")}
     accs = s.get("accounts") or {}
     orders = [json.loads(r[0]) for r in s.rows("SELECT body FROM orders ORDER BY decided_at, id")]
-    status = s.get("status") or dict(state="no_data")
+    status = dict(s.get("status") or dict(state="no_data"))
+    status["data_day"] = status.get("data_day") or s.get("last_day")       # also when it stopped itself: the page still has to open, and to say which day its prices are from
     since = str(cal.add_days(now.date(), -KEEP))
     tick = {k: tickets([o for o in orders if o["mode"] == k and o["data_day"] >= since], cfg) for k in ("long", "short")}
     held = {q for a in accs.values() for h in a["halves"].values() for q in h["pos"]}

@@ -344,4 +344,7 @@ def page(say=print, client=None, wait=time.sleep):
             f.write(f"The locked page is at {url}\n")
     if look and state[best] != "shut":
         good_copy(say)
+    if (out / "carbon-copy.html").exists():
+        from . import letter
+        letter.post(out / "carbon-copy.html", url, say)               # last of all, so that a mistake in it can't keep the page or the backup copy away
     return url
