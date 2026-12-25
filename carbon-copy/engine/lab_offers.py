@@ -44,3 +44,126 @@ THE CATCHES. The lead is a number of dollars. It gets smaller as a part of the m
 shown. And in real life you have to tell your broker that you want to take part, and not every broker makes that easy.
 
 A pass is still only a past-data test. The live record is the real exam."""
+import csv
+import os
+
+import numpy as np
+
+from . import config, lab_wide as W
+
+TABLE = os.path.join(os.path.dirname(__file__), "lab_offers.csv")
+START, LIMIT, SHARES, LEAST, EDGE = 20000, .10, 99, 5.5, .01
+COST, FUND, BACK, LOOK, LATE, OFF = .001, .0001, 5, 3, 5, .03          # each trade, the fund's trades, days until the money is back, days before the end to look, days before the end for "late", largest gap between two prices
+ERAS = ((2001, 2008), (2009, 2017), (2018, 2026))
+T, YEARS, BEST, OFTEN = 3, .75, 10, 5
+NUMBERS = ("low", "high", "pct", "nav", "paid", "seen_price")
+
+
+# ---- the facts ----------------------------------------------------------------------------------------------------
+def table():
+    out = []
+    for r in csv.DictReader(open(TABLE)):
+        out.append({k: (float(v) if v else None) if k in NUMBERS else v for k, v in r.items()})
+    return out
+
+
+def expected(o):
+    return (o["low"] + o["high"]) / 2 if o["kind"] != "nav" else o["pct"] / 100 * o["nav"] if o["nav"] else None
+
+
+def fund():
+    """The S&P 500 fund with its dividends: days, end of the day, average of the day."""
+    a, b = (np.load(config.data_dir("lab") / f"wide_{k}.npz") for k in ("old", "new"))
+    da, db = (z["days"].astype("datetime64[D]") for z in (a, b))
+    i = np.searchsorted(db, da[-1])                                        # the day on which the second file takes over
+    f = a["spy"][-1] / b["spy"][i]
+    return np.concatenate([da, db[i + 1:]]), np.concatenate([a["spy"], b["spy"][i + 1:] * f]), np.concatenate([a["spy_avg"], b["spy_avg"][i + 1:] * f])
+
+
+def later(splits, day):
+    """By how much a price of that day has to be multiplied to get what the stock really cost then."""
+    return float(np.prod([f for d, f in splits if d > day]))
+
+
+def prices(syms, days):
+    """{ticker: (average, close, dividend) of every fund day, in the dollars of that day}. nan where there was no price."""
+    import duckdb
+    q, at = duckdb.connect(), str(config.data_dir("lab"))
+    q.execute("CREATE TABLE s (symbol VARCHAR)")
+    q.executemany("INSERT INTO s VALUES (?)", [(s,) for s in syms])
+    splits, paid, bars = {}, {}, {}
+    for s, d, f in q.execute(f"SELECT symbol, report_date, split_factor FROM '{at}/stock_split_events.parquet' SEMI JOIN s USING (symbol) ORDER BY 1, 2").fetchall():
+        a, b = f.split(":")
+        splits.setdefault(s, []).append((d, float(a) / float(b)))
+    for s, d, a in q.execute(f"SELECT symbol, report_date, amount::DOUBLE FROM '{at}/stock_dividend_events.parquet' SEMI JOIN s USING (symbol) ORDER BY 1, 2").fetchall():
+        paid.setdefault(s, []).append((d, a))
+    for s, d, h, l, c in q.execute(f"SELECT symbol, report_date, high::DOUBLE, low::DOUBLE, close::DOUBLE FROM '{at}/stock_prices.parquet' SEMI JOIN s USING (symbol) WHERE close > 0 ORDER BY 1, 2").fetchall():
+        bars.setdefault(s, []).append((d, h, l, c))
+    place, out = {str(d): i for i, d in enumerate(days)}, {}
+    for s, b in bars.items():
+        cut, x = splits.get(s, []), np.full((3, len(days)), np.nan)
+        x[2] = 0
+        for d, h, l, c in b:
+            if d in place:
+                f = later(cut, d)
+                x[:2, place[d]] = (h + l + c) / 3 * f, c * f
+        for d, a in W.split_dividends(paid.get(s, []), cut):
+            if d in place:
+                x[2, place[d]] += a * later(cut, d)
+        out[s] = x
+    return out
+
+
+# ---- one offer ----------------------------------------------------------------------------------------------------
+def follow(o, p, f, late=False, edge=EDGE):
+    """What the rule makes of one offer. p: the stock (average, close, dividend), f: the fund (days, close, average).
+    Returns why it didn't buy, or (day of the purchase, price, result minus the fund, how it ended)."""
+    days, fc, fa = f
+    avg, close, div = p
+    end = np.searchsorted(days, np.datetime64(o["ended"]), "right") - 1    # the last trading day of the offer
+    b = end - LATE if late else np.searchsorted(days, np.datetime64(o["filed"]), "right")
+    if b >= end or end >= len(days):
+        return "no time"
+    want, cost = expected(o), avg[b] * (1 + COST)
+    if want is None or not np.isfinite(cost):
+        return "missing"
+    if avg[b] < LEAST:
+        return "too cheap"
+    if edge is not None and cost > want * (1 - edge):
+        return "too expensive"
+    look, most = end - LOOK, o["high"] if o["kind"] != "nav" else want
+    stop = np.searchsorted(days, np.datetime64(o["stopped"]), "right") if o["stopped"] else None
+    if look > b and close[look] > most and (stop is None or look < stop):
+        out, how, got = look + 1, "sold in the market", avg[look + 1] * (1 - COST)
+    elif stop is not None:
+        out, how, got = stop, "called off", avg[min(stop, len(days) - 1)] * (1 - COST)
+    else:
+        out, how, got = end, "paid", o["paid"]
+    back = out + BACK if how == "paid" else out
+    if got is None or not np.isfinite(got) or back >= len(days):
+        return "missing"
+    gain = (got + div[b + 1:out + 1].sum()) / cost - 1
+    return b, avg[b], gain - ((fc[back] if how == "paid" else fa[back]) / fa[b] * (1 - FUND) ** 2 - 1), how
+
+
+def money(price, limit=LIMIT * START):
+    """Dollars in one offer: at most 99 whole shares, at most a tenth of the account."""
+    each = price * (1 + COST)
+    return min(SHARES, int(limit / each) if limit else SHARES) * each
+
+
+def t_of(x):
+    x = np.asarray(x, float)
+    return float(x.mean() / x.std(ddof=1) * len(x) ** .5) if len(x) > 2 and x.std() > 0 else 0.
+
+
+def verdict(r):
+    """r: [(year, dollars in it, result minus the fund)]. The four parts of the pass rule."""
+    y, usd, x = (np.array(v, float) for v in zip(*r))
+    lead = np.array([(usd * x)[y == k].sum() / START for k in range(ERAS[0][0], ERAS[-1][1] + 1)])
+    era = [float(x[(y >= a) & (y <= b)].mean()) if ((y >= a) & (y <= b)).any() else np.nan for a, b in ERAS]
+    last = float((y > ERAS[-1][1] - 10).sum() / 10)
+    rest = float(np.sort(x)[:-BEST].mean()) if len(x) > BEST else np.nan
+    ok = (all(e > 0 for e in era) and t_of(x) >= T, (lead > 0).mean() >= YEARS and t_of(lead) >= T, rest > 0, last >= OFTEN)
+    return dict(offers=len(x), mean=float(x.mean()), middle=float(np.median(x)), won=float((x > 0).mean()), worst=float(x.min()), t=t_of(x), eras=era, rest=rest, often=last,
+                lead=float(lead.mean()), leads=lead.tolist(), ahead=float((lead > 0).mean()), t_years=t_of(lead), parts=ok, passed=all(ok))
