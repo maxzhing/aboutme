@@ -1,12 +1,12 @@
-# Checks that need the real SEC, which asks for a contact address. It never touches the live program's memory.
+# Checks that need the real SEC, which asks for a contact address. It never changes the live program's memory: only yearend looks at a copy of it.
 name: Lab
 on:
   workflow_dispatch:
     inputs:
       what:
-        description: "prices: the SEC's price lists against ours. lost: the same for offers of companies that are gone. part: the same for the funds of round twenty-three. missed: the same for round twenty-four. offers: what the watcher would have known on past mornings. count, list: papers that use some words. read: the places in a paper around some words"
+        description: "prices: the SEC's price lists against ours. lost: the same for offers of companies that are gone. part: the same for the funds of round twenty-three. missed: the same for round twenty-four. offers: what the watcher would have known on past mornings. count, list: papers that use some words. read: the places in a paper around some words. yearend: what became of the two lists in engine/lab_yearend.csv"
         type: choice
-        options: [prices, lost, part, missed, offers, count, list, read]
+        options: [prices, lost, part, missed, offers, count, list, read, yearend]
         default: prices
       first:
         description: "offers: the first morning. list: papers from this day on, the oldest are from 2001-01-01"
@@ -55,3 +55,7 @@ jobs:
         run: uv run --no-dev python -m engine.lab_search list "$WORDS" "$FORMS" "$FIRST"
       - if: inputs.what == 'read'
         run: uv run --no-dev python -m engine.lab_search read "$PAPER" "$WORDS"
+      - if: inputs.what == 'yearend'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --no-dev carbon cloud start && uv run --no-dev python -m engine.lab_yearend exam

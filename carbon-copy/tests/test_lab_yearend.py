@@ -98,7 +98,7 @@ def test_the_whole_program_on_made_up_numbers(monkeypatch, tmp_path, capsys):
     assert out["rule"]["lead"] == pytest.approx(np.mean([x["lead"] for x in out["rows"]])) and abs(out["rule"]["lead"]) < .02
 
 
-def test_the_fresh_exam(home):
+def test_the_fresh_exam(home, capsys):
     """The two lists that were written down on December 25, 2026, and the sum that will judge them."""
     lists = {k: [r["symbol"] for r in csv.DictReader(open(Y.LIST)) if r["form"] == k] for k in ("losers", "alike")}
     known = {r["symbol"] for r in csv.DictReader(open(F.LIST))}
@@ -114,3 +114,6 @@ def test_the_fresh_exam(home):
     keep = .9985 / 1.0015 * .9999 ** 2
     assert x["losers"]["funds"][a] == pytest.approx(gain) and x["losers"]["lead"] == pytest.approx((gain * keep + 9 * keep) / 10 - 1.01)
     assert x["alike"]["lead"] is None                                                                                                                # no prices, no result
+    Y.tell(s)
+    said = capsys.readouterr().out
+    assert "alike: no result, because a price is missing" in said and f"losers: {x['losers']['lead']:+.2%} over the S&P 500 fund, which made +1.00%" in said and "ADX missing" in said

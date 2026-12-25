@@ -374,7 +374,9 @@ money in the S&P 500 fund for the rest of the year. 24 turns of the year, from D
 
 **Both failed.** The first one is the closest miss of all rounds: the lead is real on average, but it isn't steady. Most of these funds hold bonds, so it hangs on what the S&P 500 does in January, and in these 24 years that was nearly nothing on
 average (+0.1%). It also isn't only the losers: all such funds together were 2.9% ahead without costs. The second form was made to take the luck out, and most of the lead went with it. What both rules would buy on December 28, 2026 is written
-down in `engine/lab_yearend.csv`, and the result comes in February. That's one fresh year, and nobody buys anything because of it.
+down in `engine/lab_yearend.csv`, and the result comes in February (Lab workflow, `what` = yearend). That's one fresh year, and nobody buys anything because of it.
+
+Not worth a round: buying what activist investors buy, the day after they report it. A real fund (DDDIX) has done just that since 2011, and a price site showed it at 7.7% a year over ten years, against 10.5% for the S&P 500.
 
 **Twenty-fifth round: companies that split their shares** (`engine/lab_splits.py`, 2 tries). Old studies found that such stocks do better, on the days around the split and in the year after. A split is known at least ten days before, so it could
 have been a lead with many separate bets:

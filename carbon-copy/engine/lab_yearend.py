@@ -51,10 +51,11 @@ WHAT IT SAYS. The turn of the year really was good for these funds, and that's w
 January. And it wasn't only the losers: the funds that had the best year did well too, and until 2009 all funds together did better than the losers. So nothing changes in the program, as the plan says.
 
 ONE FRESH EXAM. `lab_yearend.csv` holds what this rule ("losers") and the one of round twenty-eight ("alike") would buy on Monday, December 28, 2026, by the closing prices of December 24. It was written down and committed on December
-25, and `exam` below, which looks at it after January 29, 2027, too. It's one year only, so it can't turn a fail into a pass. Nobody buys anything because of it."""
+25, and `exam` below, which looks at it after January 29, 2027, too (Lab workflow, `what` = yearend). It's one year only, so it can't turn a fail into a pass. Nobody buys anything because of it."""
 import csv
 import json
 import os
+import sys
 
 import numpy as np
 
@@ -140,6 +141,13 @@ def exam(s, bought="2026-12-28", sold="2027-01-29"):
     return out
 
 
+def tell(s):
+    """The fresh exam in words. The Lab workflow does this with a copy of the live memory (`what` = yearend)."""
+    for form, r in exam(s).items():
+        print(f"{form}: " + ("no result, because a price is missing" if r["lead"] is None else f"{r['lead']:+.2%} over the S&P 500 fund, which made {r['market'] - 1:+.2%}"))
+        print("   " + ", ".join(f"{k} " + ("missing" if g is None else f"{g - 1:+.1%}") for k, g in r["funds"].items()))
+
+
 def main():
     data = F.load()
     days, _, c, a, _, f, _, _ = data
@@ -166,4 +174,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["exam"]:
+        from .store import Store
+        tell(Store())
+    else:
+        main()
