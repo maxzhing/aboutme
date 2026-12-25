@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,770 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,771 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -225,10 +225,37 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
-The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Five rounds looked for that.
-Four failed and one passed. Each plan and pass rule was committed before the first result.
+The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Six rounds looked for that.
+Four failed and two passed, and both of those are written promises. Each plan and pass rule was committed before the first result.
 
-**Sixteenth round: swaps with a rule for small owners. It passed** (`engine/lab_swaps.py`, 1 try). About once a year a big company gives away its shares of a daughter company and takes its own shares
+**The two that passed, together.** Offers of companies in which owners of fewer than 100 shares go first: swaps (round 16) and offers that pay money (rounds 11 and 17). 182 of them since 2001 were worth
+it on the day to buy, 4.6 a year in the last 10 years. How far a whole account would have been ahead of the fund each year since 2001, and in brackets in the last 10 years and since 2023:
+
+| At most in one offer | $5,000 | $10,000 | $20,000 |
+|---|---|---|---|
+| 10% of the money | +3.3% (+2.0%, +0.5%) | +3.4% (+2.0%, +0.7%) | +2.8% (+1.7%, +0.7%) |
+| 25% | +8.0% (+4.9%, +1.8%) | +6.3% (+3.8%, +1.9%) | +4.3% (+2.7%, +1.8%) |
+| 50% | +11.6% (+7.5%, +3.8%) | +8.5% (+5.4%, +3.6%) | +5.6% (+3.9%, +3.6%) |
+| All of it | +15.0% (+11.0%, +7.4%) | +10.8% (+8.1%, +7.5%) | +7.4% (+6.4%, +7.6%) |
+
+It was ahead in 23 or 24 of 26 years. The worst year was 0.6% behind with 10% in one offer, 1.6% with 25%, 3.5% with 50% and 7.0% with all of it. The goal was fixed before the last round: at least 5% a
+year since 2001 and in the last 10 years, and ahead in 4 of 5 years. Accounts of $5,000 and $10,000 reach it with half of the money in one offer, $20,000 only with all of it. With a quarter $5,000
+just misses it. **It has become quieter:** since 2023 the lead was only about 2% a year with a quarter and 4% with half, because fewer offers were still worth buying. At most 99 shares count, so it's a lead for small accounts.
+The money has to be in one single stock for more than two weeks each time, someone has to tell the broker, and taxes and fees aren't in it. And it's a past-data test, so nobody can promise it.
+
+**Seventeenth round: the offers that nobody could check before. It passed** (`engine/lab_lost.py`, 1 try). Round 11 had no prices for 467 of its 797 offers, mostly because the companies are gone. The SEC's
+lists of shares that weren't delivered in time name old closing prices from 2008 on, and with them 95 of these offers could be checked. Nobody had seen how they went, so it was a fair exam for the rule
+"buy 5 trading days before the end, if the stock costs at least 1% less than what the offer should pay":
+
+| Offers bought | Better than the fund | Average lead, in about 2½ weeks | t (2 was needed) | 2008 to 2012 | 2013 to 2024 | The worst | Without the 3 best |
+|---|---|---|---|---|---|---|---|
+| 54 | 78% | +4.7% | 6.6 | +3.3% | +6.3% | −5.4% | +4.0% |
+
+With the 102 that were known before it's 156 offers, +4.2% each, t 7.6. If every purchase had cost 1% more, the 54 would still be 3.7% ahead. But 51 of them are from 2008 to 2016. Every paper was read a
+second time for this round, by hand and by the program that now reads the new ones. That corrected 50 of the table's 1,032 lines, 9 of them after the first run (it said 53 offers, +4.8%, 77%). No verdict
+changed.
+
+**Sixteenth round: swaps with a rule for small owners. It passed too** (`engine/lab_swaps.py`, 1 try). About once a year a big company gives away its shares of a daughter company and takes its own shares
 for them, usually $107 to $111 of new shares for every $100. Too many people want that, so everybody gets only a part, but in most of these swaps whoever owns fewer than 100 shares goes first and
 completely. The papers at the SEC have 36 since 2001. 33 have that rule, 29 have prices, and 26 were still worth it on the day to buy, 5 trading days before the end. After costs:
 
@@ -252,6 +279,11 @@ money is in one single stock for more than two weeks: McKesson fell 46% in March
 morning, with their real papers: it found all 33, with the right last day and the right limit in all 33, the final number of new shares in 32, and the same day to buy as the tested rule in 32. (Once a
 new last day was in the news a day before it was at the SEC.) Of 12,183 old offer papers it takes 74 for swaps, all 36 real ones among them. In the others it finds no terms, so they only say "needs a
 look". On the real SEC it found Medtronic's swap the morning after it came out, and followed both new last days of Lennar's. Nothing that decides, grades or trades reads it.
+
+For offers that pay money it was tried on the papers of all 426 old ones with a known price, each on the morning of its day to buy. It shows 424 of them, with the right price in 418, the right day in 422,
+and all 7 that were called off. Four have two prices for two kinds of shares, one has a fund's value that it doesn't find, and one stock was split on the way, and for these it says "needs a look". What was paid in
+the end it read in 375 of 405, all of them right. The app then says one thing for each day: wait for the day to buy, buy for at most so much, too expensive, tell the broker, sell on the market instead, or wait
+for the money. A test checks the day, the highest price and the later days against the tested rule for more than 400 lines of the old table.
 
 **Twelfth round: hundreds of small bets around days that are known long before** (`engine/lab_dates.py`, S&P 500 companies, 2007 to 2026, 3 tries):
 
@@ -282,11 +314,12 @@ such a rule, 797 count, and 330 of them have the right prices. (Most of the othe
 | At most $2,000 in each offer | Offers bought | Lead over the fund for each | t (3 was needed) | Lead a year for the account | Years ahead |
 |---|---|---|---|---|---|
 | Buys the day after the offer comes out | 106 | +3.4% | 4.3 | +1.0% | 21 of 26 |
-| Buys 5 trading days before it ends | 104 | +4.0% | 5.3 | +1.2% | 20 of 26 |
+| Buys 5 trading days before it ends | 102 | +3.9% | 5.2 | +1.1% | 19 of 26 |
 
-**Both failed, because there are too few of them:** 3.2 and 3.3 a year in the last 10 years, and the rule asked for 5. The other three parts of the rule were passed, so the lead itself
-is the least lucky one of all 13 rounds. It's small because only 99 shares count, and since 2023 there was almost nothing: +0.2%, −0.8%, +0.1% and +0.2% of the account a year.
-The first run had one wrong row (Herbalife split its stock in two during its offer of 2018). It's corrected, and the verdict was the same before.
+**Both failed, because there are too few of them:** 3.2 a year in the last 10 years, and the rule asked for 5. The early way passed the other three parts of the rule, and the late one was ahead in 73% of
+the years, where 75% was asked for. With at most a tenth of a $20,000 account in each offer the lead is small, and since 2023 there was almost nothing: +0.2%, −0.8%, +0.1% and +0.2% of the account a year.
+Some lines of the table were wrong and are corrected (Herbalife split its stock in two during its offer of 2018, and 13 more), and the verdict was the same each time. Round 17 above tested the late way
+again, on offers that this round couldn't check.
 
 **Fourteenth round: stocks that were thrown out of the S&P 500** (`engine/lab_dumped.py`, 2 tries). When a company leaves the S&P 500, every index fund has to sell it, so its price can fall too
 far. This is the first test here with the failed companies in it. The prices come from the official reports of Vanguard's index funds, 1994 to 2026: 363 stocks that were thrown out and went on,

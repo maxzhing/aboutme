@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39770,
+ "tried_before": 39771,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -228,10 +228,17 @@
   },
   {
    "group": "A lead with little luck in it? December 2026",
-   "name": "Special offers: a company buys back its own stock, and owners of fewer than 100 shares go first",
-   "result": "106 offers since 2001, each one 3.4% better than the fund. For a $20,000 account that's 1.0% more a year, ahead in 21 of 26 years",
+   "name": "Offers that pay money: a company buys back its own stock, and owners of fewer than 100 shares go first",
+   "result": "102 offers since 2001, bought 5 trading days before the end, each one 3.9% better than the fund on average. With at most a tenth of a $20,000 account in each that's 1.1% more a year",
    "verdict": "mixed",
-   "say": "The least lucky lead of the first 15 rounds, but a small one. There are only about 3 such offers a year, and since 2023 they brought almost nothing. The rule asked for 5 a year. So the app only lists them for information"
+   "say": "The lead was real, but the rule asked for 5 such offers a year, and there are only about 3. So the same rule was tried again on offers that nobody could check before"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "The same rule on old offers that no price file knew, so nobody had seen how they went",
+   "result": "54 offers from 2008 to 2024, each one 4.7% better than the fund on average, and 78% of them were ahead of it",
+   "verdict": "good",
+   "say": "It passed. The companies that had no part in finding the lead show it too. But 51 of the 54 are from 2008 to 2016, and since 2023 only 1 to 3 offers a year were still worth buying"
   },
   {
    "group": "A lead with little luck in it? December 2026",
@@ -809,6 +816,148 @@
       1.0,
       0.051,
       0.055
+     ]
+    ]
+   ]
+  ]
+ },
+ "offers": {
+  "n": 54,
+  "won": 42,
+  "lead": 0.047,
+  "known": [
+   102,
+   0.039
+  ],
+  "money": [
+   156,
+   116,
+   0.042
+  ],
+  "both": [
+   182,
+   139
+  ],
+  "recent": [
+   6,
+   0.001
+  ],
+  "days": 15,
+  "worst": [
+   "LTC Properties",
+   "2002-10-15",
+   -0.248
+  ],
+  "years": 26,
+  "sizes": [
+   [
+    5000,
+    [
+     [
+      0.1,
+      0.033,
+      0.02,
+      0.005,
+      24,
+      -0.005
+     ],
+     [
+      0.25,
+      0.08,
+      0.049,
+      0.018,
+      24,
+      -0.015
+     ],
+     [
+      0.5,
+      0.116,
+      0.075,
+      0.038,
+      23,
+      -0.031
+     ],
+     [
+      1.0,
+      0.15,
+      0.11,
+      0.074,
+      24,
+      -0.062
+     ]
+    ]
+   ],
+   [
+    10000,
+    [
+     [
+      0.1,
+      0.034,
+      0.02,
+      0.007,
+      24,
+      -0.006
+     ],
+     [
+      0.25,
+      0.063,
+      0.038,
+      0.019,
+      24,
+      -0.015
+     ],
+     [
+      0.5,
+      0.085,
+      0.054,
+      0.036,
+      24,
+      -0.031
+     ],
+     [
+      1.0,
+      0.108,
+      0.081,
+      0.075,
+      23,
+      -0.07
+     ]
+    ]
+   ],
+   [
+    20000,
+    [
+     [
+      0.1,
+      0.028,
+      0.017,
+      0.007,
+      24,
+      -0.006
+     ],
+     [
+      0.25,
+      0.043,
+      0.027,
+      0.018,
+      24,
+      -0.016
+     ],
+     [
+      0.5,
+      0.056,
+      0.039,
+      0.036,
+      23,
+      -0.035
+     ],
+     [
+      1.0,
+      0.074,
+      0.064,
+      0.076,
+      23,
+      -0.06
      ]
     ]
    ]

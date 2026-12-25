@@ -241,15 +241,19 @@ class World:
                                dates=[dict(name="Sample Chat, Inc.", day=d(8), sym="CHAT", exchange="Example Exchange", price="21.00-24.00", usd=9e8), dict(name="Nowhere Airlines Corp", day=d(12), sym="NOWH", exchange="Example Exchange", price="14.00-16.00", usd=7e8)]))
 
     def offers(self, store):
-        """A made-up swap that ends in some days, and two made-up offers that pay money."""
+        """A made-up swap that ends in some days, and four made-up offers that pay money: one to wait for, one whose day to buy is the next one, one to tell the broker about, and one that is over."""
         end = dt.date.fromisoformat(self.days[-1])
         far, d = lambda n: str(end + dt.timedelta(n)), lambda n: str(cal.add_days(end, n))
-        a, b, x, y = [i for i in np.argsort(-self.usd[-1]) if np.isfinite(self.price[-1, i]) and self.price[-1, i] > 20][5:9]
-        now, one = lambda i: float(self.price[-1, i]), dict(raised=[], ratio=None, ratio_day=None, off=None, morning=False, moved=[], papers=[], first=True, filed=far(-14), url="https://example.com/offer")
-        both = {"one": one | dict(id="one", kind="swap", cik=9000000 + int(a), company=self.names[a], sym=self.syms[a], new=self.syms[b], daughter=self.names[b], per=1.0, dollar=1.0753, limit=round(1.1 * now(a) / now(b), 4),
-                                  end=d(8), planned=d(5), moved=[[far(-2), d(8)]], book="https://example.com/terms"),
-                "two": one | dict(id="two", kind="range", cik=9000000 + int(x), company=self.names[x], sym=self.syms[x], low=round(now(x) * 1.01, 1), high=round(now(x) * 1.1, 1), part=None, end=d(17), planned=d(17)),
-                "three": one | dict(id="three", kind="price", cik=9000000 + int(y), company=self.names[y], sym=self.syms[y], low=round(now(y) * 1.03, 1), high=round(now(y) * 1.03, 1), part=None, end=d(5), planned=d(5))}
+        a, b, x, y, v, w = [i for i in np.argsort(-self.usd[-1]) if np.isfinite(self.price[-20:, i]).all() and self.price[-1, i] > 20][5:11]
+        now = lambda i, back=0: float(self.price[-1 - back, i])
+        one = lambda i, **kw: dict(cik=9000000 + int(i), company=self.names[i], sym=self.syms[i], raised=[], ratio=None, ratio_day=None, off=None, morning=False, moved=[], papers=[], first=True, filed=far(-24), url="https://example.com/offer",
+                                   repriced=[], paid=None, part=None, value=None, value_day=None, many=False) | kw
+        both = {"one": one(a, id="one", kind="swap", new=self.syms[b], daughter=self.names[b], per=1.0, dollar=1.0753, limit=round(1.1 * now(a) / now(b), 4), end=d(8), planned=d(5), moved=[[far(-2), d(8)]], filed=far(-14),
+                           book="https://example.com/terms"),
+                "two": one(x, id="two", kind="range", low=round(now(x) * 1.01, 1), high=round(now(x) * 1.1, 1), end=d(17), planned=d(17), filed=far(-14)),
+                "three": one(y, id="three", kind="price", low=round(now(y) * 1.05, 1), high=round(now(y) * 1.05, 1), end=d(6), planned=d(6), repriced=[[far(-3), round(now(y) * .98, 1), round(now(y) * .98, 1), round(now(y) * 1.05, 1), round(now(y) * 1.05, 1)]]),
+                "four": one(v, id="four", kind="fund", low=None, high=None, part=98.0, value=round(now(v, 1) * 1.08, 2), value_day=d(-6), end=d(3), planned=d(3)),
+                "five": one(w, id="five", kind="price", low=round(now(w, 7) * 1.06, 1), high=round(now(w, 7) * 1.06, 1), paid=round(now(w, 7) * 1.06, 1), end=d(-2), planned=d(-2))}
         store.set("special", dict(day=str(end), at=f"{end}T06:21:00", until=str(end), missed=None, seen=11, books=[], odd=[], offers=both))
 
 

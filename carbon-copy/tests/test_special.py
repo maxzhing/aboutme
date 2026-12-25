@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 import numpy as np
 import pytest
 
-from engine import appdata, cal, cli, config, lab_swaps, special
+from engine import appdata, cal, cli, config, lab_offers, lab_swaps, special
 from engine.sources import Down, SourceError
 from engine.sources.sec import SECOffers
 from engine.store import Store
@@ -98,6 +98,8 @@ def test_what_a_prospectus_says():
     assert special.swap("Tenders get a 7% discount to the average price. The offer expires at 8:00 a.m. on July 1, 2025.") | dict(first=0) == dict(dollar=1.0753, limit=None, ratio=None, end="2025-07-01", morning=True, first=0)
     assert special.swap("You get 0.8460 shares of Little for each of your shares.")["ratio"] == .846                                # without a discount it's a fixed number
     assert special.partner("each share of Newco will be converted into the right to receive 1.2970 shares of Partner") == 1.297
+    late = "The merger period expired at 11:59 p.m. on March 4, 2026. It expired at 11:59 p.m. on March 4, 2026. The offer will expire at one minute after 11:59 p.m., New York City time, on October 9, 2026."
+    assert special.swap(late, "2026-09-14")["end"] == "2026-10-09"                                                                # what was over before belongs to something else
     assert special.partner("In the Merger, each issued and outstanding NEWCO common share will be converted into the right to receive one share of Partner") == 1.0
 
 
@@ -112,6 +114,19 @@ def test_what_an_offer_of_money_says():
     same = MONEY.replace("First, we will purchase all odd lots of fewer than 100 shares.", "Odd lots are subject to the same proration, and first come other tenders.")
     assert not read(same)["first"] and not read(MONEY.replace("First, we will purchase all odd lots of fewer than 100 shares.", ""))["first"]
     assert read(MONEY.replace("all odd lots of fewer than 100 shares", "all odd lots of holders who as of September 1, 2026 owned fewer than 100 shares"))["held"]          # too late for new owners
+    assert not read(MONEY + "<p>Odd lots. As of September 1, 2026, the directors as a group beneficially owned 7% of the shares.</p>")["held"]                     # that's about somebody else
+    assert not read(MONEY + "<p>An odd lot is an owner who on October 14, 2026 holds an aggregate of fewer than 100 shares.</p>")["held"]                          # on the last day, so new owners count too
+    two = read(MONEY.replace("per share. THE OFFER", "per Class A share, and at a price not greater than $11.00 nor less than $9.50 per Class C share. THE OFFER"))
+    assert two["many"] and not x["many"]                                                                                          # nobody can say which of them is meant
+    year = read(MONEY.replace("at a price not greater than $11.50 nor less than $10.00 per share", "at a price of $10.80 per share. The 52-week range of the price was between $8.00 and $12.00"))
+    assert (year["kind"], year["low"], year["high"]) == ("price", 10.8, 10.8)
+    either = read(MONEY.replace("a price not greater than $11.50 nor less than $10.00 per share", "a price of either $10.00 per share or $11.50 per share"))
+    assert (either["kind"], either["low"], either["high"]) == ("range", 10.0, 11.5)
+    worth = MONEY.replace("Snack Co. offers", "The fund offers").replace("at a price not greater than $11.50 nor less than $10.00 per share", "at a price equal to its net asset value per share. On September 11, 2026, "
+                          "the net asset value per share was $12.40. On September 4, 2026, the net asset value per share was $12.10. On September 30, 2026, the net asset value per share was $99.00")
+    whole = read(worth, "Example Fund, Inc.")
+    assert (whole["kind"], whole["part"], whole["value"], whole["value_day"]) == ("fund", 100.0, 12.4, "2026-09-11")                # the last one that was known when the paper came out
+    assert not read("The fund repurchases shares at 98% of net asset value in exchange for portfolio securities of the fund. " + worth, "Example Fund, Inc.")["first"]                 # no money at all
 
 
 def test_only_offers_for_normal_shares_count():
@@ -147,6 +162,68 @@ def test_later_papers():
     assert fixed["ratio"] == .846 and fixed["end"] == "2026-10-16"
 
 
+def cash_offer(**kw):
+    return dict(kind="range", filed="2026-09-16", planned="2026-10-14", end="2026-10-14", morning=False, moved=[], raised=[], repriced=[], ratio=None, ratio_day=None, off=None, paid=None, low=10.0, high=11.5, part=None, value=None) | kw
+
+
+def test_later_papers_of_an_offer_of_money(cfg):
+    o = cash_offer()
+    special.follow(o, "If we increase the price to be paid for the shares to $12.00 per share, we will extend the offer.", "2026-09-20")
+    special.follow(o, "The company has decided to pay a dividend. We may increase the price range to a price not greater than $13.00 nor less than $12.00 per share.", "2026-09-21")
+    assert (o["low"], o["high"]) == (10.0, 11.5) and not o["repriced"]                                                             # it's only said what could happen
+    special.follow(o, "Snack Co. increased the price range of its offer to a price not greater than $12.50 nor less than $11.00 per share, and extended the offer until 5:00 p.m., New York City time, on October 21, 2026.", "2026-10-08")
+    assert (o["low"], o["high"], o["end"]) == (11.0, 12.5, "2026-10-21") and o["repriced"] == [["2026-10-08", 10.0, 11.5, 11.0, 12.5]]
+    assert special.buying(o, cfg["special"]) == "2026-10-07" and special.fair(o, "2026-10-07") == (10.0, 11.5) and special.fair(o, "2026-10-09") == special.fair(o) == (11.0, 12.5)
+    special.follow(o, "Calculation of Filing Fee: $5,000 at the maximum tender offer price of $12.50 per share. Check the box if any part of the fee is offset. 900 shares were tendered at or below $12.50 per share. "
+                      "Snack Co. expects to buy 800 shares at a purchase price of $11.40 per share.", "2026-10-22")
+    assert o["paid"] == 11.4
+    special.follow(o, "Snack Co. has accepted 805 shares for purchase at a price of $11.45 per share.", "2026-10-26")
+    assert o["paid"] == 11.45 and o["off"] is None                                                                                 # the last count is the one that holds
+    one = cash_offer(kind="price", low=17.0, high=17.0)
+    special.follow(one, "Snack Co. amended the offer to increase the purchase price from $17.00 to $17.25 per share.", "2026-10-01")
+    assert (one["low"], one["high"], one["repriced"]) == (17.25, 17.25, [["2026-10-01", 17.0, 17.0, 17.25, 17.25]])
+    fund = cash_offer(kind="fund", low=None, high=None, part=98.0, value=10.0)
+    special.follow(fund, "First Fund: purchase price (98% of NAV): $11.31. Second Fund: purchase price (98% of NAV): $9.75.", "2026-10-15")
+    assert special.fair(fund) == (9.8, 9.8) and fund["paid"] == 9.75                                                                # two funds of one family share a paper
+
+
+def test_what_calls_an_offer_off_and_what_does_not():
+    for t in ("Snack Co. has terminated the offer.", "Snack Co. announced today the termination of its tender offer.", "The Board of Directors terminated its previously announced self-tender offer.", "The tender offer has been withdrawn.",
+              "This amendment is being filed to terminate and withdraw Snack Co.'s tender offer."):
+        assert special.called_off(t), t
+    for t in ("We may terminate the offer if a lawsuit starts.", "Shares come back promptly after the expiration or termination of the offer.", "Unless the offer has been terminated, you get your money soon.",
+              "The final results of the offer are here. (a)(5) Press release announcing the termination of the offer.", "The Robin Offer was terminated on April 26, 2026."):
+        assert not special.called_off(t), t
+
+
+def test_the_offers_of_money_follow_the_tested_rule(cfg):
+    """Every line of the old table: the day to buy, the highest price, the day to look at the price again and the day of the money are the ones of engine/lab_offers.py."""
+    c, L, days = cfg["special"], lab_offers, np.array([str(d) for d in cal.range_days(date(2000, 12, 1), date(2027, 3, 1))], "datetime64[D]")
+    assert (c["buy_days"], c["cheaper"], c["look_days"], c["back_days"], cfg["account"]["cost_per_side"], cfg["universe"]["min_price"]) == (L.LATE, L.EDGE, L.LOOK, L.BACK, L.COST, L.LEAST)
+    n = changed = 0
+    for r in L.table():
+        if r["count"] != "yes" or not r["ended"]:
+            continue
+        end = r["planned"] or r["ended"]
+        o = cash_offer(kind={"nav": "fund", "range": "range", "fixed": "price"}[r["kind"]] if r["kind"] in ("nav", "range", "fixed") else "unread", filed=r["filed"], planned=end, end=end, low=r["low"], high=r["high"], part=r["pct"], value=r["nav"])
+        if r["changed"]:
+            o |= dict(low=r["new_low"], high=r["new_high"], repriced=[[r["changed"], r["low"], r["high"], r["new_low"], r["new_high"]]])
+        last = int(np.searchsorted(days, np.datetime64(end), "right")) - 1
+        buy = days[last - L.LATE]
+        if o["kind"] == "unread" or str(buy) <= r["filed"]:
+            continue
+        assert special.buying(o, c) == str(buy), r["company"]
+        want = L.expected(r, buy)
+        if want:
+            most = special.dearest(o, cfg, str(buy))
+            assert most * (1 + L.COST) <= want * (1 - L.EDGE) + 1e-6 < (most + .01) * (1 + L.COST) + 1e-6, r["company"]
+        x = special.cash(Store(), cfg, dict(o, sym="NONE"), None, special.last_day(o, end), str(buy))
+        assert (x["look"], x["back"]) == (str(days[last - L.LOOK + 1]), str(days[last + L.BACK])), r["company"]
+        n += 1
+        changed += bool(r["changed"])
+    assert n > 400 and changed > 10
+
+
 def test_the_days_and_the_worth_follow_the_tested_rule(cfg):
     c, days = cfg["special"], np.array([str(d) for d in cal.range_days(date(2000, 12, 1), date(2026, 12, 24))], "datetime64[D]")
     assert (c["buy_days"], c["sell_days"], c["least"]) == (lab_swaps.EARLY, lab_swaps.SELL, lab_swaps.EDGE)
@@ -179,7 +256,7 @@ def test_a_swap_from_its_first_paper_to_its_last_day(cfg, store):
     assert o["moved"] and (o["buy"], o["last"], o["sell"]) == ("2026-10-02", "2026-10-16", "2026-10-27")                            # who bought on October 2 keeps going
     q.say(1, "2026-10-14", "The final exchange ratio is 4.3210 shares.")
     b = go(store, cfg, q, "2026-10-15")
-    assert b["swaps"][0]["ratio"] == 4.321 and b["cash"] == [] and store.get("special")["seen"] == 2                                # the other offer ended on October 14
+    assert b["swaps"][0]["ratio"] == 4.321 and [x["last"] for x in b["cash"]] == ["2026-10-14"] and store.get("special")["seen"] == 2           # the other one has just ended, and its money is on the way
     assert go(store, cfg, q, "2026-10-28")["swaps"] and not go(store, cfg, q, "2026-11-03")["swaps"] and "swap" in store.get("special")["offers"]
 
 
@@ -187,10 +264,37 @@ def test_the_offer_of_money(cfg, store):
     b = go(store, cfg, SEC(), "2026-09-17")
     x = b["cash"][0]
     assert (x["name"], x["sym"], x["low"], x["high"], x["last"], x["worth"]) == ("Snack", "SNCK", 10.0, 11.5, "2026-10-14", [1.0101, 1.1616]) and b["cheap"] == 0
+    assert (x["buy"], x["look"], x["back"], x["most"], x["fit"], x["paid"], x["odd"]) == ("2026-10-07", "2026-10-12", "2026-10-21", 10.63, None, None, False)                 # 1% below the middle, costs included
     store.put("prices", [dict(sym="SNCK", day="2026-09-17", c=3.0, src="massive")])
     b = special.build(store, cfg, NOW + timedelta(3))
     assert not b["cash"] and b["cheap"] == 1                                                                                       # the stock costs too little for the owner's broker
-    assert not special.build(store, cfg, NOW + timedelta(40))["cash"]
+    assert not special.build(store, cfg, NOW + timedelta(50))["cash"]
+
+
+def test_an_offer_of_money_from_its_first_paper_to_its_money(cfg, store):
+    q = SEC()
+    assert go(store, cfg, q, "2026-10-07")["cash"][0]["fit"] is None                                                                # the day to buy, before the market opens
+    x = go(store, cfg, q, "2026-10-08")["cash"][0]
+    assert (x["was"], x["fit"]) == (9.9, True)
+    q.say(4, "2026-10-15", "Snack Co. expects to buy 800 shares at a purchase price of $11.25 per share.")
+    x = go(store, cfg, q, "2026-10-16")["cash"][0]
+    assert (x["paid"], x["last"], x["back"]) == (11.25, "2026-10-14", "2026-10-21")
+    store.put("prices", [dict(sym="SNCK", day="2026-10-07", c=10.9, vw=10.7, src="massive")], replace=True)
+    x = special.build(store, cfg, datetime(2026, 10, 16, 7, tzinfo=cal.ET))["cash"][0]
+    assert (x["was"], x["fit"]) == (10.7, False)                                                                                   # the day's average was too high
+    store.put("prices", [dict(sym="SNCK", day="2026-10-15", c=6.0, src="massive")], replace=True)
+    assert special.build(store, cfg, datetime(2026, 10, 16, 7, tzinfo=cal.ET))["cash"][0]["odd"]                                    # it can't pay nearly twice the price: read wrong
+    assert special.build(store, cfg, datetime(2026, 10, 28, 7, tzinfo=cal.ET))["cash"] and not special.build(store, cfg, datetime(2026, 10, 30, 7, tzinfo=cal.ET))["cash"]
+
+
+def test_an_offer_that_an_older_reader_had_read(cfg, store):
+    q = SEC()
+    go(store, cfg, q, "2026-09-17")
+    x = store.get("special")
+    x["offers"]["money"] = {k: v for k, v in x["offers"]["money"].items() if k not in ("repriced", "paid", "value", "value_day", "many")} | dict(high=99.0)
+    store.set("special", x)
+    b = go(store, cfg, q, "2026-09-18")["cash"][0]
+    assert (b["low"], b["high"], b["many"]) == (10.0, 11.5, False) and store.get("special")["offers"]["money"]["repriced"] == []     # it's read again from the start
 
 
 def test_a_prospectus_that_comes_later(cfg, store):

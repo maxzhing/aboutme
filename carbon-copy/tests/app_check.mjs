@@ -151,11 +151,17 @@ const states = {
   "ipos-no-dates": [real(D => { D.ipos.dates = []; }), L, tab("ipos")], "plain-ipo-papers": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage !== "dated"); }), S], "plain-ipo-slow": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "papers"); D.ipos.soon[0].papers.day = "2026-08-01"; }), S], "plain-ipo-secret": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "secret"); }), L],
   "plain-ipo-just-opened": [real(D => { Object.assign(D.ipos.open[0], {days: 2, name: "Made-up Minds"}); D.ipos.soon = D.ipos.soon.filter(r => r.stage === "none"); }), L],
   "offers": [real(), L, offers], "offers-none": [real(D => { Object.assign(D.offers, {swaps: [], cash: [], cheap: 2}); }), L, offers], "offers-gone": [real(D => { delete D.offers; }), L], "offers-all-swaps": [real(), S, async p => { await offers(p); await p.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; })); }],
-  "offers-first-look": [real(D => { Object.assign(D.offers, {day: null, swaps: [], cash: []}); }), L, offers], "offers-half-missing": [real(D => { Object.assign(D.offers, {missed: "The SEC didn't answer", odd: [{company: "Example Robots, Inc.", url: "https://example.com/odd", day: D.status.data_day, why: "KeyError"}]}); Object.assign(D.offers.cash[0], {part: 95.5, low: null, high: null, worth: null, kind: "fund"}); }), L, offers],
+  "offers-first-look": [real(D => { Object.assign(D.offers, {day: null, swaps: [], cash: []}); }), L, offers], "offers-half-missing": [real(D => { Object.assign(D.offers, {missed: "The SEC didn't answer", odd: [{company: "Example Robots, Inc.", url: "https://example.com/odd", day: D.status.data_day, why: "KeyError"}]}); Object.assign(D.offers.cash[0], {part: 95.5, low: null, high: null, most: null, worth: null, kind: "fund"}); }), L, offers],
   ...Object.fromEntries([["wait", {}], ["buy", {buy: 0}], ["leave", {buy: 0, worth: [1.012, 1.012]}], ["leave-no-price", {buy: 0, worth: null}], ["tell", {buy: -1, last: 4}], ["turn", {buy: -1, last: 4, worth: [.973, .973]}], ["hold", {buy: -9, last: -2}], ["sell", {buy: -12, last: -5, sell: 0}], ["off", {off: 0}], ["over", {buy: -14, last: -7, sell: -1}],
-    ["unread", {end: null, last: null, buy: null, sell: null, partner: null, worth: null, book: null}], ["everyone", {first: false}], ["late", {buy: null}]].flatMap(([name, set]) => { const D = real(D => { const o = D.offers.swaps[0]; for (const [k, v] of Object.entries(set)) o[k] = typeof v === "number" ? plus(BASE.made_at, v).slice(0, 10) : v; });
+    ["unread", {end: null, last: null, buy: null, sell: null, partner: null, worth: null, book: null}], ["everyone", {first: false}], ["late", {buy: null}]].flatMap(([name, set]) => { const D = real(D => { const o = D.offers.swaps[0]; D.offers.cash = []; for (const [k, v] of Object.entries(set)) o[k] = typeof v === "number" ? plus(BASE.made_at, v).slice(0, 10) : v; });
       return [["plain-offer-" + name, [D, S]], ["offers-" + name, [D, L, offers]]]; })),
-  "plain-offer-none": [real(D => { D.offers.swaps = []; }), S], "offers-before-choosing": [real(), null, p => p.click("#plain [data-go=offers]")], "ipos-before-choosing": [real(), null, p => p.click("#plain [data-go=ipos]")],
+  /* offers that pay money: the days count from today, everything else is written over the engine's own numbers */
+  ...Object.fromEntries(Object.entries({wait: [{}], buy: [{buy: 0}], dear: [{buy: 0}, o => ({price: o.most + .01})], missed: [{buy: -1, last: 4}, o => ({fit: false, was: o.most + 1})], tell: [{buy: -1, last: 4}], "tell-dearer": [{buy: -1, look: 1, last: 4}, o => ({price: o.high * 1.1})],
+    turn: [{buy: -4, look: 0, last: 2}, o => ({price: o.high * 1.1})], hold: [{buy: -9, last: -2, back: 5}, () => ({fit: true, was: 700})], over: [{buy: -14, last: -7, back: -1}, o => ({fit: true, was: 700, paid: o.high})], gone: [{buy: -14, last: -7, back: -1}, () => ({fit: false, was: 900})],
+    off: [{off: 0}], late: [{buy: null}], unread: [{}, () => ({kind: "unread", low: null, high: null, most: null, worth: null})], many: [{}, () => ({many: true})], odd: [{}, () => ({odd: true})]}).flatMap(([name, [days, rest]]) => {
+    const D = real(D => { const o = D.offers.cash.find(o => o.changed); D.offers.swaps = []; D.offers.cash = [o]; for (const [k, v] of Object.entries(days)) o[k] = v === null ? v : plus(BASE.made_at, v).slice(0, 10); Object.assign(o, rest?.(o)); });
+    return [["plain-cash-" + name, [D, S]], ["cash-" + name, [D, L, offers]]]; })),
+  "plain-offer-none": [real(D => { D.offers.swaps = D.offers.cash = []; }), S], "plain-offers-many": [real(), S], "offers-before-choosing": [real(), null, p => p.click("#plain [data-go=offers]")], "ipos-before-choosing": [real(), null, p => p.click("#plain [data-go=ipos]")],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],
   "settings": [real(), L, tab("settings")], "newer-page": [null, L], "locked": [null], "wrong-passphrase": [null, null, async p => { await p.fill("#pw", "not it"); await p.click("form .main"); await p.getByText("didn't work").waitFor(); }],
   "unlocked": [null, L, async p => { await p.fill("#pw", PHRASE); await p.click("form .main"); await p.waitForSelector("nav.tabs"); }],
@@ -389,20 +395,43 @@ const acts = {
     const words = {wait: "Don't buy yet", buy: "Buy up to 99 shares of", leave: "It gives only about $101 for every $100 now", "leave-no-price": "A price is missing", tell: "Tell your broker now", turn: "only about $97.30 in", hold: "Wait for your", sell: "Sell your", off: "called its swap off", over: "The swap of", unread: "needs a look", everyone: "Owners of few shares don't go first in it", late: "too soon to buy now"}, out = [];
     for (const [name, text] of Object.entries(words)) {
       const p = await open("swap-" + name, page("swap-" + name, states["offers-" + name][0]), {seed: L}), quiet = ["over", "unread", "everyone", "late"].includes(name), first = await p.innerText("#plain");
-      if (quiet !== first.includes("No swap is open right now")) out.push(`${name}: first page`);
+      if (quiet !== first.includes("Nothing to do right now")) out.push(`${name}: first page`);
       await offers(p); if (!(await p.innerText("main")).includes(text)) out.push(`${name}: no "${text}"`); await p.context().close();
     }
     say("a swap says the right thing in every state", !out.length, out.join("; "));
   },
   async "a swap says the right thing on every day"() {                    /* with the engine's own output: nothing in the data is changed, only the clock */
-    const o = BASE.offers.swaps[0], p = await open("swap", page("swap", real()), {seed: S}), out = [];
-    const back = (d, n) => { while (n--) do d = plus(d, -1).slice(0, 10); while ([0, 6].includes(new Date(d + "T12:00:00Z").getUTCDay()) || BASE.closed.includes(d)); return d; }, on = {[back(o.buy, 1)]: "Don't buy yet", [o.buy]: "Buy up to 99 shares of", [o.last]: "Tell your broker now", [plus(o.last, 1).slice(0, 10)]: "Wait for your", [o.sell]: "Sell your", [plus(o.sell, 1).slice(0, 10)]: "No swap is open right now"};
+    const o = BASE.offers.swaps[0], p = await open("swap", page("swap", real(D => { D.offers.cash = []; })), {seed: S}), out = [];
+    const back = (d, n) => { while (n--) do d = plus(d, -1).slice(0, 10); while ([0, 6].includes(new Date(d + "T12:00:00Z").getUTCDay()) || BASE.closed.includes(d)); return d; }, on = {[back(o.buy, 1)]: "Don't buy yet", [o.buy]: "Buy up to 99 shares of", [o.last]: "Tell your broker now", [plus(o.last, 1).slice(0, 10)]: "Wait for your", [o.sell]: "Sell your", [plus(o.sell, 1).slice(0, 10)]: "Nothing to do right now"};
     for (const [day, words] of Object.entries(on)) {
       await p.clock.setFixedTime(new Date(day + "T17:00:00Z")); await p.reload(); await p.waitForSelector("body[data-ready]");
       const text = await p.innerText("#plain"); if (!text.includes(words)) out.push(`${day}: no "${words}"`);
       if (Object.values(on).filter(w => text.includes(w)).length !== 1) out.push(`${day}: says more than one thing`);
     }
     say("a swap says the right thing on every day", o.first === true && o.buy === back(o.last, BASE.offers.buy_days) && !out.length, out.join("; ")); await p.context().close();
+  },
+  async "an offer of money says the right thing in every state"() {
+    const words = {wait: "Don't buy yet", buy: "Buy up to 99 shares of", dear: "costs too much right now", missed: "The rule wanted at most", tell: "Tell your broker now", "tell-dearer": "Tell your broker now", turn: "Sell it on the market instead", hold: "The money should be there by", over: "It paid $", gone: "None is open right now",
+      off: "called its offer off", late: "too soon to buy now", unread: "couldn't read what it pays", many: "more than one price", odd: "That can't be right"}, now = ["buy", "dear", "tell", "tell-dearer", "turn", "off"], out = [];
+    for (const [name, text] of Object.entries(words)) {
+      const D = states["cash-" + name][0], o = D.offers.cash[0], p = await open("cash-" + name, page("cash-" + name, D), {seed: L}), first = await p.innerText("#plain");
+      if (now.includes(name) === first.includes("Nothing to do right now") || now.includes(name) !== first.includes(text)) out.push(`${name}: first page`);
+      if (name === "wait" !== first.includes("The next day to buy is")) out.push(`${name}: the next day to buy`);
+      await offers(p); const list = await p.innerText("section:has(> h2:text-is('Offers that pay money'))"); if (!list.includes(text)) out.push(`${name}: no "${text}"`);
+      if (Object.entries(words).some(([k, w]) => w !== text && list.includes(w))) out.push(`${name}: says more than one thing`);
+      if (["wait", "buy", "dear", "missed"].includes(name) && !list.includes(`$${o.most.toFixed(2)}`)) out.push(`${name}: no highest price`);
+      if (/undefined|null|NaN|\$0\.00/.test(list + first)) out.push(`${name}: a hole in the text`); await p.context().close();
+    }
+    say("an offer of money says the right thing in every state", !out.length, out.join("; "));
+  },
+  async "an offer of money says the right thing on every day"() {        /* with the engine's own output again: only the clock changes */
+    const o = BASE.offers.cash.find(o => o.kind === "range"), p = await open("cash", page("cash", real(D => { D.offers.swaps = []; D.offers.cash = [structuredClone(o)]; })), {seed: S}), out = [], day = (d, n) => plus(d, n).slice(0, 10);
+    const at = [[day(o.buy, -1), "17:00", "The next day to buy is"], [o.buy, "17:00", "Buy up to 99 shares of"], [o.buy, "22:00", "Tell your broker now"], [o.look, "17:00", "Tell your broker now"], [o.last, "17:00", "Tell your broker now"], [o.last, "22:00", "Nothing to do right now"], [day(o.back, 1), "17:00", "Nothing to do right now"]];
+    for (const [d, time, words] of at) {
+      await p.clock.setFixedTime(new Date(`${d}T${time}:00Z`)); await p.reload(); await p.waitForSelector("body[data-ready]");
+      if (!(await p.innerText("#plain")).includes(words)) out.push(`${d} ${time}: no "${words}"`);
+    }
+    say("an offer of money says the right thing on every day", !out.length && o.buy < o.look && o.look < o.last && o.last < o.back, out.join("; ")); await p.context().close();
   },
   async "an evil company name does nothing"() {
     const D = real(d => { for (const t of d.modes.long.tickets) { t.name = "<img src=x onerror=\"document.title='bad'\">"; t.why = ["</script><script>document.title='bad'</script>"]; } });

@@ -2,8 +2,11 @@
 that decides, grades or trades ever reads this.
 
 Every morning it goes through the SEC's lists of new papers, reads the offers of companies whose stock we have prices for, and follows the open ones until they are over. A program does the
-reading, by looking for the sentences that such papers always have. What it can't read stays empty, and the page says so, next to a link to the paper itself. The tests behind it are
-engine/lab_swaps.py (swaps: passed) and engine/lab_offers.py (money: failed, because there are too few)."""
+reading, by looking for the sentences that such papers always have. What it can't read stays empty, and the page says so, next to a link to the paper itself.
+
+The tests behind it are engine/lab_swaps.py (swaps: passed), and engine/lab_offers.py and engine/lab_lost.py (money: failed because there are too few, then passed on offers that nobody could check
+before). The days and prices that it names are the ones of those rules. The reader was tried on the papers of the 426 old offers of money with a known price: it shows 424 of them, and on the morning of the
+day to buy it knew the right price in 418, the right day in 422, and all 7 that were called off. Four have two prices for two kinds of shares, and it says so."""
 import html
 import re
 from collections import Counter
@@ -17,7 +20,10 @@ ODD = (SourceError, KeyError, ValueError, TypeError, IndexError, AttributeError)
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 DATE = rf"(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s+)?({'|'.join(MONTHS)})\s+(\d{{1,2}}),?\s+(20\d\d)"
 USD = r"(?:U\.?S\.?\s*)?(?<![A-RT-Z])\$\s?((?>\d{1,4}(?:,\d{3})*(?:\.\d+)?))(?!\s*(?i:million|billion))"                                        # not C$, HK$ and the like, and not "$15 million"
-LONGER = 45                                                               # days by which one paper can move an end. More is a mistake of the reader
+LONGER = 50                                                               # days by which one paper can move an end. More is a mistake of the reader
+BOOKED = 5                                                                # an offer for "whoever owned the stock on" a day until so many days after the paper is only for those who already have it
+DRIFT = 0.2                                                               # how far a fund's value can move until the last day
+MONEY = ("price", "range", "fund")                                        # the kinds of offers that pay money
 FINAL = 4                                                                 # the final number of shares comes in the last trading days. What looks like one before that is the limit
 BOOKS = ("S-4", "S-4/A", "424B1", "424B3")                              # the prospectus of a swap: it has all the terms
 
@@ -47,20 +53,21 @@ def ends(t, loose=False):
     the day from which shares can be taken back, and the days left to hand in shares after the end."""
     found = re.finditer(rf"(?i)expir\w*[^$]{{0,160}}?(?:midnight|a\.\s?m\.|p\.\s?m\.)[^$]{{0,80}}?{DATE}", t)
     return [(day(*m.groups()), bool(re.search(r"(?i)\b(?:8:00|9:00|12:01)\s*a\.?\s?m", m[0]))) for m in found if not re.search(r"(?i)guaranteed delivery", t[max(0, m.start() - 60):m.end()])
-            and (loose or not re.search(r"(?i)\bexercis|\bwithdraw\b|\bwithdrawn\b|time after|day before", m[0]))]
+            and (loose or not re.search(r"(?i)\bexercis|\bwithdraw\b|\bwithdrawn\b|time after|day before|\bif after\b|not (?:yet )?accepted|accepted for payment", m[0]))]
 
 
-def end(t):
-    return most(ends(t)) or most(ends(t, True)) or (None, False)
+def end(t, after=""):
+    """The last day. One that was already over when the paper came out belongs to something else."""
+    return most(e for e in ends(t) if (e[0] or "") > after) or most(e for e in ends(t, True) if (e[0] or "") > after) or (None, False)
 
 
-def swap(t):
+def swap(t, filed=""):
     """The terms of a swap, from its prospectus or a press release: what one gets for each dollar, the most shares for one share, the end, and whether small owners go first."""
     get = [float(b) / float(a) for a, b in re.findall(r"(?i)for (?:each|every) \$(1(?:\.00)?|100(?:\.00)?) of [^$]{3,160}?\$(\d{1,3}\.\d+|1\d\d)\b", t)]
     off = [float(a or b) for a, b in re.findall(r"(?i)\b(\d{1,2}(?:\.\d+)?)\s?(?:%|percent|per cent)\s+(?:per[- ]share\s+)?discount|discount\s+(?:of|equal to|is|to be)\s+(?:approximately\s+|up to\s+)?(\d{1,2}(?:\.\d+)?)\s?(?:%|percent)", t)]
     dollar, cut = most(x for x in get if 1.02 < x < 1.25), most(x for x in off if 2 <= x <= 20)
     same = None if dollar or cut else most(float(x) for x in re.findall(r"(?i)\b(\d{1,2}\.\d{1,4}) (?:of an? |of one )?(?:shares?|units?)[^.]{3,160}?\bfor each\b[^.]{0,40}?\bshare", t))          # older swaps have a fixed number of shares
-    last = end(t)
+    last = end(t, filed)
     few = re.search(r"(?i)(?:fewer|less) than 100", t) and re.search(r"(?i)not be subject to pro-?ration|priority|preference|first|without pro-?ration|odd[- ]lot", t)
     return dict(dollar=round(dollar or 1 / (1 - cut / 100), 4) if dollar or cut else None, limit=most(float(x) for x in re.findall(r"(?i)limit(?:ation)?\b[^.]{0,160}?\b(\d{1,2}\.\d{4})\b", t)),
                 ratio=same, end=last[0], morning=last[1], first=bool(few))
@@ -84,17 +91,29 @@ def news(t):
     more = re.search(r"(?i)increas\w*[^.]{0,160}limit|limit[^.]{0,160}increas", t)
     return dict(ends=sorted({e for e, _ in ends(t)} | set(far)), limit=swap(t)["limit"] if more else None,
                 final=[float(x) for x in re.findall(r"(?i)(?:final|sets) (?:exchange |share )*(?:exchange )?ratio[^.]{0,240}?\b(\d{1,2}\.\d{4})\b", t)],
-                off=bool(re.search(r"(?i)\b(?:has|have|had|hereby|is|was|been)\s+(?:been\s+)?(?:terminat\w+|withdrawn?|withdraws|cancel\w*)\s+(?:the|its|this)\s+(?:exchange |tender |issuer tender )?offer", t)))
+                off=called_off(t))
 
+
+OFFER = r"(?:(?:the|its|this|a|our|previously announced|modified|\"?dutch auction\"?|self|issuer|cash|exchange|tender|[a-z]\w+\.?(?: [a-z]\w+\.?){0,3}'s)[\s-]+){0,6}(?:exchange |tender )?offer\b"
+ENDS_IT = (rf"\b(?:has|have|had|hereby|is|was|been)\s+(?:been\s+)?(?:hereby\s+)?(?:terminat(?:ed|es|ing)|withdrawn|withdraws|cancel\w*)\s+{OFFER}", r"\b(?:the|this|our|its|tender|exchange) offer (?:has been|was|is hereby|is being) (?:terminated|cancell?ed|withdrawn)\b", rf"\bis (?:being filed to )?(?:a )?terminat(?:e|ion)(?: and withdraw)?(?: of)? {OFFER}",
+           rf"\b(?:directors|company|corporation|inc\.?|trust|partnership|fund) (?:terminated|withdrew|cancell?ed) {OFFER}", rf"\bannounc\w+ (?:today )?(?:the|a) (?:termination|cancell?ation|withdrawal) of {OFFER}", rf"\bdecided to (?:terminate|withdraw|cancel)(?: and withdraw)? {OFFER}")
+IFFY = r"(?i)\b(?:if|may|might|could|would|will|right to|reserves?|whether|unless|until|event|circumstances)\b[^.;]{0,120}$"         # a sentence about what could happen
+
+
+def called_off(t):
+    """Whether a later paper says that the offer is over without a purchase. Every offer explains when that could happen, and that isn't meant."""
+    return not re.search(r"(?i)\b(?:final|preliminary) results of\b", t) and any(not re.search(IFFY, t[max(0, m.start() - 160):m.start()]) for p in ENDS_IT for m in re.finditer("(?i)" + p, t))
 
 PER = r"(?:\s*(?:net\s*)?(?:per|a|for each)\s+(?:common\s+|ordinary\s+|class [ab]\s+)?(?:share|unit|ads|depositary share|american depositary share|interest)s?)?"
 MORE, LESS = r"(?:greater|more|higher|in excess)\s+(?:than|of)", r"(?:less|lower)\s+than"
 NOR = r"\s*,?\s*(?:and not|nor be|and|nor|or|but)?\s*(?:not|no|nor)?\s*(?:be\s+)?"
 RANGE = [(p, high) for p, high in ((rf"(?:not|no)\s+(?:be\s+)?{MORE}\s+{USD}{PER}{NOR}{LESS}\s+{USD}", 1), (rf"(?:in excess of|above|exceeding)\s+{USD}{PER}{NOR}(?:less|lower|below)\s*(?:than)?\s+{USD}", 1), (rf"(?:not|no)\s+(?:be\s+)?{LESS}\s+{USD}{PER}{NOR}{MORE}\s+{USD}", 2),
-                                      (rf"(?:between|from|range of|ranging from|range from|range between|of between)\s+{USD}{PER}\s*(?:and|to|through|-|\u2013)\s*{USD}{PER}", 2), (rf"{USD}{PER}\s*(?:to|-|\u2013)\s*{USD}\s*per\s+(?:common\s+)?(?:share|unit)", 2))]
+                                      (rf"(?:between|from|range of|ranging from|range from|range between|of between)\s+{USD}{PER}\s*(?:and|to|through|-|\u2013)\s*{USD}{PER}", 2), (rf"{USD}{PER}\s*(?:to|-|\u2013)\s*{USD}\s*per\s+(?:common\s+)?(?:share|unit)", 2), (rf"either\s+{USD}{PER}\s+or\s+{USD}{PER}", 2))]
 FIXED = [rf"(?:at|for)\s+(?:a\s+|the\s+)?(?:fixed\s+|cash\s+|single\s+)*(?:purchase\s+|offer\s+|tender\s+)?(?:price\s+)?(?:per share\s+)?(?:equal to\s+|of\s+)?{USD}\s*,?\s*(?:net\s*)?(?:to (?:the )?seller[s']*\s*)?(?:in cash\s*)?,?\s*(?:per|a|for each)\s+(?:common\s+|ordinary\s+|class [ab]\s+)?(?:share|unit|ads|depositary share)",
          rf"(?:purchase|offer|tender) price (?:of|is|will be|per share (?:of|is|will be))\s+{USD}"]
-WORTH = r"(?:at\s+|equal to\s+|price of\s+|for\s+)?(\d{2,3}(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(?:the\s+|its\s+|their\s+)?(?:fund's\s+|trust's\s+|company's\s+)?(?:then[- ]current\s+)?(?:net asset value|nav)"
+WORTH = r"(?:at\s+|equal to\s+|price of\s+|for\s+)?(\d{2,3}(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(?:the\s+|its\s+|their\s+)?(?:fund's\s+|trust's\s+|company's\s+)?(?:then[- ]current\s+)?(?:per share\s+)?(?:net asset value|nav)"
+IN_KIND = r"OFFER TO EXCHANGE|(?i:in exchange for\b.{0,60}?portfolio securities)"          # it pays with other papers and not with money
+WHOLE = r"(?i)\b(?:shares at|equal to)\s+(?:the |its |their )?(?:fund's |trust's )?net asset value"
 dollars = lambda x: float(x.replace(",", ""))
 
 
@@ -129,8 +148,8 @@ def named(name, t):
 
 def ranges(t):
     """[(place, lowest price, highest price)]"""
-    hits = [(m.start(), dollars(m[3 - high]), dollars(m[high])) for p, high in RANGE for m in re.finditer(p, t, re.I)]
-    return [h for h in sorted(hits) if 0 < h[1] < h[2] < 2.2 * h[1]]
+    hits = [(m.start(), dollars(m[3 - high]), dollars(m[high])) for p, high in RANGE for m in re.finditer(p, t, re.I) if not re.search(r"(?i)\bweeks?\b[^.]{0,60}$", t[max(0, m.start() - 90):m.start()])]
+    return [h for h in sorted(hits) if 0 < h[1] < h[2] < min(2.2 * h[1], 1e5)]                       # not the lowest and highest price of 52 weeks, and not a company's millions
 
 
 def money(docs, name, filed):
@@ -141,19 +160,20 @@ def money(docs, name, filed):
     big = min(main, key=lambda d: (0 if book(d) else 1 if asks(d) and not d[0].upper().startswith("SC TO") else 2 if asks(d) else 3, -len(d[1])))[1]
     t, head, cover = " ".join(d[1] for d in main), big[:9000], docs[0][1][:9000]
     odd = [t[max(0, m.start() - 260):m.end() + 260] for m in re.finditer(r"(?i)odd[\s-]*lot", t)]
-    out = dict(kind=None, low=None, high=None, part=None, end=None, morning=False, first=False, held=None)
-    if not odd:
+    out = dict(kind=None, low=None, high=None, part=None, value=None, value_day=None, many=False, end=None, morning=False, first=False, held=None)
+    if not odd or re.search(IN_KIND, " ".join(d[1][:9000] for d in docs[:3])):
         return out
     fund = re.search(r"(?i)net asset value", head) and re.search(r"(?i)\b(?:fund|trust|investment company|capital corp)", name + " " + head[:1500])
     r = ranges(head) or ranges(cover)
     one = [(m.start(), dollars(m[1])) for x in (head, cover) for p in FIXED for m in re.finditer(p, x, re.I)]
-    part = [(m.start(), float(m[1])) for m in re.finditer(WORTH, head, re.I)] or ([(m.start() + 9000, float(m[1])) for m in re.finditer(WORTH, big, re.I)] if fund else [])
-    part = [x for x in part if 80 <= x[1] <= 101]
+    part = [(m.start(), float(m[1])) for m in re.finditer(WORTH, head, re.I)] or ([(m.start() + 9000, float(m[1])) for x in (big, cover) for m in re.finditer(WORTH, x, re.I)] if fund else [])
+    part = [x for x in part if 80 <= x[1] <= 101] or [(m.start(), 100.0) for x in (head,) for m in re.finditer(WHOLE, x) if fund]
     r = r if not (r and part and part[0][0] < r[0][0]) else []
     if r or not (part or one or fund) and (r := ranges(big)):
-        out |= dict(kind="range", low=r[0][1], high=r[0][2])
+        out |= dict(kind="range", low=r[0][1], high=r[0][2], many=len({x[1:] for x in r if x[0] < len(head)}) > 1)           # two prices for two kinds of shares
     elif part:
-        out |= dict(kind="fund", part=part[0][1])
+        day_of, usd = worth(t, filed) or (None, None)
+        out |= dict(kind="fund", part=part[0][1], value=usd, value_day=day_of)
     elif one:
         out |= dict(kind="price", low=min(one)[1], high=min(one)[1])
     first = date.fromisoformat(filed)
@@ -165,9 +185,46 @@ def money(docs, name, filed):
             break
     out["first"] = any(re.search(FIRST, x, re.I) for x in odd) and not any(re.search(SAME, x, re.I) for x in odd)
     near = " ".join(t[max(0, m.start() - 500):m.end() + 700] for m in re.finditer(r"(?i)odd[\s-]*lot", t))
-    held = re.search(rf"(?i)(?:as of|at|on|since)\s+(?:the )?(?:close of business on )?{DATE}[^.]{{0,120}}(?:and (?:who )?(?:continue|continues)|fewer than 100|less than 100|owned|beneficially)|(?:owned|held)[^.]{{0,80}}as of (?:the )?(?:close of business on )?{DATE}", near)
+    owned = re.finditer(rf"(?i)(?:as of|at|on|since)\s+(?:the )?(?:close of business on )?{DATE}[^.]{{0,120}}(?:and (?:who )?(?:continue|continues)|fewer than 100|less than 100|owned|beneficially)|(?:owned|held)[^.]{{0,80}}as of (?:the )?(?:close of business on )?{DATE}", near)
+    held = next((m for m in owned if not re.search(r"(?i)directors|as a group|of those|trading day|by the fund", m[0]) and (day(*(m.groups()[:3] if m[1] else m.groups()[3:])) or "9") <= str(first + timedelta(BOOKED))), None)
     out["held"] = held[0][:160] if held else None
     return out
+
+
+FEE = r"(?i)calculation of (?:the )?(?:registration |filing )?fee.{0,2500}?check (?:the )?(?:following )?(?:appropriate )?box"          # on the first page, with a price that was only estimated
+
+
+def changed(t, low, high):
+    """The new terms, if a later paper changes the price of an offer that pays money: (lowest, highest). Its explanations of what would happen "if we increase the price" don't count."""
+    t, out = re.sub(FEE, " ", t), []
+    for m in re.finditer(r"(?i)\b(?:increas|decreas|rais|reduc|lower|adjust)(?:e|ed|es|ing)\b[^.$]{0,260}?\b(?:pric(?:e|es)|range)\b", t):
+        if re.search(IFFY, t[max(0, m.start() - 160):m.start()]):
+            continue
+        near = t[m.start():m.end() + 260]
+        r, to = [x[1:] for x in ranges(near)], re.search(rf"(?i)\bto {USD}\s*(?:per|a|in cash|net)\b", near)
+        out += [(r[0][1],) * 2 if low == high else r[0]] if r else [(dollars(to[1]),) * 2] if to and low == high else []        # "from $17.00 to $17.25 per share" isn't a range
+    return most(x for x in out if x != (low, high) and low / 2 < x[0] <= x[1] < 2 * high)
+
+
+def paid(t, low, high, near=None):
+    """What was paid for a share in the end, from a paper after the last day. The range itself stands there again too, so it's taken out first. Funds of one family share a paper, so the number that is nearest counts there."""
+    t = re.sub(FEE, " ", t)
+    if low != high:
+        for p, _ in RANGE:
+            t = re.sub(p, " ", t, flags=re.I)
+    found = [(dollars(m[1] or m[2]), t[max(0, m.start() - 40):m.end()]) for m in re.finditer(rf"(?i)\b(?:price|rate)\b[^$]{{0,90}}?{USD}|\b(?:at|for)\s+{USD}{PER}", t)]
+    fits = [(x, bool(re.search(r"(?i)at or below|either|deemed", words))) for x, words in found if low * .999 <= x <= high * 1.001 and not re.search(r"(?i)maximum|minimum|exercise price|into the market", words)]
+    if near:
+        return min((x for x, _ in fits), key=lambda x: abs(x - near), default=None)
+    return most(x for x, edge in fits if not edge) or most(x for x, _ in fits)              # "offered at or below $33.00" can be the highest price, and not the one that was paid
+
+
+def worth(t, filed):
+    """The last value of one share that a fund writes in its offer: (day, dollars)."""
+    here, a, b = rf"\b({'|'.join(MONTHS)}) (\d{{1,2}}) ?, ?(20\d\d)", r"(?:U\.?S\.? ?)?\$ ?(\d+\.\d\d)", r"(?:net asset value|NAV)"
+    found = [(day(m[2], m[3], m[4]), float(m[1])) for m in re.finditer(rf"(?i){b}(?: \([^)]*\))?,? (?:per (?:common |fund )?share )?(?:of|was|is|equal to) {a}[^$]{{0,150}}?{here}", t)]
+    found += [(day(m[1], m[2], m[3]), float(m[4])) for m in re.finditer(rf"(?i){here},? (?:the )?(?:fund's )?{b}(?: per (?:common |fund )?share)? (?:was|of) {a}", t)]
+    return max((x for x in found if x[0] and x[0] <= filed), default=None)
 
 
 def follow(o, t, seen):
@@ -187,7 +244,36 @@ def follow(o, t, seen):
         o["ratio"], o["ratio_day"] = most(fits), seen
     if n["off"] and not o["off"]:
         o["off"] = seen
+    if o["kind"] in MONEY and fair(o)[0] and o["end"] and not o["off"]:
+        pay(o, t, seen)
     return o
+
+
+def fair(o, when=None):
+    """The least and the most that an offer of money can pay for one share, as far as it's known now, or was known on the morning of a day. A fund pays a part of what its holdings are worth in the end, so
+    the last value that it wrote stands in for that."""
+    if o["kind"] == "fund":
+        return (round(o["part"] / 100 * o["value"], 4),) * 2 if o.get("value") else (None, None)
+    news = [r for r in o.get("repriced") or [] if when and r[0] >= when]                         # what came later wasn't known then
+    return tuple(news[0][1:3]) if news else (o["low"], o["high"])
+
+
+def dearest(o, cfg, when=None):
+    """The highest price at which the tested rule buys, in whole cents: so much below what the offer should pay, with the costs of the trade. The middle of a range is what it should pay."""
+    low, high = fair(o, when)
+    return int((low + high) / 2 * (1 - cfg["special"]["cheaper"]) / (1 + cfg["account"]["cost_per_side"]) * 100 + 1e-6) / 100 if low else None
+
+
+def pay(o, t, seen):
+    """What a later paper says about the money: a new price on the way, and after the last day the price that was paid. The final result comes after a first count, so the last paper counts."""
+    low, high = fair(o)
+    if seen <= o["end"]:
+        new = changed(t, low, high) if o["kind"] != "fund" else None
+        if new:
+            o["repriced"].append([seen, low, high, *new])                # the day, the old terms and the new ones
+            o["low"], o["high"] = new
+    else:
+        o["paid"] = (paid(t, low * (1 - DRIFT), high * (1 + DRIFT), low) if o["kind"] == "fund" else paid(t, low, high)) or o["paid"]
 
 
 # ---- the daily look -----------------------------------------------------------------------------------------------
@@ -214,7 +300,7 @@ def take(q, name, cik, paper, seen, mine, books):
     if pays_shares(t):
         return prospectus(q, o | dict(kind="swap", sym=symbol(tickers(t), mine)), t, mine, books)
     m = money(docs, name, seen)
-    return o | m | dict(kind=m["kind"] or "unread", planned=m["end"], sym=symbol(tickers(" ".join(x for _, x in docs)), mine)) if m["first"] and not m["held"] and m["end"] else None
+    return o | m | dict(kind=m["kind"] or "unread", planned=m["end"], repriced=[], paid=None, sym=symbol(tickers(" ".join(x for _, x in docs)), mine)) if m["first"] and not m["held"] and m["end"] else None
 
 
 def prospectus(q, o, t, mine, books):
@@ -229,7 +315,7 @@ def prospectus(q, o, t, mine, books):
             raise
         except (SourceError, StopIteration):                             # one that can't be opened: perhaps the next one has the terms too
             continue
-        x, new = swap(words), [y for y in tickers(words) if y not in mine]
+        x, new = swap(words, o["filed"]), [y for y in tickers(words) if y not in mine]
         if new and x["end"] and (x["dollar"] and x["limit"] or x["ratio"]):
             return o | x | dict(planned=x["end"], new=new[0], daughter=b["name"], per=partner(words) or 1.0, book=page)
     return o | dict(end=None, first=False)                               # tried again tomorrow
@@ -281,6 +367,8 @@ def look(s, cfg, now, say=print, make=None, days=1):
                         x["offers"][n] = o
             x["until"] = d
         for n, o in list(x["offers"].items()):
+            if o["kind"] != "swap" and "repriced" not in o:              # read by an older version of this program, which didn't look for all of it
+                x["offers"][n] = o = attempt(lambda: take(q, o["company"], o["cik"], n, o["filed"], mine.get(o["cik"], [o["sym"]]), x["books"]), o["company"], o["url"]) or o
             if o["kind"] == "swap" and not o["end"] and not over(o, today):
                 x["offers"][n] = o = attempt(lambda: prospectus(q, o, plain(q.documents(o["cik"], n)[0][1]), mine.get(o["cik"], [o["sym"]]), x["books"]), o["company"], o["url"]) or o
             if not over(o, today, c["after_days"]):
@@ -330,7 +418,8 @@ def buying(o, c):
             return d if d > seen else None
 
 
-def show(s, c, o):
+def show(s, cfg, o):
+    c = cfg["special"]
     last = lambda sym: (s.rows("SELECT c, day FROM prices WHERE sym=? AND c IS NOT NULL ORDER BY day DESC, src='backup' LIMIT 1", (sym,)) or [(None, None)])[0]
     name = lambda sym, other: short((s.rows("SELECT name FROM companies WHERE sym=?", (sym,)) or [(other,)])[0][0] or other)
     a, on = last(o["sym"])
@@ -344,25 +433,39 @@ def show(s, c, o):
         out |= dict(partner=name(o["new"], o["daughter"]), new_price=b)
         if a and b and on == other:
             out["worth"] = value(o, a, b)
-    elif a and o.get("low"):
-        out["worth"] = value(o, a, None)
+    elif o["kind"] in MONEY and o["end"]:
+        out |= cash(s, cfg, o, a, end, out["buy"])
+    return out
+
+
+def cash(s, cfg, o, price, end, buy):
+    """What to know about an offer that pays money: the least and the most it can pay, the highest price to buy at, the morning from which a stock that costs more than that is sold in the market, the day
+    on which the money is back, and what the stock cost on the day to buy."""
+    c, (low, high) = cfg["special"], fair(o)
+    out = dict(low=low, high=high, value=o.get("value"), value_day=o.get("value_day"), many=bool(o.get("many")), changed=(o.get("repriced") or [None])[-1], paid=o.get("paid"), most=dearest(o, cfg),
+               look=str(cal.add_days(end, 1 - c["look_days"])), back=str(cal.add_days(end, c["back_days"])), was=None, fit=None, odd=False)
+    if low and price:
+        out |= dict(worth=value(dict(o, low=low, high=high), price, None), odd=not 1 / c["odd_price"] < (low + high) / 2 / price < c["odd_price"])
+    then = s.rows("SELECT COALESCE(vw, c) FROM prices WHERE sym=? AND day=? AND c IS NOT NULL ORDER BY src='backup' LIMIT 1", (o["sym"], buy))
+    if then and low:                                                     # the day to buy is over: was it cheap enough on that day?
+        out |= dict(was=then[0][0], fit=then[0][0] <= dearest(o, cfg, buy))
     return out
 
 
 def build(s, cfg, now):
-    """The one that ends first on top. A swap that is over stays for some days, so that its last step isn't forgotten."""
+    """The one that ends first on top. One that is over stays for some days, so that its last step isn't forgotten."""
     x, c, today, rows = s.get("special") or {}, cfg["special"], now.date(), []
     for o in (x.get("offers") or {}).values():
         try:
-            if not over(o, today, c["after_days"] if o["kind"] == "swap" else 0):
-                rows.append(show(s, c, o))
+            if not over(o, today, c["after_days"]):
+                rows.append(show(s, cfg, o))
         except ODD:                                                      # an odd one can't take the page down with it
             continue
     rows.sort(key=lambda r: r["end"] or "9999")
     low = cfg["universe"]["min_price"]
-    cheap = [r for r in rows if r["kind"] != "swap" and r["price"] and r["price"] < low]
+    cheap = [r for r in rows if r["kind"] != "swap" and r["price"] and (r.get("was") or r["price"]) < low]
     return dict(day=x.get("day"), missed=x.get("missed"), odd=x.get("odd") or [], swaps=[r for r in rows if r["kind"] == "swap"], cash=[r for r in rows if r["kind"] != "swap" and r not in cheap],
-                cheap=len(cheap), low=low, least=c["least"], buy_days=c["buy_days"], sell_days=c["sell_days"])
+                cheap=len(cheap), low=low, least=c["least"], buy_days=c["buy_days"], sell_days=c["sell_days"], back_days=c["back_days"], look_days=c["look_days"], cheaper=c["cheaper"])
 
 
 def main(first, last):

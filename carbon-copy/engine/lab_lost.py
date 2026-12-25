@@ -48,7 +48,32 @@ last look at the funds showed 18 more wrong or missing lines, all of them among 
 had an older value than the last one, Chemtura and Fidelity National had the market price of another day, and four final prices stood only in a press release (Cole, Monogram, Tier, Actua). All were corrected from
 the papers, and committed before the rule was run.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (one run, December 25, 2026): IT PASSED, all four parts.
+54 of the 95 offers were bought: 31 were too expensive, 1 was too cheap, and 9 had no price in time. All 54 were paid. On average each one did 4.7% better than the fund in two and a half weeks (t 6.6, the
+middle one +4.6%), 78% were better than it, the worst was 5.4% behind (WebMD, 2010), the best 18.2% ahead (Bluegreen, 2022, which raised its price after the purchase), and without the 3 best it's still +4.0%.
+2008 to 2012: 29 offers, +3.3%. 2013 to 2026: 25 offers, +6.3%.
+Round eleven's rule had made +3.9% with the companies it knew. The ones it had never seen did just as well, so the lead isn't a product of the search. Both together: 156 offers, +4.2%, t 7.6.
+All offers of the three rounds in one account, each year since 2001 (last 10 years, since 2023), and years ahead of the fund:
+  $5,000,  at most 25% in one offer: +8.0% (+4.9%, +1.8%), 24 of 26.    50%: +11.6% (+7.5%, +3.8%), 23 of 26.
+  $10,000, at most 25%:              +6.3% (+3.8%, +1.9%), 24 of 26.    50%:  +8.5% (+5.4%, +3.6%), 24 of 26.
+  $20,000, at most 25%:              +4.3% (+2.7%, +1.8%), 24 of 26.    50%:  +5.6% (+3.9%, +3.6%), 23 of 26.
+So by the measure above the goal counts as reached for $2,000, $5,000 and $10,000 with half of the money in one offer, and for $20,000 only with all of it. With a quarter it's just missed: the last 10
+years were a little under 5%.
+
+CORRECTED AFTERWARDS. The program that reads new offers every morning was tried on these old papers, and it found nine more wrong entries in the table. American Realty Capital Trust (2012) stood there as
+called off, but it was completed at $10.50. So it counts now, and these are the numbers of a second run with it. The first run said 53 offers, +4.8%, 77%. Corcept (2021) paid $20.75 and not $23.75, which
+made round eleven's average smaller, and Alliance Data (2019) paid $148.50 and not $162. Amerant (2020) and Bimini (2021) changed their price ranges on the way. Hudson (2007), Malaysia Fund (2011), United
+Development (2014) and LiveRamp (2018) had an end that was a little different on the day to buy. The verdicts of both rounds stay the same.
+
+WHAT SPEAKS AGAINST LEANING ON IT. 51 of the 54 are from 2008 to 2016, so for the last ten years most of the proof comes from the offers that were known before. And it got quieter: since 2023 only 1 to 3 offers
+a year were still worth buying, the 5 known ones that pay money brought nothing, and the yearly lead was about 2 to 4%. There were still 18 to 33 offers a year, but most are for shares that aren't traded, cost
+too little, or already cost as much as the offer pays. Only 99 shares fit, so it's a lead for small accounts.
+
+LOOKED AT AFTERWARDS. Several offers ran at the same time: grouped by month it's 43 months, +4.6%, t 6.1. If every purchase had cost 1% more, it would be +3.7% and 76% better than the fund. Funds that buy back
+their shares: 13, +6.9%. One fixed price: 17, +5.6%. A range of prices: 24, +2.9%. Every trade was looked at by hand, and all but two were bought 5 or 6 trading days before the end, early enough
+for the shares to arrive in time."""
 import csv
 import json
 import re

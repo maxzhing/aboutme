@@ -65,7 +65,7 @@ section>h2{margin-bottom:8px}
 .first>h2{font-size:38px;line-height:1;font-weight:800;font-stretch:70%}
 .first h3.how{font-size:27px;line-height:1.05;font-weight:800;font-stretch:72%;border-top:1.5px solid var(--text);padding-top:16px;margin-top:20px}
 .way{margin:16px 0 0;padding-top:12px;border-top:1.5px solid var(--text)}.way h3{font-size:19px;font-stretch:80%}
-.way>p+p,.way .row{margin-top:8px}.do{font-size:30px;line-height:1.05;font-weight:850;font-stretch:68%;margin-top:8px}.way .do.two{font-size:23px;margin-top:16px}
+.way>p+p,.way .row,.cols>.panel>p+p,.cols>.panel>table+p{margin-top:8px}.do{font-size:30px;line-height:1.05;font-weight:850;font-stretch:68%;margin-top:8px}.way .do.two{font-size:23px;margin-top:16px}
 .way .idea .num{align-self:center}.way .idea .num b{font-stretch:92%}.way .lines{margin-top:6px}
 .how~p{margin-top:9px}.how~.do{margin-top:6px}.how~.do.two{font-size:23px;margin-top:20px}.first td{white-space:nowrap}.first :is(td,th) small{display:block;font-size:13px;color:var(--quiet)}.first tbody th{font-weight:400}
 .ipo h3{font-size:21px;font-stretch:78%}.ipo h3 .quiet{font-size:15px;font-weight:400;font-stretch:90%}.ipo p{margin-top:7px}.src{display:flex;align-items:center;min-height:44px;font-size:14px;line-height:1.35;color:var(--quiet);text-underline-offset:3px}.src+.src{margin-top:-4px}
