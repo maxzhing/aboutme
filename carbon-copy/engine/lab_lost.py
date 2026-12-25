@@ -43,6 +43,10 @@ The goal counts as reached for a size only if it's at least 5% a year since 2001
 
 CORRECTED FIRST. Because every offer was read a second time for this round, 26 lines of round eleven's table were corrected from the papers: wrong last days (Validus, Intrawest, Asta and others), raised prices
 that were missing (WebMD, TPC, Jarden, Bluegreen), and Old Second, where the year's price range had been read instead of the offered price. Round eleven was run again with it. Its numbers hardly moved.
+Then the prices came (engine/lab_lost_prices.csv: 2,046 closing prices for 92 of the 95), and before the first run they were compared with the prices that the papers name, 29 of 33 fitted. The other four and a
+last look at the funds showed 18 more wrong or missing lines, all of them among these 95: three Neuberger Berman funds had the numbers of a sister fund from the same papers, nine lines of Morgan Stanley's funds
+had an older value than the last one, Chemtura and Fidelity National had the market price of another day, and four final prices stood only in a press release (Cole, Monogram, Tier, Actua). All were corrected from
+the papers, and committed before the rule was run.
 
 A pass is still only a past-data test."""
 import csv

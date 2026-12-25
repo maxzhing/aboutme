@@ -208,3 +208,12 @@ def test_one_account_for_all_offers():
     assert lead[0] == pytest.approx(a * .10 / 2000) and lead[1] == pytest.approx(-99 * 10.01 * .10 / 2000)
     half = Z.account(r, 2000, .5, [2020, 2021])
     assert half[0] == pytest.approx((49 * 20.02 + 19 * 50.05) * .10 / 2000)
+
+
+def test_the_prices_from_the_lists_belong_to_the_offers():
+    import csv
+    who = {r["accession"]: r["ticker"] for r in csv.DictReader(open(Z.TABLE))}
+    rows = list(csv.DictReader(open(Z.PRICES)))
+    assert len(rows) > 2000 and all(who[r["accession"]] == r["ticker"] and r["day"] < r["list"] and float(r["close"]) > 0 for r in rows)
+    assert len({(r["accession"], r["day"]) for r in rows}) == len(rows)
+    assert len({r["accession"] for r in rows}) == 92
