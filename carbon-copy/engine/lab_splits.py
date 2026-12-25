@@ -40,7 +40,15 @@ ONLY FOR INFORMATION, none of it decides: how the average split went from 20 day
 
 THE CATCH. The price file only has companies that are still there today. Over 7 days that hardly matters. And until 2001 buying cost more than 0.10%, so the oldest years look too good.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (December 25, 2026, one run, nothing changed afterwards). BOTH FAILED.
+  Around the split    1,151 splits, +0.5% each after costs, 53% ahead of the fund, t 2.1. Until 2004 +0.9%, 2005 to 2014 +0.3%, since 2015 -0.3%. Without the best 2% of them -0.1%.
+                      An account with at most 10% in each: +1.8% a year since 1996, but -0.5% a year in the last 10 years, and ahead in 48% of the years.
+  The year after      9.7% a year, the fund 9.3%. Ahead in 56% of 32 years, t 0.7. Until 2004 +0.1% a year, 2005 to 2014 +4.0%, since 2015 -0.8%. Without the best 2% of the picks -1.1%.
+                      Against its twins +0.5% until the next report, t 0.8.
+There was something in the days around a split, more than in normal days of the same stocks (t 2.3). It was there until about 2004, and it's gone. For the year after, today's 1 to 17 companies are far too few to tell a lead from
+luck. So nothing changes."""
 import json
 import math
 from collections import defaultdict

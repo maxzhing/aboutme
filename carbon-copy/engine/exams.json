@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39776,
+ "tried_before": 39778,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -309,6 +309,13 @@
    "result": "Kept for a year, the 286 stocks were 2.7% better than the fund on average, but the 10 best made more than all of that. An account with them made 7.9% a year and the fund 9.2%, both without dividends",
    "verdict": "bad",
    "say": "The first test here with the failed companies in it, 1994 to 2026. It worked until 2004 and hasn't since. Keeping them for 3 years did worse"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Companies that split their shares: own them from 5 trading days before the split to the day after, or for the year after",
+   "result": "1,151 splits since 1996 were 0.5% better than the fund each, but 0.3% worse since 2015. Owning them for a year made 1.0% a year more than the fund since 1995, but 0.8% less since 2015",
+   "verdict": "bad",
+   "say": "Both failed. Around the split there was a small lead until about 2004, and it's gone. For the year after, there are too few such companies today to tell a lead from luck"
   },
   {
    "group": "A lead with little luck in it? December 2026",

@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,776 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,778 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -225,8 +225,8 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
-The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Ten rounds looked for that.
-Seven failed and three passed, and all three of those are written promises. An eleventh was one more small exam for these three, and it passed too. Each plan and pass rule was committed before the first result.
+The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Eleven rounds looked for that.
+Eight failed and three passed, and all three of those are written promises. A twelfth was one more small exam for these three, and it passed too. Each plan and pass rule was committed before the first result.
 
 **The three that passed, together.** Offers of companies in which owners of fewer than 100 shares go first: swaps (round 16) and offers that pay money (rounds 11, 17, 21 and 24). 265 of them since 2001 were worth
 it on the day to buy, 7.7 a year in the last 10 years, and 203 did better than the fund. How far a whole account would have been ahead of the fund each year since 2001, and in brackets in the last 10 years and since 2023:
@@ -347,6 +347,16 @@ cash come closest, with about 45 in 26 years. The table of 36 swaps is nearly co
 rule for owners of fewer than 100 shares, and expects it in the first four months of 2027. `offers.toml` holds such announced swaps, written down by hand with their source, and the app shows them until the real
 papers come. A rehearsal with that draft and made-up numbers in its blanks found a mistake in the reader: it couldn't find a new company whose name ends with a bracket, like "Mobility (USA) Corp", so it would
 have missed the terms. It's fixed, and a test keeps it that way.
+
+**Twenty-fifth round: companies that split their shares** (`engine/lab_splits.py`, 2 tries). Old studies found that such stocks do better, on the days around the split and in the year after. A split is known at least ten days before, so it could
+have been a lead with many separate bets:
+
+| | Cases | Lead | Until 2004 | 2005 to 2014 | Since 2015 | t (3 was needed) |
+|---|---|---|---|---|---|---|
+| Own the stock from 5 trading days before the split to the day after | 1,151 | +0.5% each | +0.9% | +0.3% | −0.3% | 2.1 |
+| Own it for the year after (S&P 500 companies, the failed ones too) | 2,001 | +1.0% a year | +0.1% | +4.0% | −0.8% | 0.7 |
+
+**Both failed.** The first one was real once and is gone. For the second one there are only 1 to 17 such companies at a time since 2009, too few to tell a lead from luck.
 
 **Twelfth round: hundreds of small bets around days that are known long before** (`engine/lab_dates.py`, S&P 500 companies, 2007 to 2026, 3 tries):
 
