@@ -298,8 +298,8 @@ class SECOffers(SEC):
         out = []
         for part in raw.split("<DOCUMENT>")[1:]:
             kind, body = re.search(r"<TYPE>([^\r\n<]+)", part), part.partition("<TEXT>")[2].partition("</TEXT>")[0]
-            if kind and not re.match(r"(?i)graphic|zip|excel|xml|json|cover|ex-101|ex-filing", kind[1]) and not re.match(r"\s*<(?:PDF|XML|XBRL)>|\s*begin \d{3} ", body):
-                out.append((kind[1].strip(), body))
+            if kind and not re.match(r"(?i)graphic|zip|excel|xml|json|cover|ex-101|ex-filing", kind[1]) and not re.match(r"\s*<(?:PDF|XML)>|\s*begin \d{3} ", body):
+                out.append((kind[1].strip(), re.sub(r"\A\s*<XBRL>", "", body)))       # a page with numbers for computers in it is still a page
         return out
 
     def later(self, cik, after, until, forms):

@@ -433,6 +433,9 @@ def test_the_sec_lists_and_papers(cfg, home, monkeypatch):
     assert s.papers("2026-09-14", ("SC TO-I",)) == [("SC TO-I", "BIG TOOLS INC", 1, "0000000001-26-000001")]
     docs = s.documents(1, "0000000001-26-000001")
     assert [k for k, _ in docs] == ["SC TO-I"] and special.plain(docs[0][1]) == "Hello"
+    texts["0000000001-26-000001.txt"] = paper.replace("<p>Hello</p>", '<XBRL>\n<html><ix:header><ix:hidden>0000000001</ix:hidden></ix:header><p>Hello <ix:nonNumeric name="dei:DocumentType">S-4</ix:nonNumeric></p></html>\n</XBRL>')
+    docs = s.documents(1, "0000000001-26-000001")
+    assert [k for k, _ in docs] == ["SC TO-I"] and special.plain(docs[0][1]) == "Hello S-4"                                      # the SEC's newer kind of page, with numbers for computers in it
 
 
 def test_the_numbers_on_the_page_are_the_ones_of_the_test():

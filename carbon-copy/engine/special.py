@@ -397,7 +397,9 @@ def look(s, cfg, now, say=print, make=None, days=1):
     s.set("special", x)
     s.commit()
     left = [o for o in x["offers"].values() if not over(o, today)]
-    say(f"Looked for special offers. Open: {sum(o['kind'] == 'swap' for o in left)} that swap shares, {sum(o['kind'] != 'swap' for o in left)} that pay money." + (f" The SEC didn't fully answer: {why}" if why else ""))
+    held = sum(bool(o.get("tax")) for o in left)
+    say(f"Looked for special offers. Open: {sum(o['kind'] == 'swap' for o in left)} that swap shares, {sum(o['kind'] != 'swap' for o in left)} that pay money." +
+        (f" Left out: {held}, because another country keeps a part." if held else "") + (f" The SEC didn't fully answer: {why}" if why else ""))
     return x
 
 
