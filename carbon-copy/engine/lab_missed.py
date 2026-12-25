@@ -23,7 +23,22 @@ $24.78 on August 18, 2014, and hardly anybody had offered shares to Nathan's by 
 IT PASSES IF at least 5 can be bought, their average result is above 0, and at least 6 of 10 do better than the fund. So few can't prove anything alone. They can only speak for or against what the 234 others showed.
 
 WHAT HAPPENS THEN. The reader learns the other words in any case, because the promise is the same one. And however these offers went, from now on they are counted wherever all offers are added up, in the app and in the
-notes. So nobody can say that the bad ones were left out."""
+notes. So nobody can say that the bad ones were left out.
+
+THE RESULT, one run (December 25, 2026): PASSED, with as few offers as the rule allows. 5 bought, 4 better than the S&P 500 fund, +5.7% on average, in about 2 weeks.
+  Evergreen Utilities & High Income   January 14, 2005 at $20.49     +7.6%
+  the same fund                       April 13, 2005 at $20.51      +12.1%
+  Nathan's Famous                     January 5, 2012 at $21.22      +0.1%   (only the newer guess buys it)
+  Steel Partners                      April 15, 2014 at $16.75       -4.3%   (it paid the lowest price of its range)
+  Morgan Stanley India                July 10, 2020 at $16.96       +12.9%
+Handy & Harman and Nathan's second offer were too expensive, and GAMCO called its offer of 2020 off before the day to buy. Of GAMCO's first offer, 2012, the price file has only about half of the price that the paper names,
+because a part of the company was split off later. So it's missing, like the four that are gone.
+
+All offers together, with these 5: 239 that pay money, 180 better than the fund, +3.4% on average (t 9.1). With the 26 swaps 265, 203 of them better, +4.1%. $5,000 with at most half in one offer: +13.5% a year since
+2001, +8.0% in the last 10 years, +3.6% since 2023, ahead in 24 of 26 years. Before it was +13.1%, +7.6%, +3.6% and 23 years.
+
+THE READER, tried afterwards on all papers of these 13, day by day: on the morning of the day to buy it had the right price and the right last day for all 13, Handy & Harman's higher price and GAMCO's end included. In the
+end it knew what was paid for all 12. The third practice account, played through every morning since 2001 with them, bought all 5, and they ended the same way as here."""
 import csv
 import json
 import sys

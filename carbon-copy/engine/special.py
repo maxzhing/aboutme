@@ -6,7 +6,8 @@ reading, by looking for the sentences that such papers always have. What it can'
 
 The tests behind it are engine/lab_swaps.py (swaps: passed), and engine/lab_offers.py, engine/lab_lost.py and engine/lab_guess.py (money: failed because there are too few, then passed on offers that nobody
 could check before, then passed again with a better guess of the final price). The days and prices that it names are the ones of those rules. What another country keeps is left out (engine/lab_tax.py). The reader was tried on the papers of the 426 old offers of money with a known price: it shows 424 of them, and on the morning of the
-day to buy it knew the right price in 418, the right day in 422, and all 7 that were called off. Four have two prices for two kinds of shares, and it says so."""
+day to buy it knew the right price in 418, the right day in 422, and all 7 that were called off. Four have two prices for two kinds of shares, and it says so. Some papers never say
+"odd lot", but "small lots" or only the number of shares (`FEW`). It had missed 13 old offers that way, and reads them right now (engine/lab_missed.py)."""
 import html
 import re
 import tomllib
