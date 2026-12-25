@@ -42,10 +42,16 @@ def most(values):
     return max(n, key=n.get) if n else None
 
 
-def ends(t):
-    """[(last day, does it end in the morning)] of every sentence that says when the offer expires. The days left to hand in shares after the end aren't meant."""
+def ends(t, loose=False):
+    """[(last day, does it end in the morning)] of every sentence that says when the offer expires. Other dates stand near that word too, and they aren't meant: the last day to exercise options,
+    the day from which shares can be taken back, and the days left to hand in shares after the end."""
     found = re.finditer(rf"(?i)expir\w*[^$]{{0,160}}?(?:midnight|a\.\s?m\.|p\.\s?m\.)[^$]{{0,80}}?{DATE}", t)
-    return [(day(*m.groups()), bool(re.search(r"(?i)\b(?:8:00|9:00|12:01)\s*a\.?\s?m", m[0]))) for m in found if not re.search(r"(?i)guaranteed delivery", t[max(0, m.start() - 60):m.end()])]
+    return [(day(*m.groups()), bool(re.search(r"(?i)\b(?:8:00|9:00|12:01)\s*a\.?\s?m", m[0]))) for m in found if not re.search(r"(?i)guaranteed delivery", t[max(0, m.start() - 60):m.end()])
+            and (loose or not re.search(r"(?i)\bexercis|\bwithdraw\b|\bwithdrawn\b|time after|day before", m[0]))]
+
+
+def end(t):
+    return most(ends(t)) or most(ends(t, True)) or (None, False)
 
 
 def swap(t):
@@ -54,10 +60,10 @@ def swap(t):
     off = [float(a or b) for a, b in re.findall(r"(?i)\b(\d{1,2}(?:\.\d+)?)\s?(?:%|percent|per cent)\s+(?:per[- ]share\s+)?discount|discount\s+(?:of|equal to|is|to be)\s+(?:approximately\s+|up to\s+)?(\d{1,2}(?:\.\d+)?)\s?(?:%|percent)", t)]
     dollar, cut = most(x for x in get if 1.02 < x < 1.25), most(x for x in off if 2 <= x <= 20)
     same = None if dollar or cut else most(float(x) for x in re.findall(r"(?i)\b(\d{1,2}\.\d{1,4}) (?:of an? |of one )?(?:shares?|units?)[^.]{3,160}?\bfor each\b[^.]{0,40}?\bshare", t))          # older swaps have a fixed number of shares
-    end = most(ends(t)) or (None, False)
+    last = end(t)
     few = re.search(r"(?i)(?:fewer|less) than 100", t) and re.search(r"(?i)not be subject to pro-?ration|priority|preference|first|without pro-?ration|odd[- ]lot", t)
     return dict(dollar=round(dollar or 1 / (1 - cut / 100), 4) if dollar or cut else None, limit=most(float(x) for x in re.findall(r"(?i)limit(?:ation)?\b[^.]{0,160}?\b(\d{1,2}\.\d{4})\b", t)),
-                ratio=same, end=end[0], morning=end[1], first=bool(few))
+                ratio=same, end=last[0], morning=last[1], first=bool(few))
 
 
 def tickers(t):
@@ -151,10 +157,11 @@ def money(docs, name, filed):
     elif one:
         out |= dict(kind="price", low=min(one)[1], high=min(one)[1])
     first = date.fromisoformat(filed)
-    for p, x in ((rf"(?:EXPIRE|EXPIRATION|TERMINATION DATE|TERMINATE)[^$]{{0,200}}?{DATE}", big), (rf"EXPIR[^$]{{0,300}}?{DATE}", t), (rf"(?:until|through|before|by)\s[^$]{{0,60}}?{DATE}", t)):
-        e = [d for d in (day(*m.groups()) for m in re.finditer(p, x, re.I)) if d and str(first + timedelta(12)) <= d <= str(first + timedelta(150))]
+    fair = lambda found: [d for d in found if d[0] and str(first + timedelta(12)) <= d[0] <= str(first + timedelta(150))]
+    ways = ((rf"(?:EXPIRE|EXPIRATION|TERMINATION DATE|TERMINATE)[^$]{{0,200}}?{DATE}", big), (rf"EXPIR[^$]{{0,300}}?{DATE}", t), (rf"(?:until|through|before|by)\s[^$]{{0,60}}?{DATE}", t))
+    for e in (fair(ends(t)), *(fair((day(*m.groups()), False) for m in re.finditer(p, x, re.I))[:8] for p, x in ways)):
         if e:
-            out["end"] = most(e[:8])
+            out["end"], out["morning"] = most(e)
             break
     out["first"] = any(re.search(FIRST, x, re.I) for x in odd) and not any(re.search(SAME, x, re.I) for x in odd)
     near = " ".join(t[max(0, m.start() - 500):m.end() + 700] for m in re.finditer(r"(?i)odd[\s-]*lot", t))
