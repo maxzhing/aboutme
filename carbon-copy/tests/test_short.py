@@ -8,7 +8,7 @@ import httpx
 import numpy as np
 import pytest
 
-from engine import cal, demo, load, rider, short
+from engine import cal, config, demo, load, rider, short
 from engine.gather import Gather
 from engine.run import Engine
 from engine.sources import SourceError
@@ -39,6 +39,8 @@ def test_the_list_is_only_used_once_it_is_out(cfg, home):
     m = load.market(s, cfg, w.days[-1], keep=w.syms)
     assert m.sp500.sum() == 40 and {x for x, q in zip(m.syms, m.sp500) if q} == set(w.syms[:40])
     assert load.market(s, cfg, w.days[-4], keep=w.syms).sp500 is None
+    cfg["short"]["not_sp500"] = [w.syms[3]]                                        # the weekly file has two names that aren't in the index
+    assert load.market(s, cfg, w.days[-1], keep=w.syms).sp500.sum() == 39 and config.load()["short"]["not_sp500"] == ["BIDU", "SHOP"]
     assert (m.until(w.days[-10]).sp500 == m.sp500).all()                          # one flag per stock, never cut like a row of days
 
 

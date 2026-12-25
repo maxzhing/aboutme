@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import numpy as np
 
-from . import VERSION, analysts, cal, config, daytime, ideas, ipos, learn, load, themes
+from . import VERSION, analysts, cal, config, daytime, ideas, ipos, learn, load, special, themes
 from .book import OLD_BOOK, PEOPLE_DAYS
 from .text import readable
 from .sources import EVERY
@@ -36,7 +36,7 @@ def build(store, cfg, now, demo=False):
         modes={k: mode(s, cfg, k, accs.get(k), marks[k], tick[k]) for k in ("long", "short")},
         prices=prices(s, syms, since), normal={h: [brain["normal_odds"][h]["buy"], brain["normal_odds"][h]["hold"], brain["normal_odds"][h]["sell"]] for h in ("21", "63", "252")},
         odds={k: brain["odds_by_time"][k] for k in ("short", "long")}, exams=exams(), names=analysts.NAMES,
-        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), hours=hours(marks), decided=dict(week=s.get("last_week"), month=s.get("last_month")), ipos=ipos.build(s, cfg, now), events=(s.get("events") or [])[-25:][::-1])
+        ideas=s.get("ideas"), booms=booms(s), warnings=s.get("warnings") or [], report=report(s, cfg, trust[main], marks), health=health(s, cfg, demo), work=work(s), today=today(s, status), hours=hours(marks), decided=dict(week=s.get("last_week"), month=s.get("last_month")), ipos=ipos.build(s, cfg, now), offers=special.build(s, cfg, now), events=(s.get("events") or [])[-25:][::-1])
 
 
 def exams():

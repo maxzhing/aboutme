@@ -49,6 +49,7 @@ strongest         = 0.10      # "winners" come from this top slice
 industries        = 3         # hottest industries, one company from each
 winners           = 2         # companies from the strongest 10% of stocks
 only_sp500        = true      # picks only from the S&P 500. Passed the test in engine/lab_fresh.py. The Rider didn't, so it keeps the long list
+not_sp500         = ["BIDU", "SHOP"]     # the weekly file with the S&P 500 also lists these two. They aren't in the index
 wait_months       = 24        # same crash check as the Rider
 min_change        = 0.03      # don't resize a holding this close to its slot
 behind_sp500      = 0.50      # its only brake

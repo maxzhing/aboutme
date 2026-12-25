@@ -32,8 +32,8 @@ function App(D, storeKey, clock, online, fresh) {
     const top = scrollY, main = ui.tab === "tickets" && ui.was;
     app.className = ui.go;
     if (!hasData()) app.innerHTML = frame(noData(), false);
-    else if (!S().mode) app.innerHTML = frame(choose(), false);
-    else app.innerHTML = frame(part({tickets, board, ideas, booms, ipos, report, settings}[ui.tab], "This screen"), true);
+    else if (!S().mode) app.innerHTML = frame(free() ? `<div class="row" style="margin:0 0 10px"><button class="btn" data-go="tickets">Back to the first page</button></div>${part({ipos, offers}[ui.tab], "This screen")}` : choose(), false);
+    else app.innerHTML = frame(part({tickets, board, ideas, booms, ipos, offers, report, settings}[ui.tab], "This screen"), true);
     try { charts(); } catch (e) { broke("The charts", e); }
     scrollTo(0, top);
     if (main) {                                            /* the form shrinks to its stub, or grows back, in place of a jump */
@@ -48,9 +48,10 @@ function App(D, storeKey, clock, online, fresh) {
     ui.slide = ui.was = null; ui.go = "";
   }
   const before = id => { const e = document.querySelector(`[data-stack="${CSS.escape(id)}"]`); if (e) ui.was = {id, h: e.offsetHeight}; };
+  const free = () => !S().mode && ["ipos", "offers"].includes(ui.tab);                  /* these two are the same for both accounts, so they open before one is chosen */
   const hasData = () => D.modes.long.opened || D.ideas || D.modes.long.tickets.length || D.modes.short.tickets.length;
   function frame(body, full) {
-    const two = full && ui.tab === "tickets", first = hasData() && (two || !S().mode);
+    const two = full && ui.tab === "tickets", first = hasData() && (two || !S().mode && !free());
     return `${D.demo ? `<p class="demo" role="note">Demo. Everything here is made up.</p>` : ""}
 <header class="top wrap"><div class="bar"><span class="mark">${MARK}StockPrediction</span>
 ${full ? `<nav class="tabs" aria-label="Screens">${TABS.map(([k, n, p]) => `<button data-go="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${icon(p)}${n}</button>`).join("")}</nav>
@@ -116,7 +117,8 @@ ${own.length ? `<details><summary>What each stock made or lost</summary><table><
   }
   function plain() {
     const j = journey(), on = KINDS.filter(k => j.lines[k].length > 1), base = D.limits.start, money = usd(base, 0);
-    const head = `<h2>In plain words</h2><div class="ways">${KINDS.map(k => part(() => todo(k), NAME[k])).join("")}</div>${part(coming, "Companies that are about to open")}`;
+    const swaps = part(special, "The special offers"), hot = running().length > 0;
+    const head = `<h2>In plain words</h2>${hot ? swaps : ""}<div class="ways">${KINDS.map(k => part(() => todo(k), NAME[k])).join("")}</div>${part(coming, "Companies that are about to open")}${hot ? "" : swaps}`;
     const foot = `<p class="small quiet">The AI plays with practice money, and this isn't financial advice. Nobody can promise a profit. Only use money that you can afford to lose.</p>`;
     if (!on.length) return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p>Each version starts with ${money} of practice money. The graph starts with the first buys.</p>${part(howGood, "How good it is")}${foot}</section>`;
     const now = Object.fromEntries(on.map(k => [k, z(j.lines[k])])), fund = now[j.fund], n = j.days.length, newest = on.map(k => now[k]).sort((a, c) => c.x - a.x)[0];
@@ -159,6 +161,55 @@ ${Math.abs(x.long.made - x.long.fund) < .01 ? `<p class="small">Long term is abo
       : r.stage === "papers" ? `<p class="do">${esc(r.name)} is getting close</p><p>Its public papers came out ${on(r.papers.day)}. ${usual(r.papers.day)} You can't buy it yet.</p>`
       : `<p class="do">You can't buy ${esc(r.name)} yet</p><p>${r.stage === "secret" ? secret(r) : r.asked ? "It hasn't handed in any papers." : NOLOOK}${r.note ? ` ${esc(r.note)}` : ""}</p><p>${then()}</p>`;
     return `<section class="way"><h3>Famous companies coming to the stock market</h3>${opened}${next}<div class="row"><button class="btn" data-go="ipos">See the whole list</button></div></section>`;
+  }
+
+  /* ---- special offers: a company swaps its own shares for shares of a daughter company, and whoever owns fewer than 100 goes first ---- */
+  const swapStep = o => { const n = desk.eastern().day;
+    return o.off ? "off" : !o.end ? "unread" : !o.first ? "all" : !o.buy && n <= o.last ? "late" : n < o.buy ? "wait" : n === o.buy ? o.worth && o.worth[0] >= 1 + D.offers.least ? "buy" : "leave" : n <= o.last ? o.worth && o.worth[0] < 1 ? "turn" : "tell" : n < o.sell ? "hold" : n === o.sell ? "sell" : "over"; };
+  const running = () => (D.offers?.swaps || []).filter(o => !["unread", "all", "late", "over"].includes(swapStep(o)));
+  const long = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {month: "long", year: "numeric", timeZone: "UTC"});
+  const theDay = d => d ? `${WEEK[weekday(d)]}, ${nice(d)}` : "not known yet";
+  function swapSay(o) {
+    const step = swapStep(o), a = esc(o.name), b = esc(o.partner || "the other company"), shut = d => D.half.includes(d) ? "1 PM" : "4 PM";
+    const gives = `For every $100 of ${a} you'd get ${o.worth ? `about ${usd(100 * o.worth[0], 0)}` : `up to ${usd(100 * (o.dollar || 1), 0)}`} in ${b} shares.`;
+    return {wait: [`${a} swaps its shares`, `${gives} Owners of fewer than 100 shares go first. <b>Don't buy yet. The day to buy is ${theDay(o.buy)}.</b> Ask your broker the 3 questions before that.`],
+      buy: [`Buy up to 99 shares of ${a} today`, `Shortly before the market closes at ${shut(o.buy)} in New York. One costs about ${usd(o.price)}, and how many you take is your choice. ${gives} Only do it if your broker said yes to the 3 questions.`],
+      leave: [`Leave the swap of ${a}`, o.worth ? `It gives only about ${usd(100 * o.worth[0], 0)} for every $100 now, and the rule wants at least ${usd(100 + 100 * D.offers.least, 0)}.` : "A price is missing, so nobody can say what it's worth today."],
+      tell: [`Own ${a}? Tell your broker now`, `Say: "I want to take part in the exchange offer of ${a} with all my shares. I own fewer than 100, so please mark them as an odd lot." The last day is ${theDay(o.last)}, but many brokers want to know some days earlier. The day to buy was ${theDay(o.buy)}. If you missed it, leave this one.`],
+      turn: [`Don't swap ${a} right now`, `It gives less than it costs: only about ${o.worth && usd(100 * o.worth[0])} in ${b} shares for every $100. If that's still so on the last day, ${theDay(o.last)}, keep your shares out of the swap and sell them. Did you already tell your broker? Until the end you can take them back.`],
+      hold: [`Wait for your ${b} shares`, `They come some days after the swap. The day to sell them is ${theDay(o.sell)}.`], sell: [`Sell your ${b} shares today`, `Before the market closes at ${shut(o.sell)} in New York.`],
+      off: [`${a} called its swap off`, "If you bought the stock only for that, sell it."], over: [`The swap of ${a} is over`, `The day to sell the ${b} shares was ${theDay(o.sell)}.`],
+      all: [`Leave the swap of ${a}`, "Owners of few shares don't go first in it."], late: [`Leave the swap of ${a}`, `It ends ${theDay(o.last)}, and that's too soon to buy now.`],
+      unread: [`A paper from ${a} needs a look`, `It came out ${on(o.filed)} and is about a swap, but the program couldn't read the terms. It may be for something else than normal shares.`]}[step];
+  }
+  /* on the first page: what to do now if a swap is running, and otherwise what this is */
+  function special() {
+    const x = D.offers;
+    if (!x) return "";
+    const run = running(), e = D.exams.swaps, look = `<div class="row"><button class="btn" data-go="offers">${run.length ? "See all the steps" : "See how it works"}</button></div>`;
+    if (run.length) return `<section class="way"><h3>Special offer${run.length > 1 ? "s" : ""}</h3>${run.map(o => { const [head, text] = swapSay(o); return `<p class="do">${head}</p><p>${text}</p>`; }).join("")}${look}</section>`;
+    return `<section class="way"><h3>Special offers</h3><p class="do">No swap is open right now</p><p>About once a year a big company swaps its own shares for shares of a daughter company, and pays a little extra. Owners of fewer than 100 shares go first. In a past-data test ${e.won} of ${e.n} did better than the S&amp;P 500 fund. When the next one opens, it will be on top of this page.</p>${x.day ? "" : `<p class="small quiet">The first look is still to come.</p>`}${look}</section>`;
+  }
+  function offers() {
+    const x = D.offers, e = D.exams.swaps, top = `<h1 tabindex="-1">Special offers</h1>`;
+    if (!x) return `${top}<div class="panel" style="margin-top:12px"><p>This fills in after the next morning run.</p></div>`;
+    const cell = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`, size = e.sizes.reduce((a, b) => Math.abs(b[0] - S().budget) < Math.abs(a[0] - S().budget) ? b : a), PART = {.1: "A tenth of your money", .25: "A quarter", .5: "Half", 1: "All of it"};
+    const swap = o => { const [head, text] = swapSay(o), n = desk.eastern().day; return `<li class="ipo"><p class="do">${head}</p><p>${text}</p>${o.last && o.first && o.buy && !o.off ? `<dl class="three">${cell("Buy", nice(o.buy))}${cell("Last day", nice(o.last))}${cell("Sell", nice(o.sell))}</dl>` : ""}
+<p class="small quiet">${["off", "over", "unread", "all"].includes(swapStep(o)) ? "" : [o.moved && "The last day was moved, and that can happen again. Look here every day", o.dollar && !o.ratio && `It promises ${usd(100 * o.dollar)} for every $100`, o.limit && !o.ratio && `At most ${+o.limit.toFixed(4)} new shares for each of yours`, o.ratio && `You get ${+o.ratio.toFixed(4)} new shares for each of yours`, o.worth && o.day !== n && `Worked out with the prices of ${theDay(o.day)}`].filter(Boolean).map(t => t + ".").join(" ")}</p>${src(o.url, "The paper at the SEC")}${o.book ? " " + src(o.book, "All the terms") : ""}</li>`; };
+    const cash = o => `<li><b>${esc(o.name)}</b> (${esc(o.sym)}) ${o.low ? `pays ${o.low === o.high ? usd(o.low) : `${usd(o.low)} to ${usd(o.high)}`} a share` : o.part ? `pays ${+o.part.toFixed(1)}% of what its holdings are worth` : "buys back shares, but the program couldn't read the price"}${o.last ? `, until ${nice(o.last, o.last.slice(0, 4) !== desk.eastern().day.slice(0, 4))}` : ""}.${o.price ? ` It costs ${usd(o.price)} now${o.worth ? `, so that's ${o.worth[0] === o.worth[1] ? signed(o.worth[0] - 1) : `${signed(o.worth[0] - 1)} to ${signed(o.worth[1] - 1)}`}` : ""}.` : ""} ${src(o.url, "The paper")}</li>`;
+    const wide = Math.max(...e.rows.map(r => r[3])), deep = -Math.min(...e.rows.map(r => r[3]), 0), all = wide + deep;
+    return `<div class="head">${top}${x.day ? `<span class="quiet small">Looked up ${nice(x.day, 1)}</span>` : ""}</div><p class="small ondesk">Offers in which owners of fewer than 100 shares go first. Every morning the program looks through the SEC's new papers for them. It only shows them, and the AI's practice money stays out of it.${!x.day ? " Its first look is still to come." : x.missed ? " The SEC didn't fully answer this time, so a new one can be missing." : ""}</p>
+<section class="panel"><h2>Swaps</h2>${x.swaps.length ? `<ul class="lines">${x.swaps.map(swap).join("")}</ul>` : `<p>None is open right now. There is only about one a year.</p>`}</section>
+<div class="cols"><section class="panel"><h2>How a swap works</h2><ol class="count"><li>A big company wants to part with a daughter company. So it offers its owners a trade: your shares for shares of the daughter, and for every $100 you get about $108.</li><li>Most of the time too many people want that, and each of them gets only a part. But whoever owns fewer than 100 shares, and swaps all of them, goes first.</li>
+<li>Buy ${x.buy_days} trading days before the last day. Whole shares only, at most 99, and only if it still gives at least ${usd(100 + 100 * x.least, 0)} for every $100.</li><li>Tell your broker right away that you want to swap all of them, as an "odd lot". That's the word for fewer than 100 shares.</li><li>If it gives less than $100 for every $100 on the last day, take your shares back and sell them. In the test that never happened.</li><li>Sell the new shares ${x.sell_days} trading days after the last day.</li></ol></section>
+<section class="panel"><h2>Ask your broker 3 things first</h2><ol class="count"><li>Can I take part in exchange offers of companies?</li><li>Will you mark my shares as an odd lot, so that I go first?</li><li>What does it cost, and until when do I have to tell you?</li></ol><p>Without a clear yes to the first two, don't buy. Not every broker does this.</p></section>
+<section class="panel"><h2>What can go wrong</h2><ul class="bullets"><li>For more than two weeks a big part of your money is in one single stock. ${esc(e.worst[0])} fell ${pct(-e.worst[2])} in ${long(e.worst[1])}, when the whole market crashed.</li><li>The company can move the last day or call the swap off.</li><li>Your broker can miss it, or not mark the odd lot. Then you only swap a part.</li><li>Taxes and your broker's fees aren't in these numbers.</li></ul></section>
+<section class="panel"><h2>What it made in a test</h2><p class="small quiet">Past-data test, not a real result. It was test number ${D.exams.tried_before.toLocaleString("en-US")} here, and its rule was written down before it ran.</p><dl class="three">${cell("Better than the fund", `${e.won} of ${e.n}`)}${cell("Lead on average", signed(e.lead))}${cell("Days until sold", e.days)}</dl>
+<p>It got weaker. Until 2016 all ${e.early[0]} were ahead of the S&amp;P 500 fund, since then ${e.late[1]} of ${e.late[0]}, by ${pct(e.late[2])} on average. The last ten years alone are too few to prove anything.</p>
+<details><summary>All ${e.n}, one by one</summary><p class="small quiet">How much better than the fund each one did, from the buy to the sale. Blue is ahead, grey is behind.</p><ol class="bars" style="--zero:${(100 * deep / all).toFixed(1)}%">${[...e.rows].reverse().map(([y, a, b, v]) => `<li><span class="small quiet">${y}</span><span>${esc(a)} <span class="quiet">to ${esc(b)}</span><i class="${v < 0 ? "less" : "more"}" style="width:${(100 * Math.abs(v) / all).toFixed(1)}%"></i></span><b>${signed(v)}</b></li>`).join("")}</ol></details></section>
+<section class="panel"><h2>How much money?</h2><p>That's your choice. With ${usd(size[0], 0)} and never more than 99 shares, it would have made this much more than the fund each year:</p><table><thead><tr><th scope="col">In each swap</th><th scope="col">Since 2001</th><th scope="col">Last 10 years</th></tr></thead><tbody>${size[1].map(([p, a, b]) => `<tr><th scope="row">${PART[p]}</th><td>${signed(a)}</td><td>${signed(b)}</td></tr>`).join("")}</tbody></table><p class="small quiet">In between, the money waits in the fund. The more goes into one swap, the more one bad one can take away.</p></section></div>
+<section class="panel"><h2>Offers that pay money</h2><p class="small quiet">Here a company buys back its own shares for cash, and small owners go first too. In a past-data test each one did 3.4% better than the fund. But there were only about 3 a year, and since 2023 they brought almost nothing. So this idea failed, and the list is only for information.</p>${x.cash.length ? `<ul class="lines">${x.cash.map(cash).join("")}</ul>` : `<p>None is open right now.</p>`}${x.cheap ? `<p class="small quiet">Left out: ${plural(x.cheap, "more offer")} for a stock under ${usd(x.low)}.</p>` : ""}</section>
+${x.odd.length ? `<section class="panel"><h2>Not read</h2><p class="small quiet">These papers have an odd shape, and the program couldn't read them.</p><ul class="lines">${x.odd.map(o => `<li>${esc(o.company)}, ${nice(o.day)} ${src(o.url, "The paper")}</li>`).join("")}</ul></section>` : ""}`;
   }
 
   /* the whole way from the first dollar on. The left and right arrow keys read it point by point */
@@ -660,7 +711,7 @@ ${online ? `<section class="panel"><h2>This page's lock</h2><p class="small quie
     if (!b) return;
     const d = b.dataset;
     ui.say = "";
-    if (d.go) { const all = [...TABS.map(t => t[0]), "settings"], way = all.indexOf(d.go) - all.indexOf(ui.tab); ui.go = way ? `go go-${way > 0 ? "right" : "left"}` : ""; ui.tab = d.go; ui.ask = null; ui.fresh.clear(); draw(); scrollTo(0, 0); focus("h1"); }
+    if (d.go) { const all = [...TABS.map(t => t[0]), "settings", "offers"], way = all.indexOf(d.go) - all.indexOf(ui.tab); ui.go = way ? `go go-${way > 0 ? "right" : "left"}` : ""; ui.tab = d.go; ui.ask = null; ui.fresh.clear(); draw(); scrollTo(0, 0); focus("h1"); }
     else if (d.mode) { setMode(d.mode); ui.fresh.clear(); change(`[data-mode=${d.mode}]`); }
     else if (d.pick) { setMode(d.pick); change("h1"); scrollTo(0, 0); }
     else if (d.copy) { ui.ask = d.copy; draw(); const p = document.getElementById("price"); p?.focus({preventScroll: true}); p?.select(); }

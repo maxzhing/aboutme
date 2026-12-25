@@ -50,13 +50,14 @@ def app(s, cfg, now, demo=False):
 
 
 def watch(s, cfg, now, say=print, days=1):
-    """Famous companies on their way to the stock market. They're only shown, so nothing in here may ever stop a run."""
-    from . import ipos
-    try:
-        ipos.look(s, cfg, now, say, days=days)
-    except Exception as e:
-        s.rollback()
-        say(f"The look at companies that are about to open didn't work ({type(e).__name__}).")
+    """Famous companies on their way to the stock market, and special offers. They're only shown, so nothing in here may ever stop a run."""
+    from . import ipos, special
+    for look, what in ((ipos.look, "companies that are about to open"), (special.look, "special offers")):
+        try:
+            look(s, cfg, now, say, days=days)
+        except Exception as e:
+            s.rollback()
+            say(f"The look at {what} didn't work ({type(e).__name__}).")
 
 
 def cmd_run(a):

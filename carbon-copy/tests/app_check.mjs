@@ -122,6 +122,7 @@ const noon = (opened, big) => D => {
 };
 const idle = D => { for (const m of Object.values(D.modes)) m.tickets = m.tickets.filter(t => t.fill <= BASE.status.data_day); };
 const unfold = p => p.evaluate(() => document.querySelectorAll("#plain details").forEach(d => { d.open = true; }));
+const offers = async p => { await p.click("#plain [data-go=offers]"); await p.waitForSelector("h1:text('Special offers')"); };
 const tap = sel => async p => { await tab("board")(p); await p.click(sel); };
 const states = {
   "choose-a-mode": [real()], "first-run": [real(first)], "first-load": [real(D => { first(D); D.loading = {done: 140, total: 500}; })],
@@ -149,6 +150,12 @@ const states = {
   "ipos-half-missing": [real(D => { Object.assign(D.ipos, {missed: ["finnhub", "hackernews", "sec"], dates: null}); const r = D.ipos.soon.find(r => r.stage === "papers"); Object.assign(r, {stage: "none", gone: "2026-11-30"}); }), S, tab("ipos")],
   "ipos-no-dates": [real(D => { D.ipos.dates = []; }), L, tab("ipos")], "plain-ipo-papers": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage !== "dated"); }), S], "plain-ipo-slow": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "papers"); D.ipos.soon[0].papers.day = "2026-08-01"; }), S], "plain-ipo-secret": [real(D => { D.ipos.soon = D.ipos.soon.filter(r => r.stage === "secret"); }), L],
   "plain-ipo-just-opened": [real(D => { Object.assign(D.ipos.open[0], {days: 2, name: "Made-up Minds"}); D.ipos.soon = D.ipos.soon.filter(r => r.stage === "none"); }), L],
+  "offers": [real(), L, offers], "offers-none": [real(D => { Object.assign(D.offers, {swaps: [], cash: [], cheap: 2}); }), L, offers], "offers-gone": [real(D => { delete D.offers; }), L], "offers-all-swaps": [real(), S, async p => { await offers(p); await p.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; })); }],
+  "offers-first-look": [real(D => { Object.assign(D.offers, {day: null, swaps: [], cash: []}); }), L, offers], "offers-half-missing": [real(D => { Object.assign(D.offers, {missed: "The SEC didn't answer", odd: [{company: "Example Robots, Inc.", url: "https://example.com/odd", day: D.status.data_day, why: "KeyError"}]}); Object.assign(D.offers.cash[0], {part: 95.5, low: null, high: null, worth: null, kind: "fund"}); }), L, offers],
+  ...Object.fromEntries([["wait", {}], ["buy", {buy: 0}], ["leave", {buy: 0, worth: [1.012, 1.012]}], ["leave-no-price", {buy: 0, worth: null}], ["tell", {buy: -1, last: 4}], ["turn", {buy: -1, last: 4, worth: [.973, .973]}], ["hold", {buy: -9, last: -2}], ["sell", {buy: -12, last: -5, sell: 0}], ["off", {off: 0}], ["over", {buy: -14, last: -7, sell: -1}],
+    ["unread", {end: null, last: null, buy: null, sell: null, partner: null, worth: null, book: null}], ["everyone", {first: false}], ["late", {buy: null}]].flatMap(([name, set]) => { const D = real(D => { const o = D.offers.swaps[0]; for (const [k, v] of Object.entries(set)) o[k] = typeof v === "number" ? plus(BASE.made_at, v).slice(0, 10) : v; });
+      return [["plain-offer-" + name, [D, S]], ["offers-" + name, [D, L, offers]]]; })),
+  "plain-offer-none": [real(D => { D.offers.swaps = []; }), S], "offers-before-choosing": [real(), null, p => p.click("#plain [data-go=offers]")], "ipos-before-choosing": [real(), null, p => p.click("#plain [data-go=ipos]")],
   "report": [real(), L, tab("report")], "report-start": [real(D => { Object.assign(D.report, {days: 0, ic: null, chance: .75, calibration: [], losing: 0, look: [], mistakes: [], skeptic: [], predictions: 1, votes_line: []}); }), L, tab("report")],
   "settings": [real(), L, tab("settings")], "newer-page": [null, L], "locked": [null], "wrong-passphrase": [null, null, async p => { await p.fill("#pw", "not it"); await p.click("form .main"); await p.getByText("didn't work").waitFor(); }],
   "unlocked": [null, L, async p => { await p.fill("#pw", PHRASE); await p.click("form .main"); await p.waitForSelector("nav.tabs"); }],
@@ -369,6 +376,34 @@ const acts = {
     say("news about an opening can't bring anything bad with it", await p.title() === "StockPrediction" && text.includes("<img src=x") && text.includes("<b>x</b>") && links.length > 1 && links.every(l => l === "https: _blank noopener noreferrer"), JSON.stringify(links));
     await p.context().close();
   },
+  async "the two lists open before an account is chosen"() {
+    const p = await open("not-chosen", page("not-chosen", real())), out = [];
+    for (const [go, title] of [["offers", "Special offers"], ["ipos", "On their way"]]) {
+      await p.click(`#plain [data-go=${go}]`); const h = await p.innerText("h1"); if (h !== title) out.push(`${go} shows "${h}"`);
+      if (await p.locator("#plain").count()) out.push(`${go}: the first page is still there`);
+      await p.click("main [data-go=tickets]"); if (!(await p.innerText("main")).includes("Which one do you want to follow?")) out.push(`no way back from ${go}`);
+    }
+    say("the two lists open before an account is chosen", !out.length, out.join("; ")); await p.context().close();
+  },
+  async "a swap says the right thing in every state"() {
+    const words = {wait: "Don't buy yet", buy: "Buy up to 99 shares of", leave: "It gives only about $101 for every $100 now", "leave-no-price": "A price is missing", tell: "Tell your broker now", turn: "only about $97.30 in", hold: "Wait for your", sell: "Sell your", off: "called its swap off", over: "The swap of", unread: "needs a look", everyone: "Owners of few shares don't go first in it", late: "too soon to buy now"}, out = [];
+    for (const [name, text] of Object.entries(words)) {
+      const p = await open("swap-" + name, page("swap-" + name, states["offers-" + name][0]), {seed: L}), quiet = ["over", "unread", "everyone", "late"].includes(name), first = await p.innerText("#plain");
+      if (quiet !== first.includes("No swap is open right now")) out.push(`${name}: first page`);
+      await offers(p); if (!(await p.innerText("main")).includes(text)) out.push(`${name}: no "${text}"`); await p.context().close();
+    }
+    say("a swap says the right thing in every state", !out.length, out.join("; "));
+  },
+  async "a swap says the right thing on every day"() {                    /* with the engine's own output: nothing in the data is changed, only the clock */
+    const o = BASE.offers.swaps[0], p = await open("swap", page("swap", real()), {seed: S}), out = [];
+    const back = (d, n) => { while (n--) do d = plus(d, -1).slice(0, 10); while ([0, 6].includes(new Date(d + "T12:00:00Z").getUTCDay()) || BASE.closed.includes(d)); return d; }, on = {[back(o.buy, 1)]: "Don't buy yet", [o.buy]: "Buy up to 99 shares of", [o.last]: "Tell your broker now", [plus(o.last, 1).slice(0, 10)]: "Wait for your", [o.sell]: "Sell your", [plus(o.sell, 1).slice(0, 10)]: "No swap is open right now"};
+    for (const [day, words] of Object.entries(on)) {
+      await p.clock.setFixedTime(new Date(day + "T17:00:00Z")); await p.reload(); await p.waitForSelector("body[data-ready]");
+      const text = await p.innerText("#plain"); if (!text.includes(words)) out.push(`${day}: no "${words}"`);
+      if (Object.values(on).filter(w => text.includes(w)).length !== 1) out.push(`${day}: says more than one thing`);
+    }
+    say("a swap says the right thing on every day", o.first === true && o.buy === back(o.last, BASE.offers.buy_days) && !out.length, out.join("; ")); await p.context().close();
+  },
   async "an evil company name does nothing"() {
     const D = real(d => { for (const t of d.modes.long.tickets) { t.name = "<img src=x onerror=\"document.title='bad'\">"; t.why = ["</script><script>document.title='bad'</script>"]; } });
     const p = await open("evil", page("evil", D), {seed: L}); await p.waitForTimeout(150);
@@ -398,6 +433,7 @@ for (const [name, {w, like = "iPhone 13", before, typed = PHRASE, wrong, stop}] 
   await p.tap("[data-pick=long]"); await p.waitForSelector("nav.tabs");
   await p.evaluate(() => { window.most = 0; (function look() { window.most = Math.max(window.most, innerWidth, document.scrollingElement.scrollWidth); requestAnimationFrame(look); })(); });
   for (const t of ["board", "ideas", "booms", "ipos", "report", "settings", "tickets", "ideas"]) { await p.tap(`[data-go=${t}]`); await p.waitForSelector(`[data-go=${t}][aria-current]`); await p.waitForTimeout(120); }
+  await p.tap("[data-go=tickets]"); await p.tap("#plain [data-go=offers]"); await p.waitForSelector("h1:text('Special offers')"); await p.waitForTimeout(120); await p.tap("[data-go=ideas]"); await p.waitForSelector("[data-go=ideas][aria-current]");
   const full = p.viewportSize().width, most = await p.evaluate(() => window.most);
   if (most > full) wide.push(`${most} wide on a ${full} screen`);
   await p.locator("[data-stock]").first().tap(); await p.waitForSelector("#dlg[open]");

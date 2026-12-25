@@ -220,6 +220,7 @@ class World:
                 raw[n] |= {q: float(np.log1p(max(0, round(3 + 6 * raw[n][q])))) for q in ("offerings", "insider_selling")}       # these two are counts
             radar.save(store, raw, {}, dt.date.fromisoformat(mth))
         self.openings(store)
+        self.offers(store)
         store.set("suggested_themes", [dict(phrase="liquid cooling loops", companies=9, before=2), dict(phrase="synthetic aviation fuel", companies=6, before=1)])
 
 
@@ -238,6 +239,18 @@ class World:
         store.set("ipos", dict(day=str(end), at=f"{end}T06:20:00", missed=[], asked={}, dates_day=str(end), papers=dict(robot=way("Example Robots, Inc.", -12, newer=paper(-5)), old=way("Raven Circuits, Inc.", -112), new=way("Copper Labs, Inc.", -199)),
                                news=dict(think=dict(title="Made-up Minds talks to made-up banks about its IPO", url="https://example.com/banks", site="example.com", day=far(-9))),
                                dates=[dict(name="Sample Chat, Inc.", day=d(8), sym="CHAT", exchange="Example Exchange", price="21.00-24.00", usd=9e8), dict(name="Nowhere Airlines Corp", day=d(12), sym="NOWH", exchange="Example Exchange", price="14.00-16.00", usd=7e8)]))
+
+    def offers(self, store):
+        """A made-up swap that ends in some days, and two made-up offers that pay money."""
+        end = dt.date.fromisoformat(self.days[-1])
+        far, d = lambda n: str(end + dt.timedelta(n)), lambda n: str(cal.add_days(end, n))
+        a, b, x, y = [i for i in np.argsort(-self.usd[-1]) if np.isfinite(self.price[-1, i]) and self.price[-1, i] > 20][5:9]
+        now, one = lambda i: float(self.price[-1, i]), dict(raised=[], ratio=None, ratio_day=None, off=None, morning=False, moved=[], papers=[], first=True, filed=far(-14), url="https://example.com/offer")
+        both = {"one": one | dict(id="one", kind="swap", cik=9000000 + int(a), company=self.names[a], sym=self.syms[a], new=self.syms[b], daughter=self.names[b], per=1.0, dollar=1.0753, limit=round(1.1 * now(a) / now(b), 4),
+                                  end=d(8), planned=d(5), moved=[[far(-2), d(8)]], book="https://example.com/terms"),
+                "two": one | dict(id="two", kind="range", cik=9000000 + int(x), company=self.names[x], sym=self.syms[x], low=round(now(x) * 1.01, 1), high=round(now(x) * 1.1, 1), part=None, end=d(17), planned=d(17)),
+                "three": one | dict(id="three", kind="price", cik=9000000 + int(y), company=self.names[y], sym=self.syms[y], low=round(now(y) * 1.03, 1), high=round(now(y) * 1.03, 1), part=None, end=d(5), planned=d(5))}
+        store.set("special", dict(day=str(end), at=f"{end}T06:21:00", until=str(end), missed=None, seen=11, books=[], odd=[], offers=both))
 
 
 def small_market(**kw):

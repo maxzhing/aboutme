@@ -136,7 +136,7 @@ def market(store, cfg, until, keep=(), rows=ROWS, with_book=True):
     m.cik = {s: x.get("cik") for s, x in zip(syms, info)}
     index = store.get("sp500")
     if index and index["day"] <= until:
-        m.sp500 = np.isin(syms, index["syms"])
+        m.sp500 = np.isin(syms, index["syms"]) & ~np.isin(syms, cfg["short"]["not_sp500"])
     m.px_syms, m.px_close, m.px_avg = syms + ["SPY"], seen[cut], seen_avg[cut]
     if with_book:
         m.book = book(store, m, cfg)

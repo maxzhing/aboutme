@@ -9,7 +9,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | 2 Rider, short term, analysts | Built | Same 10 and 5 stocks as the starter kit on 12 month ends. The exact-answer and no-peeking tests pass |
 | 3 Skill test, time machine | Built and passing | Tables below |
 | 4 Accounts, brakes, ledger | Built | A demo year runs in 50 seconds, and changing one old byte is detected |
-| 5 App | Built, then redesigned | 62 states, each on phone and desktop, light and dark, plus the motion: `node tests/app_check.mjs` |
+| 5 App | Built, then redesigned | More than 90 states, each on phone and desktop, light and dark, plus the motion: `node tests/app_check.mjs` |
 | 6 News, Ripple, Crowd, Candles, X | Built | 48 hand-labeled headlines. FinBERT gets the tone right on 20 of 21 clear ones. X stops exactly at its cap, and spends nothing at 0 |
 | 7 Boom radar | Built, and run for real once | All 12 themes got a stage with evidence in 10 minutes. arXiv, Hacker News, Bluesky and USAspending answered |
 | 8 Learning | Built | A made-up year matches the trust formula. `engine/starter_brain.json` lists every exam |
@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,769 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,770 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -225,8 +225,33 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
-The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Three rounds
-looked for that, and a fourth one looked at stocks that every index fund has to sell. Each plan and pass rule was committed before the first result.
+The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Five rounds looked for that.
+Four failed and one passed. Each plan and pass rule was committed before the first result.
+
+**Sixteenth round: swaps with a rule for small owners. It passed** (`engine/lab_swaps.py`, 1 try). About once a year a big company gives away its shares of a daughter company and takes its own shares
+for them, usually $107 to $111 of new shares for every $100. Too many people want that, so everybody gets only a part, but in most of these swaps whoever owns fewer than 100 shares goes first and
+completely. The papers at the SEC have 36 since 2001. 33 have that rule, 29 have prices, and 26 were still worth it on the day to buy, 5 trading days before the end. After costs:
+
+| Swaps bought | Better than the fund | Average lead, in about 2½ weeks | t (3 was needed) | Until 2009 | 2010 to 2017 | 2018 to 2026 | Without the 3 best |
+|---|---|---|---|---|---|---|---|
+| 26 | 23 | +10.4% | 4.2 | +17.4% | +11.5% | +5.1% | +7.9% |
+
+How far a whole account would have been ahead of the fund each year since 2001, years without a swap included, and in brackets in the last 10 years. Never more than 99 shares:
+
+| In each swap | $5,000 | $10,000 | $20,000 |
+|---|---|---|---|
+| 10% of the money | +0.9% (+0.5%) | +1.0% (+0.6%) | +1.0% (+0.6%) |
+| 25% | +2.5% (+1.6%) | +2.5% (+1.7%) | +2.3% (+1.6%) |
+| 50% | +5.1% (+3.3%) | +4.5% (+3.3%) | +3.5% (+3.0%) |
+| All of it | +9.0% (+6.6%) | +7.0% (+5.9%) | +5.1% (+5.5%) |
+
+**What speaks against leaning on it:** there's only about one a year. Until 2016 all 15 were ahead, and since then 8 of 11, by 6.1% on average (t 1.3), so the last ten years alone prove nothing. The
+money is in one single stock for more than two weeks: McKesson fell 46% in March 2020, 24% more than the fund. Taxes and a broker's fees aren't in it, and not every broker offers it.
+
+**The lookout for the next one** (`engine/special.py`) goes through the SEC's new papers every morning, and the app says in plain words what to do and when. It was tried on all 33 old swaps, morning by
+morning, with their real papers: it found all 33, with the right last day and the right limit in all 33, the final number of new shares in 32, and the same day to buy as the tested rule in 32. (Once a
+new last day was in the news a day before it was at the SEC.) Of 12,183 old offer papers it takes 74 for swaps, all 36 real ones among them. In the others it finds no terms, so they only say "needs a
+look". On the real SEC it found Medtronic's swap the morning after it came out, and followed both new last days of Lennar's. Nothing that decides, grades or trades reads it.
 
 **Twelfth round: hundreds of small bets around days that are known long before** (`engine/lab_dates.py`, S&P 500 companies, 2007 to 2026, 3 tries):
 

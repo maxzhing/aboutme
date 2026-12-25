@@ -71,9 +71,9 @@ THE RESULT (December 25, 2026, one try and one run): PASSED, all four parts.
 
   What a whole account would have gained over the fund each year, years without an offer included (in the last 10 years):
                                   at most 10% in one offer     25%               50%               all of it
-    $5,000                        +0.9% (+0.5%)                +2.5% (+1.6%)     +5.1% (+3.3%)     +9.1% (+6.6%)
-    $10,000                       +1.0% (+0.6%)                +2.6% (+1.7%)     +4.5% (+3.3%)     +7.0% (+5.9%)
-    $20,000                       +1.0% (+0.6%)                +2.3% (+1.7%)     +3.5% (+3.0%)     +5.1% (+5.5%)
+    $5,000                        +0.9% (+0.5%)                +2.5% (+1.6%)     +5.1% (+3.3%)     +9.0% (+6.6%)
+    $10,000                       +1.0% (+0.6%)                +2.5% (+1.7%)     +4.5% (+3.3%)     +7.0% (+5.9%)
+    $20,000                       +1.0% (+0.6%)                +2.3% (+1.6%)     +3.5% (+3.0%)     +5.1% (+5.5%)
   Ahead in 14 years, behind in 2 (2022 and 2026), and 10 years had no offer. 99 shares are the most, so a bigger account gains less. "All of it" means one single stock for two and a half weeks:
   McKesson would have cost a $20,000 account $6,600 in that time, $3,500 more than the fund lost with the same money.
 

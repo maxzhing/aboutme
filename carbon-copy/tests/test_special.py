@@ -1,0 +1,268 @@
+"""Special offers: papers written by hand, no real company and no network."""
+import json
+import re
+from datetime import date, datetime, timedelta
+
+import numpy as np
+import pytest
+
+from engine import appdata, cal, cli, config, lab_swaps, special
+from engine.sources import Down, SourceError
+from engine.sources.sec import SECOffers
+from engine.store import Store
+from tests.test_sources import make
+
+NOW = datetime(2026, 9, 15, 6, 20, tzinfo=cal.ET)
+COVER = """<html><style>p{}</style><p>Schedule TO</p><p>Big Tools Inc. (Name of Subject Company)</p><p>Common Stock, par value $0.01 (Title of Class of Securities)</p>
+<p>""" + "The exchange offer is described in the prospectus, and the registration statement on Form S-4 of Little Tools Holdings, Inc. The banks are Example Bank. " * 12 + """Big Tools trades under the symbol "BIG".</p></html>"""
+BOOK = """<p>Big Tools is offering to exchange its shares of Little Tools common stock. For each $1.00 of Big Tools common stock accepted, you will receive approximately $1.08 of Little Tools common stock,
+subject to an upper limit of 4.5000 shares of Little Tools common stock for each share of Big Tools common stock. The exchange offer will expire at 12:00 midnight, New York City time, at the end of the day on October 9, 2026,
+unless it is extended. Shares delivered by a notice of guaranteed delivery must arrive before 5:00 p.m., New York City time, on October 13, 2026. If you own fewer than 100 shares and tender all of them, they will not be subject to proration.
+Big Tools trades under the symbol "BIG", and Little Tools under the symbol "LTL".</p>"""
+MONEY = """<p>Snack Co. (Name of Subject Company) Common Stock (Title of Class of Securities)</p>
+<p>Snack Co. offers to purchase for cash up to $15 million of shares of its common stock at a price not greater than $11.50 nor less than $10.00 per share. THE OFFER, PRORATION PERIOD AND WITHDRAWAL RIGHTS WILL EXPIRE AT 5:00 P.M.,
+NEW YORK CITY TIME, ON OCTOBER 14, 2026, UNLESS THE OFFER IS EXTENDED. We suggest that you exercise your options before the expiration, no later than 5:00 p.m., New York City time, on October 7, 2026.
+After the expiration of the offer as extended you may withdraw shares at any time after 12:00 midnight, New York City time, on November 10, 2026. First, we will purchase all odd lots of fewer than 100 shares. The stock trades under the symbol "SNCK".</p>"""
+
+
+class SEC:
+    """Stands in for the SEC: the papers of each day, what is in them, and what a company hands in later."""
+    def __init__(self, down_from=None, odd=(), slow=0):
+        self.lists = {"2026-09-14": [("S-4", "Little Tools Holdings, Inc.", 2, "book"), ("424B3", "Example Bank Corp", 3, "bank"), ("SC TO-I", "BIG TOOLS INC", 1, "swap"), ("SC TO-I", "Nobody Trades This Fund", 8, "fund")],
+                      "2026-09-16": [("SC TO-I", "SNACK CO /DE/", 4, "money")]}
+        self.docs = dict(swap=[("SC TO-I", COVER)], money=[("SC TO-I", MONEY)], fund=[("SC TO-I", MONEY)])
+        self.pages = dict(book=BOOK, bank="<p>Notes of a bank</p>")
+        self.after = {1: [], 4: []}
+        self.down_from, self.odd, self.asked, self.time, self.slow = down_from, odd, [], 0.0, slow
+
+    def clock(self):
+        self.time += self.slow
+        return self.time
+
+    def ready(self):
+        return None
+
+    def days(self, after, until):
+        return sorted(d for d in self.lists if str(after) < d <= str(until))
+
+    def papers(self, day, forms):
+        if self.down_from and day >= self.down_from:
+            raise Down("SEC EDGAR didn't answer")
+        return [r for r in self.lists[day] if r[0] in forms]
+
+    def documents(self, cik, paper):
+        self.asked.append(paper)
+        if paper in self.odd:
+            raise SourceError("HTTP 404")
+        return self.docs[paper]
+
+    def later(self, cik, after, until, forms):
+        if "425" in forms:
+            return sorted((d, "425", n, n) for d, n, page in self.after[cik] if str(after) <= d <= str(until))
+        return [(d, f, n, n) for d, rows in self.lists.items() for f, _, c, n in rows if c == cik and str(after) <= d <= str(until)]
+
+    def get(self, page, raw=False):
+        if not self.pages[page]:
+            raise SourceError("HTTP 503")
+        return self.pages[page].encode()
+
+    def say(self, cik, day, text):
+        n = f"{day}-{len(self.after[cik])}"
+        self.after[cik].append((day, n, text))
+        self.docs[n] = [("425", f"<p>{text}</p>")]
+
+
+PRICES = (("BIG", 80.0), ("LTL", 20.0), ("SNCK", 9.9))
+
+
+@pytest.fixture
+def store(home):
+    s = Store()
+    s.put("companies", [dict(sym="BIG", cik=1, name="Big Tools Inc. Common Stock"), dict(sym="LTL", cik=2, name="Little Tools Holdings, Inc. Class A Common Stock"), dict(sym="SNCK", cik=4, name="Snack Co."), dict(sym="GONE", cik=8, name="Gone")])
+    s.put("prices", [dict(sym=k, day=str(d), c=v, src="massive") for k, v in PRICES for d in cal.range_days(date(2026, 9, 1), date(2026, 9, 14))] + [dict(sym="GONE", day="2026-01-05", c=9.0, src="massive")])
+    return s
+
+
+def go(store, cfg, q, day, said=None):
+    """The morning of one day: the look, and what the app then shows."""
+    now = datetime(*map(int, day.split("-")), 6, 20, tzinfo=cal.ET)
+    store.put("prices", [dict(sym=k, day=str(cal.prev_day(now.date())), c=v, src="massive") for k, v in PRICES])
+    special.look(store, cfg, now, (said if said is not None else []).append, q)
+    return special.build(store, cfg, now)
+
+
+def test_what_a_prospectus_says():
+    x = special.swap(special.plain(BOOK))
+    assert (x["dollar"], x["limit"], x["ratio"], x["end"], x["morning"], x["first"]) == (1.08, 4.5, None, "2026-10-09", False, True)
+    assert special.tickers(special.plain(BOOK)) == ["BIG", "LTL"] and special.partner(special.plain(BOOK)) is None
+    assert special.swap("Tenders get a 7% discount to the average price. The offer expires at 8:00 a.m. on July 1, 2025.") | dict(first=0) == dict(dollar=1.0753, limit=None, ratio=None, end="2025-07-01", morning=True, first=0)
+    assert special.swap("You get 0.8460 shares of Little for each of your shares.")["ratio"] == .846                                # without a discount it's a fixed number
+    assert special.partner("each share of Newco will be converted into the right to receive 1.2970 shares of Partner") == 1.297
+    assert special.partner("In the Merger, each issued and outstanding NEWCO common share will be converted into the right to receive one share of Partner") == 1.0
+
+
+def test_what_an_offer_of_money_says():
+    read = lambda text, name="Snack Co.": special.money([("SC TO-I", special.plain(text))], name, "2026-09-16")
+    x = read(MONEY)
+    assert (x["kind"], x["low"], x["high"], x["end"], x["first"], x["held"]) == ("range", 10.0, 11.5, "2026-10-14", True, None)
+    one = read(MONEY.replace("a price not greater than $11.50 nor less than $10.00 per share", "a purchase price of $6.6609 per share"))
+    assert (one["kind"], one["low"], one["high"]) == ("price", 6.6609, 6.6609)                                                     # and not the $15 million
+    fund = read(MONEY.replace("Snack Co. offers", "The fund offers").replace("at a price not greater than $11.50 nor less than $10.00 per share", "at 98% of the net asset value per share"), "Example Fund, Inc.")
+    assert (fund["kind"], fund["part"], fund["low"]) == ("fund", 98.0, None)
+    same = MONEY.replace("First, we will purchase all odd lots of fewer than 100 shares.", "Odd lots are subject to the same proration, and first come other tenders.")
+    assert not read(same)["first"] and not read(MONEY.replace("First, we will purchase all odd lots of fewer than 100 shares.", ""))["first"]
+    assert read(MONEY.replace("all odd lots of fewer than 100 shares", "all odd lots of holders who as of September 1, 2026 owned fewer than 100 shares"))["held"]          # too late for new owners
+
+
+def test_only_offers_for_normal_shares_count():
+    top = lambda name: f"Schedule TO (Name of Subject Company) {name} (Title of Class of Securities)"
+    assert special.shares(top("Common Stock, $0.01 par value")) and special.shares(top("American Depositary Shares")) and special.shares("no first page at all")
+    assert not special.shares(top("Warrants to purchase common stock")) and not special.shares(top("6% Convertible Notes")) and not special.shares(top("Series A Preferred Stock"))
+    assert special.pays_shares(special.plain(COVER)) and not special.pays_shares(special.plain(MONEY))
+    assert special.named("OLIN CORP", "Olin Corporation and Olin") == 2 and special.named("RALCORP HOLDINGS INC /MO", "Ralcorp Holdings, Inc.") == 1 and not special.named("Apple Inc.", "a pineapple") and not special.named("3 Co", "3 shares")
+
+
+def offer(**kw):
+    return dict(kind="swap", filed="2026-09-14", planned="2026-10-09", end="2026-10-09", morning=False, moved=[], limit=4.5, raised=[], ratio=None, ratio_day=None, off=None, dollar=1.08, per=1.0) | kw
+
+
+def test_later_papers():
+    o = offer()
+    limit_day = "The final exchange ratio cannot be more than the upper limit of 4.5000 shares."
+    special.follow(o, limit_day, "2026-09-14")
+    assert o["ratio"] is None                                                                                                      # it's the limit, and not the final number yet
+    special.follow(o, "If the limit counts, the offer will automatically be extended to 11:59 p.m. on October 14, 2026.", "2026-09-20")
+    special.follow(o, "The notice of guaranteed delivery expires at 5:00 p.m. on October 13, 2026.", "2026-09-21")
+    assert o["end"] == "2026-10-09" and not o["moved"]                                                                             # neither moves the end
+    special.follow(o, "Big Tools increases the upper limit to 4.9000 shares.", "2026-09-22")
+    assert o["limit"] == 4.9 and o["raised"] == [["2026-09-22", 4.9]]
+    special.follow(o, "The final exchange ratio is 4.7123 shares of Little Tools.", "2026-10-07")
+    assert (o["ratio"], o["ratio_day"]) == (4.7123, "2026-10-07")
+    special.follow(o, "Big Tools extended the exchange offer until 11:59 p.m., New York City time, on October 23, 2026.", "2026-10-08")
+    assert o["end"] == "2026-10-23" and o["moved"] == [["2026-10-08", "2026-10-23"]] and o["ratio"] is None                        # the number is worked out anew
+    special.follow(o, "Big Tools has terminated the exchange offer.", "2026-10-12")
+    assert o["off"] == "2026-10-12"
+    fixed = offer(ratio=.846, limit=None, dollar=None)
+    special.follow(fixed, "The offer was extended to 5:00 p.m. on October 16, 2026.", "2026-10-01")
+    assert fixed["ratio"] == .846 and fixed["end"] == "2026-10-16"
+
+
+def test_the_days_and_the_worth_follow_the_tested_rule(cfg):
+    c, days = cfg["special"], np.array([str(d) for d in cal.range_days(date(2000, 12, 1), date(2026, 12, 24))], "datetime64[D]")
+    assert (c["buy_days"], c["sell_days"], c["least"]) == (lab_swaps.EARLY, lab_swaps.SELL, lab_swaps.EDGE)
+    n = 0
+    for r in lab_swaps.table():
+        o = offer(filed=str(r["filed"]), planned=str(r["ends"]), end=str(r["moves"][-1][1] if r["moves"] else r["ends"]), morning=bool(r["morning"]), moved=[[str(a), str(b)] for a, b in r["moves"]])
+        i, last = lab_swaps.buying_day(r, days), lab_swaps.last_day(days, o["end"], r["morning"])
+        assert special.buying(o, c) == (None if i is None else str(days[i])), r["company"]
+        assert str(special.last_day(o, o["end"])) == str(days[last]) and str(cal.add_days(special.last_day(o, o["end"]), c["sell_days"])) == str(days[last + lab_swaps.SELL]), r["company"]
+        n += bool(o["moved"])
+    assert n > 3                                                                                                                   # some of them really had moved
+    assert special.buying(offer(planned="2026-09-18"), c) is None                                                                  # it ends too soon
+    assert special.value(offer(), 80.0, 20.0) == [1.08, 1.08] and special.value(offer(), 80.0, 18.0) == [1.0125, 1.0125]           # the promise, and the limit
+    assert special.value(offer(ratio=4.2), 80.0, 20.0) == [1.05, 1.05] and special.value(offer(limit=2.9, per=1.5), 80.0, 20.0) == [1.08, 1.08]                    # a partner's shares: 2.9 x 1.5 of them at most
+    assert special.value(offer(limit=45.0, dollar=None, ratio=45.0), 80.0, 20.0) is None                                           # that can't be right
+    assert special.value(dict(kind="range", low=10.0, high=11.5), 9.9, None) == [1.0101, 1.1616]
+
+
+def test_a_swap_from_its_first_paper_to_its_last_day(cfg, store):
+    q, said = SEC(), []
+    b = go(store, cfg, q, "2026-09-15", said)
+    o = b["swaps"][0]
+    assert (o["sym"], o["new"], o["name"], o["partner"], o["end"], o["first"], o["worth"]) == ("BIG", "LTL", "Big Tools", "Little Tools", "2026-10-09", True, [1.08, 1.08])
+    assert (o["buy"], o["last"], o["sell"], o["price"], o["day"]) == ("2026-10-02", "2026-10-09", "2026-10-20", 80.0, "2026-09-14")
+    assert said == ["Looked for special offers. Open: 1 that swap shares, 0 that pay money."] and "fund" not in q.asked             # nobody can buy that fund on the stock market
+    n = len(q.asked)
+    assert go(store, cfg, q, "2026-09-15") == b and len(q.asked) == n                                                               # once a morning
+    q.say(1, "2026-10-05", "Big Tools extended the exchange offer until 11:59 p.m., New York City time, on October 16, 2026.")
+    o = go(store, cfg, q, "2026-10-06")["swaps"][0]
+    assert o["moved"] and (o["buy"], o["last"], o["sell"]) == ("2026-10-02", "2026-10-16", "2026-10-27")                            # who bought on October 2 keeps going
+    q.say(1, "2026-10-14", "The final exchange ratio is 4.3210 shares.")
+    b = go(store, cfg, q, "2026-10-15")
+    assert b["swaps"][0]["ratio"] == 4.321 and b["cash"] == [] and store.get("special")["seen"] == 2                                # the other offer ended on October 14
+    assert go(store, cfg, q, "2026-10-28")["swaps"] and not go(store, cfg, q, "2026-11-03")["swaps"] and "swap" in store.get("special")["offers"]
+
+
+def test_the_offer_of_money(cfg, store):
+    b = go(store, cfg, SEC(), "2026-09-17")
+    x = b["cash"][0]
+    assert (x["name"], x["sym"], x["low"], x["high"], x["last"], x["worth"]) == ("Snack", "SNCK", 10.0, 11.5, "2026-10-14", [1.0101, 1.1616]) and b["cheap"] == 0
+    store.put("prices", [dict(sym="SNCK", day="2026-09-17", c=3.0, src="massive")])
+    b = special.build(store, cfg, NOW + timedelta(3))
+    assert not b["cash"] and b["cheap"] == 1                                                                                       # the stock costs too little for the owner's broker
+    assert not special.build(store, cfg, NOW + timedelta(40))["cash"]
+
+
+def test_a_prospectus_that_comes_later(cfg, store):
+    q = SEC()
+    late = q.lists["2026-09-14"].pop(0)
+    b = go(store, cfg, q, "2026-09-15")
+    assert b["swaps"][0]["end"] is None and b["swaps"][0]["worth"] is None and b["swaps"][0]["first"] is False
+    q.lists["2026-09-17"] = [late]
+    q.lists = dict(sorted(q.lists.items()))
+    o = go(store, cfg, q, "2026-09-18")["swaps"][0]
+    assert (o["new"], o["end"], o["buy"]) == ("LTL", "2026-10-09", "2026-10-02")
+
+
+def test_a_prospectus_that_cannot_be_opened(cfg, store):
+    q, text = SEC(), BOOK
+    q.pages["book"] = None                                                                                                         # the page is there, but nothing comes back
+    o = go(store, cfg, q, "2026-09-15")["swaps"][0]
+    assert o["end"] is None and store.get("special")["odd"] == []
+    q.pages["book"] = text
+    assert go(store, cfg, q, "2026-09-16")["swaps"][0]["end"] == "2026-10-09"                                                       # so it's tried again the next morning
+
+
+def test_trouble_at_the_sec(cfg, store):
+    q, said = SEC(down_from="2026-09-16"), []
+    b = go(store, cfg, q, "2026-09-17", said)
+    assert "didn't answer" in b["missed"] and b["day"] is None and len(b["swaps"]) == 1 and "didn't fully answer" in said[0]        # what it read before that stays
+    b = go(store, cfg, SEC(), "2026-09-17")
+    assert b["missed"] is None and b["day"] == "2026-09-17" and len(b["swaps"]) == len(b["cash"]) == 1                              # and the next look goes on from there
+    s2 = SEC(odd=("money",))
+    store.set("special", None)
+    b = go(store, cfg, s2, "2026-09-17")
+    assert [y["company"] for y in b["odd"]] == ["SNACK CO /DE/"] and len(b["swaps"]) == 1 and b["missed"] is None                   # one odd paper doesn't stop the others
+    store.set("special", None)
+    b = go(store, cfg, SEC(slow=200), "2026-09-17")
+    assert "too long" in b["missed"] and b["day"] is None                                                                          # it can't hold up the morning
+
+
+def test_it_never_stops_a_run_and_never_decides(cfg, store, monkeypatch):
+    monkeypatch.setattr(special, "look", lambda *a, **k: 1 / 0)
+    said = []
+    cli.watch(store, cfg, NOW, said.append)
+    assert len(said) == 2 and "special offers" in said[1] and "ZeroDivisionError" in said[1]
+    store.set("special", dict(day="2026-09-15", offers=dict(a=offer(id="a", sym=None, end=None), b=dict(kind="swap"))))
+    assert len(appdata.special.build(store, cfg, NOW)["swaps"]) < 2                                                                 # a broken one can't take the page down
+    for f in ("rider", "short", "analysts", "score", "picks", "skeptic", "core", "market", "run", "learn", "brakes", "daytime", "answers", "account", "gather"):
+        p = config.ROOT / "engine" / f"{f}.py"
+        assert not p.exists() or not re.search(r"import [^\n]*\bspecial\b|get\(.special.\)", p.read_text(encoding="utf-8")), f
+
+
+def test_the_sec_lists_and_papers(cfg, home, monkeypatch):
+    monkeypatch.setenv("CONTACT_EMAIL", "someone@example.com")
+    idx = "Description: Master Index\n\nCIK|Company Name|Form Type|Date Filed|File Name\n-----\n1|BIG TOOLS INC|SC TO-I|20260914|edgar/data/1/0000000001-26-000001.txt\n1|BIG TOOLS INC|SC TO-I|20260914|edgar/data/1/0000000001-26-000001.txt\n9|X|10-K|20260914|edgar/data/9/x.txt\n"
+    paper = "<SEC-DOCUMENT>\n<DOCUMENT>\n<TYPE>SC TO-I\n<SEQUENCE>1\n<TEXT>\n<p>Hello</p>\n</TEXT>\n</DOCUMENT>\n<DOCUMENT>\n<TYPE>GRAPHIC\n<TEXT>\nbegin 644 a.jpg\n</TEXT>\n</DOCUMENT>\n<DOCUMENT>\n<TYPE>EX-99\n<TEXT>\n<PDF>\nx\n</PDF>\n</TEXT>\n</DOCUMENT>\n"
+    recent = dict(filingDate=["2026-10-05", "2026-10-01", "2026-09-14"], form=["425", "8-K", "SC TO-I"], accessionNumber=["0000000001-26-000009", "b", "c"], primaryDocument=["pr.htm", "x", "y"])
+    import httpx
+    s, web = make(SECOffers, cfg, {"QTR3/index.json": dict(directory=dict(item=[dict(name=n) for n in ("master.20260911.idx", "master.20260914.idx", "form.20260914.idx", "master.20260915.idx")])), "QTR4/index.json": dict(directory=dict(item=[])),
+                                   "CIK0000000001.json": dict(filings=dict(recent=recent))})
+    assert s.days("2026-09-11", "2026-10-02") == ["2026-09-14", "2026-09-15"]
+    assert s.later(1, "2026-09-14", "2026-12-01", ("SC TO-I/A", "425")) == [("2026-10-05", "425", "0000000001-26-000009", "https://www.sec.gov/Archives/edgar/data/1/000000000126000009/pr.htm")]
+    texts = {"master.20260914.idx": idx, "0000000001-26-000001.txt": paper}
+    s.client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text=texts[r.url.path.rsplit("/", 1)[-1]])))
+    assert s.papers("2026-09-14", ("SC TO-I",)) == [("SC TO-I", "BIG TOOLS INC", 1, "0000000001-26-000001")]
+    docs = s.documents(1, "0000000001-26-000001")
+    assert [k for k, _ in docs] == ["SC TO-I"] and special.plain(docs[0][1]) == "Hello"
+
+
+def test_the_numbers_on_the_page_are_the_ones_of_the_test():
+    e = json.loads((config.ROOT / "engine/exams.json").read_text(encoding="utf-8"))
+    x = e["swaps"]
+    leads, year = [r[3] for r in x["rows"]], lambda a, b: [r[3] for r in x["rows"] if a <= r[0] <= b]
+    assert x["n"] == len(leads) and x["won"] == sum(v > 0 for v in leads) and abs(x["lead"] - np.mean(leads)) < 1e-3
+    assert x["early"] == [len(year(0, 2016)), sum(v > 0 for v in year(0, 2016))] and x["late"][:2] == [len(year(2017, 9999)), sum(v > 0 for v in year(2017, 9999))] and abs(x["late"][2] - np.mean(year(2017, 9999))) < 1e-3
+    assert {r[1] for r in x["rows"]} <= {r["company"] for r in lab_swaps.table()} and [s[0] for s in x["sizes"]] == [5000, 10000, 20000]
+    row = next(r for r in e["rows"] if r["name"].startswith("Swap offers"))
+    assert row["verdict"] == "good" and f"{x['n']} swaps" in row["result"] and f"{x['lead']:.1%}" in row["result"] and f"{x['late'][1]} of {x['late'][0]} since 2017" in row["say"]

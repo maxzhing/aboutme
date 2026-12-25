@@ -82,7 +82,7 @@ If the newest memory is ever damaged, the next run uses the copy before it, as l
 | `carbon backtest` | Both accounts on real old prices, next to 1,000 random pickers. Always labeled "past-data test" |
 | `carbon research` | Tries a few new ideas on 60 years of data. Every try is written down |
 | `carbon train` | Refits the starting brain on all past data, after the exams |
-| `uv run pytest` | About 200 tests, in about a minute |
+| `uv run pytest` | About 400 tests, in about two minutes |
 | `node tests/app_check.mjs` | Every screen, on phone and desktop, light and dark. It needs `carbon demo --no-open` and Playwright first |
 
 ## Where things are
@@ -91,6 +91,8 @@ If the newest memory is ever damaged, the next run uses the copy before it, as l
 |---|---|
 | `config.toml` | Every number and limit, with what it means. The learning part never changes it |
 | `ipos.toml` | The famous companies it follows on their way to the stock market, and what was said about them, with links |
+| `engine/special.py` | The lookout for special offers: it reads the SEC's new papers every morning and only shows what it finds |
+| `engine/lab*.py` | The tests of new ideas, each with its plan, its pass rule and its result. On GitHub, the **Lab** button runs the ones that need the SEC |
 | `themes.toml`, `voices.toml` | The booms it watches and the official accounts it reads when X is on |
 | `engine/` | The AI: sources, analysts, accounts, learning, ledger |
 | `app/` | The app, one file with no outside requests |

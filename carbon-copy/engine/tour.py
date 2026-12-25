@@ -21,11 +21,13 @@ WALK = """<script>
   if (!document.body.dataset.ready) bad.push("page: it never started" + (document.body.dataset.broke ? ", " + document.body.dataset.broke : ""));
   else {
     if (document.body.dataset.broke) bad.push("page: " + document.body.dataset.broke);
+    for (const t of document.getElementById("plain") ? ["offers", "ipos"] : []) step(`first page ${t}`, () => { if (!tap(`#plain [data-go=${t}]`)) throw Error("no button"); if (document.getElementById("plain") || document.getElementById("main").textContent.trim().length < 200) throw Error("it didn't open"); if (!tap("main [data-go=tickets]")) throw Error("no way back"); });
     step("choose", () => tap("[data-pick=long]"));
     const empty = !document.querySelector("nav.tabs") && document.getElementById("main").textContent.trim().length > 40;          /* a first run without any data has no screens yet */
     for (const mode of empty ? [] : ["long", "short"]) {
       step(mode, () => tap(`[data-mode=${mode}]`));
       for (const t of ["tickets", "board", "ideas", "booms", "ipos", "report", "settings"]) step(`${mode} ${t}`, () => { if (!tap(`[data-go=${t}]`)) throw Error("no button"); if (document.getElementById("main").textContent.trim().length < 40) throw Error("it is empty"); });
+      step(`${mode} offers`, () => { tap("[data-go=tickets]"); if (!tap("[data-go=offers]")) throw Error("no button"); if (document.getElementById("main").textContent.trim().length < 400) throw Error("it is empty"); });
       step(`${mode} hours`, () => { tap("[data-go=board]"); if (tap('[data-hall="1"]')) tap('[data-hall="0"]'); for (let i = 0; i < 80 && document.querySelector('[aria-label="The day before"]:not([disabled])'); i++) tap('[aria-label="The day before"]'); });
       step(`${mode} stocks`, () => { tap("[data-go=ideas]"); for (const s of [...new Set(all("[data-stock]").map(e => e.dataset.stock))].slice(0, 12)) { tap(`[data-stock="${s}"]`); tap("[data-act=close]"); } });
       step(`${mode} copy`, () => { tap("[data-go=tickets]"); if (tap("[data-copy]")) { tap(".ask .main"); tap("[data-undo]"); } });
