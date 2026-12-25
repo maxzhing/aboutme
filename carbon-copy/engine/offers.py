@@ -1,7 +1,7 @@
 """The third practice account: it does nothing but special offers, by the days and prices of the tested rules. So everybody can see whether those rules still work on real prices.
 
-It has practice money of its own, and what isn't in an offer waits in the S&P 500 fund. Next to it runs the same money that only sits in that fund. One offer never gets more than `part` of its money. A tenth
-is what the two other accounts allow too. A bigger part is the owner's decision.
+It has practice money of its own, and what isn't in an offer waits in the S&P 500 fund. Next to it runs the same money that only sits in that fund. One offer never gets more than `part` of its money. The owner
+started it on December 25, 2026, and chose half. The two other accounts never put more than a tenth into one stock.
 
 `step` is the last thing in a morning run, after the look at the SEC's new papers:
  1. It works through every trading day that became public since the last run: splits and dividends, the orders that were written down before that day, the money of offers that are over, the value at the close.

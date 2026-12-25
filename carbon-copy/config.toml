@@ -142,9 +142,9 @@ after_days        = 14        # how long it still reads new papers after the end
 keep_days         = 60        # when an offer that paid money is forgotten
 
 [offers]                      # the third practice account: it does nothing but special offers (engine/offers.py)
-on                = false     # the owner starts it. Switched off again, it finishes the offers it's in and buys nothing new
+on                = true      # the owner started it on December 25, 2026. Switched off again, it finishes the offers it's in and buys nothing new
 start             = 5000      # pretend dollars
-part              = 0.10      # most in one offer, like max_position. More than a tenth is the owner's decision
+part              = 0.50      # most in one offer. The owner chose half. The two other accounts keep their tenth (max_position)
 shares            = 99        # most shares in one offer, because only owners of fewer than 100 go first
 
 [sources]                     # seconds to wait between two calls, kept a little slower than each site's limit

@@ -152,7 +152,7 @@ def cmd_demo(a):
         shutil.rmtree(home)                                         # made-up data only, in a folder of its own
     os.environ["CARBON_HOME"] = str(home)
     cfg, s = config.load(), Store()
-    cfg["offers"]["on"] = True                                      # the sample app shows every part of the app, also the account that the owner hasn't started yet
+    cfg["offers"]["on"] = True                                      # the sample app shows every part of the app, also an account that the owner has switched off
     print("Making a year of made-up trades. This takes about a minute.")
     w, _ = demo.play(s, cfg, days=a.days, say=print)
     now = demo.mornings(w.days[-1], cal.as_date(w.days[-1]) + timedelta(1))[-1]

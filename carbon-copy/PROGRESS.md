@@ -304,8 +304,8 @@ and all 7 that were called off. Four have two prices for two kinds of shares, on
 the end it read in 375 of 405, all of them right. The app then says one thing for each day: wait for the day to buy, buy for at most so much, too expensive, tell the broker, sell on the market instead, or wait
 for the money. A test checks the day, the highest price and the later days against the tested rule for more than 400 lines of the old table.
 
-**The third practice account** (`engine/offers.py`) does nothing but these offers: $5,000 of its own, a tenth of it at most in one offer, never more than 99 shares, and the rest in the fund. **It's built and
-switched off, because the owner starts it.** Tried on the old offers as if it had run every morning since 2001: of the 260 that were worth buying it bought 259 (one has no earlier price in our files), and all
+**The third practice account** (`engine/offers.py`) does nothing but these offers: $5,000 of its own, never more than 99 shares, and the rest in the fund. **The owner started
+it on December 25, 2026, with at most half of its money in one offer.** Its first day is Monday, December 28. The first offer that it can buy is Gran Tierra on January 11. Tried on the old offers as if it had run every morning since 2001: of the 260 that were worth buying it bought 259 (one has no earlier price in our files), and all
 259 ended the same way as in the tests, at most 0.06% apart. Here the account keeps what it earns, so it's soon so big that 99 shares hardly matter any more. That's the honest picture for an account that grows:
 
 | Most in one offer, $5,000 at the start | Lead a year since 2001 | Last 10 years | Since 2023 | Years ahead |

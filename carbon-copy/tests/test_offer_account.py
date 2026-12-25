@@ -31,7 +31,7 @@ def told(o, day):
 
 @pytest.fixture
 def cfg(cfg):
-    cfg["offers"] = dict(cfg["offers"], on=True)
+    cfg["offers"] = dict(cfg["offers"], on=True, part=.1)                # the results in this file are worked out by hand for a tenth
     return cfg
 
 
@@ -118,8 +118,6 @@ def test_it_never_uses_a_price_from_the_future(cfg, home):
 
 
 def test_how_much_goes_into_one_offer(cfg, home):
-    start, part = cfg["offers"]["start"], cfg["offers"]["part"]
-    assert (start, part, cfg["offers"]["shares"]) == (5000, .1, 99) and part <= cfg["account"]["max_position"]  # what is in the settings stays inside the limit of the other accounts
     cfg["offers"]["part"] = .5
     a = play(world(dict(SNCK=9.5)), cfg, [OFFER])
     assert a["did"][0]["n"] == 99                                        # owners of fewer than 100 shares go first
@@ -267,9 +265,10 @@ def test_off_paused_and_switched_off_again(cfg, home):
     assert of(a, "id", "what") == [("x", "bought"), ("x", "paid")] and offers.show(s, cfg)["on"] is False       # it finishes what it began, and starts nothing new
 
 
-def test_the_settings_keep_it_off():
-    """The owner starts it, and nobody else. The learning part never writes to that file."""
-    assert config.load(config.ROOT / "config.toml")["offers"]["on"] is False
+def test_the_settings_are_the_owners():
+    """The owner started it on December 25, 2026, with at most half of its money in one offer. Nobody else changes that, and the learning part never writes to that file. The two other accounts keep their tenth."""
+    c = config.load(config.ROOT / "config.toml")
+    assert [c["offers"][k] for k in ("on", "start", "part", "shares")] == [True, 5000, .5, 99] and c["account"]["max_position"] == .1
 
 
 def test_the_other_accounts_never_see_it(cfg, home):
