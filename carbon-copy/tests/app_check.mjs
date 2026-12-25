@@ -288,6 +288,22 @@ const acts = {
     say("start now leads to the round", await q.locator("[data-mode=short]").getAttribute("aria-pressed") === "true" && await q.evaluate(() => !!document.activeElement.closest("#round")) && await q.locator("[data-round]").count() > 3);
     await q.context().close();
   },
+  async "why it's ahead or behind, counted by hand"() {                    /* the engine's own numbers first, then made-up ones with a known answer */
+    const out = [], usd = v => "$" + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), signed = v => (v > 0 ? "+" : "−") + usd(v), NAMES = {short: "Short term", long: "Long term"};
+    const read = async (name, change) => { const p = await open(name, page(name, real(change)), {seed: S}), t = (await p.innerText("#plain")).replace(/\s+/g, " "); await p.context().close(); return t; };
+    const calm = D => { D.today = null; }, text = await read("why", calm);
+    for (const k of ["short", "long"]) {
+      const m = BASE.modes[k], g = m.value - m.bench, by = {}; for (const h of m.holdings) by[h.sym] = (by[h.sym] || 0) + h.made - h.fund_made;
+      const list = Object.entries(by).filter(([, d]) => d * g > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); let sum = 0, n = 0; while (n < Math.min(3, list.length) && sum < Math.abs(g) / 2) sum += Math.abs(list[n++][1]);
+      const names = list.slice(0, n).map(([s, d]) => `${s} (${signed(d)})`), want = `${NAMES[k]} is ${usd(g)} ${g > 0 ? "ahead of" : "behind"} the S&P 500 fund${sum >= Math.abs(g) / 2 ? `, mostly because of ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]}` : ""}.`;
+      if (!text.includes(want)) out.push(`no "${want}"`);
+    }
+    const four = (...d) => D => { calm(D); const m = D.modes.short, h = m.holdings[0]; m.holdings = d.map((x, i) => ({...h, sym: "ABCD"[i] + "X", put: 4000, fund_made: 40, made: x === null ? 5 : 40 + x, ...(x === null && {fund_made: null})})); m.bench = 20100; m.value = 20100 + d.reduce((a, x) => a + x, 0); };
+    for (const [name, change, want, not] of [["two", four(-88, -59, 6, 7), "Short term is $134.00 behind the S&P 500 fund, mostly because of AX (−$88.00). "], ["even", four(-30, -30, -30, -30), "Short term is $120.00 behind the S&P 500 fund, mostly because of AX (−$30.00) and BX (−$30.00). "],
+      ["ahead", four(90, 20, -30, -20), "Short term is $60.00 ahead of the S&P 500 fund, mostly because of AX (+$90.00). "], ["old", D => { four(10, 10, 10, 10)(D); D.modes.short.value += 500; }, "Short term is $540.00 ahead of the S&P 500 fund. ", "Short term is $540.00 ahead of the S&P 500 fund,"],
+      ["unknown", four(-50, null), "Short term is $50.00 behind the S&P 500 fund, mostly because of AX (−$50.00). ", "NaN"], ["level", four(.2, .1), "Short term is level with the S&P 500 fund. "]]) { const t = await read("why-" + name, change); if (!t.includes(want) || not && t.includes(not)) out.push(`${name}: ${t.slice(t.indexOf("Short term is"), t.indexOf("Short term is") + 160)}`); }
+    say("why it's ahead or behind, counted by hand", !out.length, out.join("; "));
+  },
   async "how good it is, counted by hand"() {
     const read = p => p.evaluate(() => { const h = [...document.querySelectorAll("#plain h3.how")].pop(), part = []; for (let e = h.nextElementSibling; e; e = e.nextElementSibling) part.push(e); const text = part.map(e => e.innerText).join("\n");
       return {verdict: part[0].textContent, cells: [...document.querySelectorAll("#plain .how ~ .three:not(.fair) div")].map(d => d.innerText.replace(/\s+/g, " ").trim()), text, tables: part.filter(e => e.tagName === "TABLE").map(t => [...t.rows].slice(1).map(r => [...r.cells].map(c => c.innerText.replace(/\s+/g, " ").trim())))}; });

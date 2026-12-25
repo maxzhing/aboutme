@@ -123,12 +123,19 @@ ${own.length ? `<details><summary>What each stock made or lost</summary><table><
     if (!on.length) return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p>Each version starts with ${money} of practice money. The graph starts with the first buys.</p>${part(howGood, "How good it is")}${foot}</section>`;
     const now = Object.fromEntries(on.map(k => [k, z(j.lines[k])])), fund = now[j.fund], n = j.days.length, newest = on.map(k => now[k]).sort((a, c) => c.x - a.x)[0];
     const total = (name, c, v) => `<div><dt>${KEY(c)}${name}</dt><dd class="${tone(Math.round((v - base) * 100))}">${cents(v - base)}<small>Total return ${signed(v / base - 1)}</small><small>${money} is now ${usd(v)}</small></dd></div>`;
-    const race = k => { const g = now[k].v - now[k].f; return Math.abs(g) < .5 ? `${NAME[k]} is level with the S&amp;P 500 fund` : `${NAME[k]} is <b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b> the S&amp;P 500 fund`; };
+    /* why it's ahead or behind: the fewest stocks that explain at least half of it, and nothing if the stocks it owns now don't */
+    const cause = k => {
+      const g = now[k].v - now[k].f, side = Math.sign(g), top = [];
+      let rest = Math.abs(g) / 2;
+      for (const x of owns(k).map(x => ({sym: x.sym, d: x.made - x.fund})).filter(x => x.d * side > .005).sort((a, b) => side * (b.d - a.d)).slice(0, 3)) if (rest > 0) { top.push(x); rest -= x.d * side; }
+      return Math.abs(g) < .5 || rest > 0 ? "" : `, mostly because of ${and(top.map(x => `${esc(x.sym)} <span class="num">(${cents(x.d)})</span>`))}`;
+    };
+    const race = k => { const g = now[k].v - now[k].f; return Math.abs(g) < .5 ? `${NAME[k]} is level with the S&amp;P 500 fund` : `${NAME[k]} is <b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b> the S&amp;P 500 fund${cause(k)}`; };
     const fell = k => drop(j.lines[k].map(p => p.v)), own = Object.fromEntries(on.map(k => [k, owns(k)])), won = k => j.lines[k].filter((p, i, a) => p.end && a[i + 1]?.day !== p.day).reduce((x, p) => x + (p.v > p.f), 0);
     const row = (name, f) => `<tr><th scope="row">${name}</th>${on.map(k => `<td>${f(k)}</td>`).join("")}</tr>`, stock = x => x ? `${esc(x.sym)} ${dir(x.made / x.put)}` : "None";
     return `<section class="panel first" id="plain">${head}<h3 class="how">How the AI is doing</h3><p class="small quiet">Each version started with ${money} of practice money on ${nice(j.days[0], 1)}. These numbers are from ${WEEK[weekday(newest.day)]}, ${nice(newest.day)}, ${newest.end ? "when the market closed" : `${newest.name.split(", ")[1]} in New York`}.</p>
 <dl class="totals">${on.map(k => total(NAME[k], k === "long" ? "ai" : "alt", now[k].v)).join("")}${total("The same money in the S&amp;P 500 fund", "fund", fund.f)}</dl><div class="chart" data-chart="whole"></div>
-<p>${on.map(race).join(". ")}.${n < 252 ? ` It has run for ${plural(n, "day")}, and one day can turn that around. Less than a year is mostly luck.` : ""}</p>
+<p>${on.map(race).join(". ")}.${n < 252 ? ` It has run for ${plural(n, "day")}, and one day can turn that around. Less than a year is mostly luck.` : ""}</p>${on.some(cause) ? `<p class="small quiet">The numbers behind the stocks say how much more or less each one made than the fund did with the same money.</p>` : ""}
 <details><summary>More numbers</summary><table><thead><tr><th scope="col"><span class="vh">What</span></th>${on.map(k => `<th scope="col">${NAME[k]}</th>`).join("")}</tr></thead><tbody>${row("Money at the start", () => money)}${row("Money now", k => usd(now[k].v))}${row("Total return", k => dir(now[k].v / base - 1, 2))}${row("The S&amp;P 500 fund's total return", k => dir(now[k].f / base - 1, 2))}
 ${row("Biggest fall on the way", k => fell(k) < .00005 ? "None" : fell(k) < .0005 ? "Under 0.1%" : `−${pct(fell(k), 1)}`)}${row("Days that ended ahead of the fund", k => `${won(k)} of ${new Set(j.lines[k].filter(p => p.end).map(p => p.day)).size}`)}${row("Stocks it owns", k => own[k].length)}${row("Best one so far", k => stock(own[k][0]))}${row("Worst one so far", k => stock(own[k].length > 1 ? z(own[k]) : null))}</tbody></table></details>${part(howGood, "How good it is")}${foot}</section>`;
   }
