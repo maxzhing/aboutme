@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from engine import lab_first as N, lab_lost as Z, lab_offers as L
+from engine import lab_first as N, lab_lost as Z, lab_more as M, lab_offers as L
 
 DAYS = np.arange("2020-01-01", "2020-03-01", dtype="datetime64[D]")        # every day counts as a trading day here
 FLAT = (DAYS, np.full(len(DAYS), 100.), np.full(len(DAYS), 100.))
@@ -271,3 +271,36 @@ def test_when_the_first_good_day_counts_as_better():
     lately = {k: np.r_[v[:16] + .03, v[16:] - .001] for k, v in old.items()}
     assert not N.verdict(new, new[:5], old, lately)["passed"]
     assert not N.verdict(new, new[:5], old, more | {(5000, .10): np.r_[np.full(6, -.01), np.full(20, .1)]})["passed"]    # behind the fund in 6 of 26 years
+
+
+# ---- round 20: more than 99 shares -------------------------------------------------------------------------------
+def test_a_share_that_does_not_go_first():
+    first = 11.5 / 10.01 - 1                                                # one that is bought for $11.50
+    assert M.second(first, 11.5, 9., 10.01, 1.) == first
+    assert M.second(first, 11.5, 9., 10.01, .6) == pytest.approx((.6 * 11.5 + .4 * 9 * .999) / 10.01 - 1)
+
+
+def test_more_shares_only_if_at_least_200_fit():
+    r = [(0, 10, 20., .10, 2020, .06), (20, 30, 20., .10, 2021, None)]
+    one = 20 * 1.001
+    assert M.account(r, 20000, .25, [2020, 2021])[0] == pytest.approx(249 * one * .06 / 20000)          # $5,000 buy 249 shares, and none of them goes first
+    assert M.account(r, 20000, .25, [2020, 2021])[1] == pytest.approx(99 * one * .10 / 20000)           # not a range, or not known: 99
+    assert M.account(r, 20000, .10, [2020, 2021])[0] == pytest.approx(99 * one * .10 / 20000)           # $2,000 buy 99
+    assert M.account(r, 15000, .25, [2020, 2021])[0] == pytest.approx(99 * one * .10 / 15000)           # $3,750 would buy 187: not worth losing the first place
+    assert M.account(r, 20000, .25, [2020, 2021], more=False)[0] == pytest.approx(99 * one * .10 / 20000)
+
+
+def test_the_old_account_is_the_one_of_round_seventeen():
+    r = [(i, i + 10, 10. + i, .01 * (i % 5 - 1), 2020 + i // 30) for i in range(60)]
+    years = [2020, 2021]
+    assert M.account([(*x, .02) for x in r], 20000, .25, years, more=False) == pytest.approx(Z.account(r, 20000, .25, years))
+
+
+def test_the_pass_rule_of_round_twenty():
+    years, first, other = 26, [.05] * 60, [.03, .04, .02] * 20
+    old = {(s, p): np.full(years, .02) for s in M.SIZES for p in M.PARTS}
+    more = {k: v + .01 for k, v in old.items()}
+    assert M.verdict(first, other, old, more)["passed"]
+    assert not M.verdict(first, [x - .01 for x in other], old, more)["passed"]                          # less than half of a share that goes first
+    assert not M.verdict(first[:39], other[:39], old, more)["passed"]
+    assert not M.verdict(first, other, old, more | {(20000, .10): old[20000, .10]})["passed"]
