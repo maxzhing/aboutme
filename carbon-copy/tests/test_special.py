@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 import numpy as np
 import pytest
 
-from engine import appdata, cal, cli, config, lab_offers, lab_swaps, special
+from engine import appdata, cal, cli, config, lab_guess, lab_offers, lab_swaps, special
 from engine.sources import Down, SourceError
 from engine.sources.sec import SECOffers
 from engine.store import Store
@@ -198,10 +198,10 @@ def test_what_calls_an_offer_off_and_what_does_not():
 
 
 def test_the_offers_of_money_follow_the_tested_rule(cfg):
-    """Every line of the old table: the day to buy, the highest price, the day to look at the price again and the day of the money are the ones of engine/lab_offers.py."""
+    """Every line of the old table: the day to buy, the day to look at the price again and the day of the money are the ones of engine/lab_offers.py, the highest price is the one of engine/lab_guess.py."""
     c, L, days = cfg["special"], lab_offers, np.array([str(d) for d in cal.range_days(date(2000, 12, 1), date(2027, 3, 1))], "datetime64[D]")
     assert (c["buy_days"], c["cheaper"], c["look_days"], c["back_days"], cfg["account"]["cost_per_side"], cfg["universe"]["min_price"]) == (L.LATE, L.EDGE, L.LOOK, L.BACK, L.COST, L.LEAST)
-    n = changed = 0
+    n = changed = higher = 0
     for r in L.table():
         if r["count"] != "yes" or not r["ended"]:
             continue
@@ -214,15 +214,21 @@ def test_the_offers_of_money_follow_the_tested_rule(cfg):
         if o["kind"] == "unread" or str(buy) <= r["filed"]:
             continue
         assert special.buying(o, c) == str(buy), r["company"]
-        want = L.expected(r, buy)
-        if want:
+        if L.expected(r, buy):
             most = special.dearest(o, cfg, str(buy))
-            assert most * (1 + L.COST) <= want * (1 - L.EDGE) + 1e-6 < (most + .01) * (1 + L.COST) + 1e-6, r["company"]
+            assert lab_guess.who(r, buy, most) and not lab_guess.who(r, buy, most + .01), r["company"]
+            higher += lab_guess.who(r, buy, most) == "new"
         x = special.cash(Store(), cfg, dict(o, sym="NONE"), None, special.last_day(o, end), str(buy))
         assert (x["look"], x["back"]) == (str(days[last - L.LOOK + 1]), str(days[last + L.BACK])), r["company"]
         n += 1
         changed += bool(r["changed"])
-    assert n > 400 and changed > 10
+    assert n > 400 and changed > 10 and higher > 100
+
+
+@pytest.mark.parametrize("low, high, most", [(52.0, 60.0, 58.69), (9.95, 10.95, 10.71), (9.9, 10.0, 9.84), (20.0, 20.0, 19.78)])
+def test_the_highest_price(cfg, low, high, most):
+    """A range counts up to 2.2% below its top. A narrow one and one fixed price stay 1% below their middle, with the costs."""
+    assert special.dearest(cash_offer(low=low, high=high), cfg) == most and special.dearest(cash_offer(low=None, high=None), cfg) is None
 
 
 def test_the_days_and_the_worth_follow_the_tested_rule(cfg):
@@ -265,7 +271,7 @@ def test_the_offer_of_money(cfg, store):
     b = go(store, cfg, SEC(), "2026-09-17")
     x = b["cash"][0]
     assert (x["name"], x["sym"], x["low"], x["high"], x["last"], x["worth"]) == ("Snack", "SNCK", 10.0, 11.5, "2026-10-14", [1.0101, 1.1616]) and b["cheap"] == 0
-    assert (x["buy"], x["look"], x["back"], x["most"], x["fit"], x["paid"], x["odd"]) == ("2026-10-07", "2026-10-12", "2026-10-21", 10.63, None, None, False)                 # 1% below the middle, costs included
+    assert (x["buy"], x["look"], x["back"], x["most"], x["fit"], x["paid"], x["odd"]) == ("2026-10-07", "2026-10-12", "2026-10-21", 11.25, None, None, False)
     store.put("prices", [dict(sym="SNCK", day="2026-09-17", c=3.0, src="massive")])
     b = special.build(store, cfg, NOW + timedelta(3))
     assert not b["cash"] and b["cheap"] == 1                                                                                       # the stock costs too little for the owner's broker
@@ -280,12 +286,47 @@ def test_an_offer_of_money_from_its_first_paper_to_its_money(cfg, store):
     q.say(4, "2026-10-15", "Snack Co. expects to buy 800 shares at a purchase price of $11.25 per share.")
     x = go(store, cfg, q, "2026-10-16")["cash"][0]
     assert (x["paid"], x["last"], x["back"]) == (11.25, "2026-10-14", "2026-10-21")
-    store.put("prices", [dict(sym="SNCK", day="2026-10-07", c=10.9, vw=10.7, src="massive")], replace=True)
+    store.put("prices", [dict(sym="SNCK", day="2026-10-07", c=11.4, vw=11.3, src="massive")], replace=True)
     x = special.build(store, cfg, datetime(2026, 10, 16, 7, tzinfo=cal.ET))["cash"][0]
-    assert (x["was"], x["fit"]) == (10.7, False)                                                                                   # the day's average was too high
+    assert (x["was"], x["fit"]) == (11.3, False)                                                                                   # the day's average was too high
     store.put("prices", [dict(sym="SNCK", day="2026-10-15", c=6.0, src="massive")], replace=True)
     assert special.build(store, cfg, datetime(2026, 10, 16, 7, tzinfo=cal.ET))["cash"][0]["odd"]                                    # it can't pay nearly twice the price: read wrong
     assert special.build(store, cfg, datetime(2026, 10, 28, 7, tzinfo=cal.ET))["cash"] and not special.build(store, cfg, datetime(2026, 10, 30, 7, tzinfo=cal.ET))["cash"]
+
+
+CANADA = "A Non-Resident Shareholder will be deemed to receive a dividend. Any such dividend will be subject to Canadian withholding tax at a rate of 25% or such lower rate as a treaty names."
+
+
+@pytest.mark.parametrize("words, want", [
+    (CANADA, True), ("It is subject to Canadian withholding tax under the Tax Act at a rate of 25%.", True), ("They are subject to Canadian non-resident withholding tax at a rate of 25%.", True),
+    ("Such a payment is subject to Swiss federal withholding tax at a rate of 35%.", True),
+    ("A United States Holder will not be subject to any Canadian withholding or income tax. If a Holder is subject to Canadian withholding tax at a rate of 25%, ask an advisor.", False),
+    ("Shareholders generally will be subject to Israeli withholding tax at the rate of 25% of the stockholder's gain on such sale.", False),                       # it takes a part of the gain, not of all the money
+    ("If you are a Non-U.S. Holder, you will be subject to United States federal withholding tax at a rate of 30%.", False), ("The payments may be subject to Backup withholding at a rate of 24%.", False),
+    ("Holders should not be subject to Irish withholding tax as a consequence of participating in the Offer.", False)])
+def test_the_part_that_another_country_keeps(words, want):
+    """The sentences are like the ones in the old papers of XBiotech, MDS, Celestica, Playtika and Johnson Controls."""
+    assert bool(special.kept(words)) == want
+
+
+def test_an_offer_with_such_a_part_is_left_out(cfg, store):
+    q = SEC()
+    q.docs["money"] = [("SC TO-I", MONEY + f"<p>{CANADA}</p>")]
+    b = go(store, cfg, q, "2026-09-17")
+    assert (b["cash"], b["cheap"], b["taxed"]) == ([], 0, ["Snack"])
+    b = special.build(store, cfg, datetime(2026, 10, 15, 7, tzinfo=cal.ET))
+    assert not b["cash"] and not b["taxed"]                                                                                        # over, so there's nothing to say about it
+
+
+def test_an_offer_without_this_question_is_read_again(cfg, store):
+    q = SEC()
+    go(store, cfg, q, "2026-09-17")
+    x = store.get("special")
+    o = next(o for o in x["offers"].values() if o["sym"] == "SNCK")
+    assert o.pop("tax") is None
+    store.set("special", x)
+    q.docs["money"] = [("SC TO-I", MONEY + f"<p>{CANADA}</p>")]
+    assert go(store, cfg, q, "2026-09-18")["taxed"] == ["Snack"] and q.asked.count("money") == 2
 
 
 def test_an_offer_that_an_older_reader_had_read(cfg, store):

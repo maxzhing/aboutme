@@ -22,7 +22,7 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,773 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,774 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -225,23 +225,40 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 
 ## Is there a lead with little luck in it? (past-data test, December 25, 2026)
 
-The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Eight rounds looked for that.
-Six failed and two passed, and both of those are written promises. Each plan and pass rule was committed before the first result.
+The question was: beat the fund by 5 to 10% a year, with little to no luck. Luck gets small in only two ways: hundreds of separate bets a year, or a written promise. Nine rounds looked for that.
+Six failed and three passed, and all three of those are written promises. Each plan and pass rule was committed before the first result.
 
-**The two that passed, together.** Offers of companies in which owners of fewer than 100 shares go first: swaps (round 16) and offers that pay money (rounds 11 and 17). 182 of them since 2001 were worth
-it on the day to buy, 4.6 a year in the last 10 years. How far a whole account would have been ahead of the fund each year since 2001, and in brackets in the last 10 years and since 2023:
+**The three that passed, together.** Offers of companies in which owners of fewer than 100 shares go first: swaps (round 16) and offers that pay money (rounds 11, 17 and 21). 260 of them since 2001 were worth
+it on the day to buy, 7.6 a year in the last 10 years, and 199 did better than the fund. How far a whole account would have been ahead of the fund each year since 2001, and in brackets in the last 10 years and since 2023:
 
 | At most in one offer | $5,000 | $10,000 | $20,000 |
 |---|---|---|---|
-| 10% of the money | +3.3% (+2.0%, +0.5%) | +3.4% (+2.0%, +0.7%) | +2.8% (+1.7%, +0.7%) |
-| 25% | +8.0% (+4.9%, +1.8%) | +6.3% (+3.8%, +1.9%) | +4.3% (+2.7%, +1.8%) |
-| 50% | +11.6% (+7.5%, +3.8%) | +8.5% (+5.4%, +3.6%) | +5.6% (+3.9%, +3.6%) |
-| All of it | +15.0% (+11.0%, +7.4%) | +10.8% (+8.1%, +7.5%) | +7.4% (+6.4%, +7.6%) |
+| 10% of the money | +3.8% (+1.9%, +0.5%) | +3.8% (+2.0%, +0.6%) | +3.2% (+1.6%, +0.7%) |
+| 25% | +9.0% (+4.7%, +1.7%) | +7.2% (+3.7%, +1.8%) | +5.0% (+2.9%, +1.7%) |
+| 50% | +13.1% (+7.6%, +3.6%) | +9.9% (+5.7%, +3.3%) | +6.6% (+4.4%, +3.6%) |
+| All of it | +17.4% (+12.0%, +7.0%) | +12.7% (+9.1%, +7.4%) | +8.8% (+7.8%, +7.5%) |
 
-It was ahead in 23 or 24 of 26 years. The worst year was 0.6% behind with 10% in one offer, 1.6% with 25%, 3.5% with 50% and 7.0% with all of it. The goal was fixed before the last round: at least 5% a
+It was ahead in 23 or 24 of 26 years. The worst year was 0.6% behind with 10% in one offer, 1.6% with 25%, 3.2% with 50% and 6.4% with all of it. The goal was fixed before the last round: at least 5% a
 year since 2001 and in the last 10 years, and ahead in 4 of 5 years. Accounts of $5,000 and $10,000 reach it with half of the money in one offer, $20,000 only with all of it. With a quarter $5,000
-just misses it. **It has become quieter:** since 2023 the lead was only about 2% a year with a quarter and 4% with half, because fewer offers were still worth buying. At most 99 shares count, so it's a lead for small accounts.
+just misses it. **It has become quieter:** since 2023 the lead was only about 2% a year with a quarter and 3.5% with half, and all of that comes from 4 swaps. The 12 offers of money since then made as much as the fund. At most
+99 shares count, so it's a lead for small accounts.
 The money has to be in one single stock for more than two weeks each time, someone has to tell the broker, and taxes and fees aren't in it. And it's a past-data test, so nobody can promise it.
+
+**Twenty-first round: a better guess of what the company will pay. It passed too** (`engine/lab_guess.py`, 1 try). In an offer with a price range hardly anybody asks for less than the market pays, so the final
+price is often near the top. The old rule guessed the middle of the range and called many good offers too expensive. The new guess is the middle between what the stock costs and the top of the range. Its exam
+were the offers that only the new guess buys, before 2023, because those since then had given the idea:
+
+| New offers, 2004 to 2022 | Better than the fund | Average lead, in about 2 weeks | t (2 was needed) | The worst | Without the 5 best | Since 2023, for information |
+|---|---|---|---|---|---|---|
+| 76 | 78% | +2.2% | 5.0 | −10.9% | +1.7% | 6 offers, −0.2% |
+
+An account did better with it in all six sizes that were in the rule, from 2001 to 2022 and also from 2013 to 2022. In 86% of the new offers the company paid at least the market price, and in half of them the very
+top. So the lookout and the third practice account use it now. It doesn't bring back the good years: since 2023 it adds 6 offers that made no more than the fund.
+
+**A mistake found on the way: Canada's cut** (`engine/lab_tax.py`). When a Canadian company buys back its shares, nearly all of the money counts as a dividend there, and Canada keeps 15% of it if the owner lives in
+the U.S. The tests had missed that. 5 of the 240 offers of money that they had bought lose 5 to 12% this way, among them XBiotech (2020), the best one of all. The words stand in the first paper, so the
+program leaves such offers out now, and all numbers here are corrected. Rounds 17 and 21 still pass. The offers of today, Gran Tierra (a company from Delaware with its offices in Canada) and BARK, don't have this problem. A
+twenty-second round was meant for 16 old offers of Canadian companies that no test had used. It was set aside for the same reason, before any price was looked up.
 
 **Seventeenth round: the offers that nobody could check before. It passed** (`engine/lab_lost.py`, 1 try). Round 11 had no prices for 467 of its 797 offers, mostly because the companies are gone. The SEC's
 lists of shares that weren't delivered in time name old closing prices from 2008 on, and with them 95 of these offers could be checked. Nobody had seen how they went, so it was a fair exam for the rule
@@ -250,8 +267,9 @@ lists of shares that weren't delivered in time name old closing prices from 2008
 | Offers bought | Better than the fund | Average lead, in about 2½ weeks | t (2 was needed) | 2008 to 2012 | 2013 to 2024 | The worst | Without the 3 best |
 |---|---|---|---|---|---|---|---|
 | 54 | 78% | +4.7% | 6.6 | +3.3% | +6.3% | −5.4% | +4.0% |
+| 51, corrected for Canada's cut | 80% | +4.9% | 6.7 | +3.4% | +6.6% | −5.4% | |
 
-With the 102 that were known before it's 156 offers, +4.2% each, t 7.6. If every purchase had cost 1% more, the 54 would still be 3.7% ahead. But 51 of them are from 2008 to 2016. Every paper was read a
+If every purchase had cost 1% more, they would still be almost 4% ahead. But 48 of the 51 are from 2008 to 2016. Every paper was read a
 second time for this round, by hand and by the program that now reads the new ones. That corrected 50 of the table's 1,032 lines, 9 of them after the first run (it said 53 offers, +4.8%, 77%). No verdict
 changed.
 
@@ -286,16 +304,16 @@ the end it read in 375 of 405, all of them right. The app then says one thing fo
 for the money. A test checks the day, the highest price and the later days against the tested rule for more than 400 lines of the old table.
 
 **The third practice account** (`engine/offers.py`) does nothing but these offers: $5,000 of its own, a tenth of it at most in one offer, never more than 99 shares, and the rest in the fund. **It's built and
-switched off, because the owner starts it.** Tried on the old offers as if it had run every morning since 2001: of the 182 that were worth buying it bought 181 (one has no earlier price in our files), and all
-181 ended the same way as in the tests, at most 0.06% apart. Here the account keeps what it earns, so it's soon so big that 99 shares hardly matter any more. That's the honest picture for an account that grows:
+switched off, because the owner starts it.** Tried on the old offers as if it had run every morning since 2001: of the 260 that were worth buying it bought 259 (one has no earlier price in our files), and all
+259 ended the same way as in the tests, at most 0.06% apart. Here the account keeps what it earns, so it's soon so big that 99 shares hardly matter any more. That's the honest picture for an account that grows:
 
 | Most in one offer, $5,000 at the start | Lead a year since 2001 | Last 10 years | Since 2023 | Years ahead |
 |---|---|---|---|---|
-| 10% | +3.2% | +1.4% | +0.9% | 24 of 26 |
-| 25% | +5.4% | +2.0% | +2.3% | 22 of 26 |
-| 50% | +6.7% | +1.9% | +1.9% | 23 of 26 |
+| 10% | +3.6% | +1.3% | +0.9% | 23 of 26 |
+| 25% | +6.1% | +2.1% | +2.1% | 23 of 26 |
+| 50% | +7.6% | +2.2% | +1.5% | 24 of 26 |
 
-**What came after that: two ways to get more out of the same offers. Both failed, so the rule stays as it is.**
+**Two other ways to get more out of the same offers failed, so the day to buy and the 99 shares stay as they are.** (Canada's cut isn't taken off here. It would only make them worse.)
 
 | | Offers | Better than the fund | Average lead | Why it failed |
 |---|---|---|---|---|
@@ -342,6 +360,7 @@ such a rule, 797 count, and 330 of them have the right prices. (Most of the othe
 |---|---|---|---|---|---|
 | Buys the day after the offer comes out | 106 | +3.4% | 4.3 | +1.0% | 21 of 26 |
 | Buys 5 trading days before it ends | 102 | +3.9% | 5.2 | +1.1% | 19 of 26 |
+| The same, corrected for Canada's cut (`engine/lab_tax.py`) | 101 | +3.6% | 5.2 | +1.0% | 18 of 26 |
 
 **Both failed, because there are too few of them:** 3.2 a year in the last 10 years, and the rule asked for 5. The early way passed the other three parts of the rule, and the late one was ahead in 73% of
 the years, where 75% was asked for. With at most a tenth of a $20,000 account in each offer the lead is small, and since 2023 there was almost nothing: +0.2%, −0.8%, +0.1% and +0.2% of the account a year.

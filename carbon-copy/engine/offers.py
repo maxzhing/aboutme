@@ -175,7 +175,7 @@ def orders(s, cfg, a, known, first, at):
         elif p["kind"] != "swap" and end >= soon[0] and p.get("looked") != end:
             add("sell", cal.add_days(end, 1 - q["look_days"]), p, p["sym"], why="the market pays more", above=terms(p)[1])
     for i, o in known.items():
-        if not c["on"] or i in a["pos"] or i in waiting or o["off"] or not o["end"] or not o["first"] or (day := special.buying(o, q)) not in soon:
+        if not c["on"] or i in a["pos"] or i in waiting or o["off"] or o.get("tax") or not o["end"] or not o["first"] or (day := special.buying(o, q)) not in soon:
             continue
         who, price = dict(id=i, kind=o["kind"], name=special.called(s, o["sym"], o["company"])), last(s, o["sym"], s.get("last_day"))
         if o["kind"] == "swap" and o["new"]:

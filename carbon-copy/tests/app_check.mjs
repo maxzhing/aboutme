@@ -463,6 +463,14 @@ const acts = {
     }
     say("an offer of money says the right thing on every day", !out.length && o.buy < o.look && o.look < o.last && o.last < o.back, out.join("; ")); await p.context().close();
   },
+  async "the offers that are left out"() {                              /* with the engine's own output, then with names that are no friends of a page */
+    const out = [], look = async (name, change) => { const p = await open(name, page(name, real(change)), {seed: L}); await offers(p); const t = await p.innerText("section:has(> h2:text-is('Offers that pay money'))"), title = await p.title(); await p.context().close(); return [t, title]; }, why = ", because the company's home country keeps a part of the money.";
+    if (BASE.offers.taxed.length !== 1 || !(await look("left", () => {}))[0].includes(`Left out: the offer of ${BASE.offers.taxed[0]}${why}`)) out.push("the engine's own");
+    const [text, title] = await look("left-two", D => { D.offers.cheap = 2; D.offers.taxed = ["Maple Example", "<img src=x onerror='document.title=1'>"]; });
+    if (!text.includes(`Left out: 2 more offers for a stock under $5.50. And the offers of Maple Example and <img src=x onerror='document.title=1'>${why}`) || title === "1") out.push("two of them");
+    if ((await look("left-none", D => { D.offers.cheap = 0; delete D.offers.taxed; }))[0].includes("Left out")) out.push("none, but it says so");
+    say("the page says which offers are left out, and why", !out.length, out.join("; "));
+  },
   async "the practice account for special offers"() {                     /* first with the engine's own numbers, then with every line that it can write */
     const a = BASE.offers.own, out = [], money = v => "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), panel = p => p.locator("section.panel:has(> h2:text-is('A practice account that does only this'))"), end = a.marks[a.marks.length - 1], gap = end[1] - end[2], over = a.did.filter(d => d.gain != null);
     let p = await open("own", page("own", real()), {seed: L}), text = await p.innerText("#plain");

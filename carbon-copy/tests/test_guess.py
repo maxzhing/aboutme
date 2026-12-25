@@ -18,7 +18,7 @@ def test_the_guess_lies_between_the_price_and_the_top(price, want):
 
 def test_a_changed_range_counts_from_the_day_after():
     o = offer(52, 60, new_low=60, new_high=66, changed="2020-06-01")
-    assert G.guess(o, DAY, 58) == 59 and G.guess(o, DAY + 1, 58) == 63
+    assert G.guess(o, DAY, 58) == 59 and G.guess(o, DAY + np.timedelta64(1, "D"), 58) == 63
 
 
 def test_one_fixed_price_and_funds_stay_as_they_were():

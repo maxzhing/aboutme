@@ -67,6 +67,9 @@ called off, but it was completed at $10.50. So it counts now, and these are the 
 made round eleven's average smaller, and Alliance Data (2019) paid $148.50 and not $162. Amerant (2020) and Bimini (2021) changed their price ranges on the way. Hudson (2007), Malaysia Fund (2011), United
 Development (2014) and LiveRamp (2018) had an end that was a little different on the day to buy. The verdicts of both rounds stay the same.
 
+CORRECTED ONCE MORE (engine/lab_tax.py). Canada keeps a part of the money when a Canadian company buys back its shares. MDS (2010) and AuRico (2013) are hit, and the program leaves out Seaspan (2012) with them,
+because its paper has the same words. Without the three it's 51 offers, +4.9% on average, 80% better than the fund, t 6.7, and it still passes. The accounts with everything corrected stand in lab_tax.py.
+
 WHAT SPEAKS AGAINST LEANING ON IT. 51 of the 54 are from 2008 to 2016, so for the last ten years most of the proof comes from the offers that were known before. And it got quieter: since 2023 only 1 to 3 offers
 a year were still worth buying, the 5 known ones that pay money brought nothing, and the yearly lead was about 2 to 4%. There were still 18 to 33 offers a year, but most are for shares that aren't traded, cost
 too little, or already cost as much as the offer pays. Only 99 shares fit, so it's a lead for small accounts.

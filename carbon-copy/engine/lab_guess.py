@@ -31,7 +31,20 @@ WHAT HAPPENS THEN. If it passes, the lookout and the third practice account use 
 
 ONLY FOR INFORMATION, none of it decides: the offers since 2023, the accounts until 2026, and how the new ones went by how far below the top of the range the stock was.
 
-A pass is still only a past-data test."""
+A pass is still only a past-data test.
+
+THE RESULT (one run, December 25, 2026): IT PASSED, all three parts.
+  1. 78 offers that only the new guess buys, before 2023: 2.1% better than the fund on average (t 4.9, the middle one +2.3%), 76% of them were ahead of it, and without the 5 best it's still +1.6%. The worst was 10.9%
+     behind (Malibu Boats, 2015). All 78 were paid.
+  2. In all six accounts the lead got bigger, from 2001 to 2022 and also from 2013 to 2022.
+  3. Each of the six was ahead of the fund in 21 of the 22 years.
+The idea behind it holds: in 86% of all 84 new offers the company paid at least the market price, and in half of them the very top of its range. I checked every one of the 84 by eye.
+
+WHAT IT DOESN'T DO. It doesn't bring back the good years. Of the offers since 2023 the new guess buys 6 more, and they ended 0.2% behind the fund on average. The offers of money since then, 12 in all, made as much
+as the fund. The whole lead of the last four years comes from a few swaps.
+
+CORRECTED AFTERWARDS, on the same day (engine/lab_tax.py). Canada keeps a part of the money when a Canadian company buys back its shares, and I hadn't counted that. Two of the 78 are hit, Magna (2007) and Algoma
+(2022). The program leaves such offers out now. Without them it's 76 offers, +2.2% on average, 78% ahead of the fund, t 5.0, and all three parts still pass."""
 import json
 
 import numpy as np
@@ -58,15 +71,21 @@ def who(o, day, price):
     return "old" if cost <= old * (1 - L.EDGE) else "new" if cost <= guess(o, day, price) * (1 - L.EDGE) else None
 
 
+def follow(o, p, f):
+    """What the new rule makes of an offer whose stock is in the price files, like `follow` of round eleven."""
+    x = L.follow(o, p, f, late=True, edge=None)
+    return x if isinstance(x, str) or who(o, f[0][x[0]], x[1]) else "too expensive"
+
+
 def bought(f):
     """[(offer, "old" or "new", day bought, money back, price, result minus the fund, how it ended, how far below the top of the range)]"""
     days, good, out = f[0], [o for o in L.table() if o["count"] == "yes"], []
     px, close = L.prices(sorted({o["symbol"] for o in good if o["symbol"]}), days), Z.closes(days)
     for o in good:
         if o["symbol"] in px and o["seen_price"] and L.fits(o, px[o["symbol"]], days):
-            x = L.follow(o, px[o["symbol"]], f, late=True, edge=None)
-            if not isinstance(x, str) and (w := who(o, days[x[0]], x[1])):
-                out.append((o, w, int(x[0]), min(int(np.searchsorted(days, np.datetime64(o["ended"]))) + L.BACK, len(days) - 1), float(x[1]), float(x[2]), x[3], 1 - float(x[1]) / L.terms(o, days[x[0]])[1]))
+            x = follow(o, px[o["symbol"]], f)
+            if not isinstance(x, str):
+                out.append((o, who(o, days[x[0]], x[1]), int(x[0]), min(int(np.searchsorted(days, np.datetime64(o["ended"]))) + L.BACK, len(days) - 1), float(x[1]), float(x[2]), x[3], 1 - float(x[1]) / L.terms(o, days[x[0]])[1]))
     for o in Z.table():
         if o["accession"] in close and Z.fits(o, close[o["accession"]], days):
             x = Z.follow(o, close[o["accession"]], f, edge=None)

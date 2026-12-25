@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39773,
+ "tried_before": 39774,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -229,16 +229,30 @@
   {
    "group": "A lead with little luck in it? December 2026",
    "name": "Offers that pay money: a company buys back its own stock, and owners of fewer than 100 shares go first",
-   "result": "102 offers since 2001, bought 5 trading days before the end, each one 3.9% better than the fund on average. With at most a tenth of a $20,000 account in each that's 1.1% more a year",
+   "result": "101 offers since 2001, bought 5 trading days before the end, each one 3.6% better than the fund on average. With at most a tenth of a $20,000 account in each that's 1.0% more a year",
    "verdict": "mixed",
    "say": "The lead was real, but the rule asked for 5 such offers a year, and there are only about 3. So the same rule was tried again on offers that nobody could check before"
   },
   {
    "group": "A lead with little luck in it? December 2026",
    "name": "The same rule on old offers that no price file knew, so nobody had seen how they went",
-   "result": "54 offers from 2008 to 2024, each one 4.7% better than the fund on average, and 78% of them were ahead of it",
+   "result": "51 offers from 2008 to 2024, each one 4.9% better than the fund on average, and 80% of them were ahead of it",
    "verdict": "good",
-   "say": "It passed. The companies that had no part in finding the lead show it too. But 51 of the 54 are from 2008 to 2016, and since 2023 only 1 to 3 offers a year were still worth buying"
+   "say": "It passed. The companies that had no part in finding the lead show it too. But 48 of the 51 are from 2008 to 2016, and since 2023 only 1 to 3 offers a year were still worth buying"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "A better guess of what the company will pay: the middle between what the stock costs and the top of the company's price range",
+   "result": "76 more offers from 2004 to 2022, each one 2.2% better than the fund on average, and 78% of them were ahead of it",
+   "verdict": "good",
+   "say": "It passed. Hardly anybody sells to the company for less than the market pays, so it often ends near the top of its range. The program buys such offers now too. But the 6 that this adds since 2023 made no more than the fund"
+  },
+  {
+   "group": "A lead with little luck in it? December 2026",
+   "name": "Offers of Canadian companies",
+   "result": "Canada keeps 15% of nearly all of the money if the owner lives in the U.S. In 5 of the old offers that was 5% to 12% of everything they paid",
+   "verdict": "bad",
+   "say": "That's more than such an offer brings, so the program leaves them out. The older tests had missed this. The numbers here are corrected"
   },
   {
    "group": "A lead with little luck in it? December 2026",
@@ -836,25 +850,25 @@
   ]
  },
  "offers": {
-  "n": 54,
-  "won": 42,
-  "lead": 0.047,
+  "n": 51,
+  "won": 41,
+  "lead": 0.049,
   "known": [
-   102,
-   0.039
+   101,
+   0.036
   ],
   "money": [
-   156,
-   116,
-   0.042
+   234,
+   176,
+   0.033
   ],
   "both": [
-   182,
-   139
+   260,
+   199
   ],
   "recent": [
-   6,
-   0.001
+   12,
+   -0.001
   ],
   "days": 15,
   "worst": [
@@ -869,35 +883,35 @@
     [
      [
       0.1,
-      0.033,
-      0.02,
+      0.038,
+      0.019,
       0.005,
-      24,
-      -0.005
+      23,
+      -0.006
      ],
      [
       0.25,
-      0.08,
-      0.049,
-      0.018,
-      24,
-      -0.015
+      0.09,
+      0.047,
+      0.017,
+      23,
+      -0.016
      ],
      [
       0.5,
-      0.116,
-      0.075,
-      0.038,
+      0.131,
+      0.076,
+      0.036,
       23,
-      -0.031
+      -0.032
      ],
      [
       1.0,
-      0.15,
-      0.11,
-      0.074,
+      0.174,
+      0.12,
+      0.07,
       24,
-      -0.062
+      -0.064
      ]
     ]
    ],
@@ -906,35 +920,35 @@
     [
      [
       0.1,
-      0.034,
+      0.038,
       0.02,
-      0.007,
-      24,
+      0.006,
+      23,
       -0.006
      ],
      [
       0.25,
-      0.063,
-      0.038,
-      0.019,
-      24,
-      -0.015
+      0.072,
+      0.037,
+      0.018,
+      23,
+      -0.016
      ],
      [
       0.5,
-      0.085,
-      0.054,
-      0.036,
+      0.099,
+      0.057,
+      0.033,
       24,
-      -0.031
+      -0.032
      ],
      [
       1.0,
-      0.108,
-      0.081,
-      0.075,
-      23,
-      -0.07
+      0.127,
+      0.091,
+      0.074,
+      24,
+      -0.056
      ]
     ]
    ],
@@ -943,38 +957,43 @@
     [
      [
       0.1,
-      0.028,
-      0.017,
+      0.032,
+      0.016,
       0.007,
-      24,
+      23,
       -0.006
      ],
      [
       0.25,
-      0.043,
-      0.027,
-      0.018,
+      0.05,
+      0.029,
+      0.017,
       24,
       -0.016
      ],
      [
       0.5,
-      0.056,
-      0.039,
+      0.066,
+      0.044,
       0.036,
-      23,
-      -0.035
+      24,
+      -0.028
      ],
      [
       1.0,
-      0.074,
-      0.064,
-      0.076,
-      23,
-      -0.06
+      0.088,
+      0.078,
+      0.075,
+      24,
+      -0.028
      ]
     ]
    ]
+  ],
+  "guess": [
+   76,
+   59,
+   0.022
   ]
  }
 }

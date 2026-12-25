@@ -4,8 +4,8 @@ that decides, grades or trades ever reads this.
 Every morning it goes through the SEC's lists of new papers, reads the offers of companies whose stock we have prices for, and follows the open ones until they are over. A program does the
 reading, by looking for the sentences that such papers always have. What it can't read stays empty, and the page says so, next to a link to the paper itself.
 
-The tests behind it are engine/lab_swaps.py (swaps: passed), and engine/lab_offers.py and engine/lab_lost.py (money: failed because there are too few, then passed on offers that nobody could check
-before). The days and prices that it names are the ones of those rules. The reader was tried on the papers of the 426 old offers of money with a known price: it shows 424 of them, and on the morning of the
+The tests behind it are engine/lab_swaps.py (swaps: passed), and engine/lab_offers.py, engine/lab_lost.py and engine/lab_guess.py (money: failed because there are too few, then passed on offers that nobody
+could check before, then passed again with a better guess of the final price). The days and prices that it names are the ones of those rules. What another country keeps is left out (engine/lab_tax.py). The reader was tried on the papers of the 426 old offers of money with a known price: it shows 424 of them, and on the morning of the
 day to buy it knew the right price in 418, the right day in 422, and all 7 that were called off. Four have two prices for two kinds of shares, and it says so."""
 import html
 import re
@@ -192,6 +192,16 @@ def money(docs, name, filed):
     return out
 
 
+ABROAD = (r"\bsubject to (?:a |an )?(?:\d+\s?% )?(?!U\b|United|Federal|Backup|States|American|Any|The)([A-Z][a-z]+)(?: (?:federal|anticipatory|dividend|non-resident|income|tax))* withholding\b"
+          r"[^.]{0,80}?\b\d+(?:\.\d+)?\s?%(?![^.]{0,60}\bgain)")             # a tax on the gain alone can't turn a gain into a loss
+
+
+def kept(t):
+    """The words with which a paper says that another country keeps part of the money, or None. In Canada a buy-back counts as a dividend, and owners in the U.S. lose 15% of nearly all of it. That's more than
+    such an offer brings. Some papers say that it won't happen to them."""
+    return next((m[0][:200] for m in re.finditer(ABROAD, t) if not re.search(rf"\bnot be subject to (?:any )?{m[1]}\b[^.]{{0,40}}\bwithholding", t)), None)
+
+
 FEE = r"(?i)calculation of (?:the )?(?:registration |filing )?fee.{0,2500}?check (?:the )?(?:following )?(?:appropriate )?box"          # on the first page, with a price that was only estimated
 
 
@@ -260,9 +270,14 @@ def fair(o, when=None):
 
 
 def dearest(o, cfg, when=None):
-    """The highest price at which the tested rule buys, in whole cents: so much below what the offer should pay, with the costs of the trade. The middle of a range is what it should pay."""
+    """The highest price at which the tested rule buys, in whole cents. The purchase and its costs have to stay so much below what the offer should pay. That's the middle between the most it can pay and what the
+    stock costs, or the least it can pay if the stock costs less: hardly anybody sells to the company for less than the market pays (engine/lab_guess.py)."""
     low, high = fair(o, when)
-    return int((low + high) / 2 * (1 - cfg["special"]["cheaper"]) / (1 + cfg["account"]["cost_per_side"]) * 100 + 1e-6) / 100 if low else None
+    if not low:
+        return None
+    less, cost = 1 - cfg["special"]["cheaper"], 1 + cfg["account"]["cost_per_side"]
+    inside = high * less / (2 * cost - less)                             # the price p at which p * cost = (p + high) / 2 * less
+    return int((inside if inside >= low else (low + high) / 2 * less / cost) * 100 + 1e-6) / 100
 
 
 def pay(o, t, seen):
@@ -300,8 +315,8 @@ def take(q, name, cik, paper, seen, mine, books):
         return None
     if pays_shares(t):
         return prospectus(q, o | dict(kind="swap", sym=symbol(tickers(t), mine)), t, mine, books)
-    m = money(docs, name, seen)
-    return o | m | dict(kind=m["kind"] or "unread", planned=m["end"], repriced=[], paid=None, sym=symbol(tickers(" ".join(x for _, x in docs)), mine)) if m["first"] and not m["held"] and m["end"] else None
+    m, words = money(docs, name, seen), " ".join(x for _, x in docs)
+    return o | m | dict(kind=m["kind"] or "unread", planned=m["end"], repriced=[], paid=None, tax=kept(words), sym=symbol(tickers(words), mine)) if m["first"] and not m["held"] and m["end"] else None
 
 
 def prospectus(q, o, t, mine, books):
@@ -368,7 +383,7 @@ def look(s, cfg, now, say=print, make=None, days=1):
                         x["offers"][n] = o
             x["until"] = d
         for n, o in list(x["offers"].items()):
-            if o["kind"] != "swap" and "repriced" not in o:              # read by an older version of this program, which didn't look for all of it
+            if o["kind"] != "swap" and not {"repriced", "tax"} <= set(o):              # read by an older version of this program, which didn't look for all of it
                 x["offers"][n] = o = attempt(lambda: take(q, o["company"], o["cik"], n, o["filed"], mine.get(o["cik"], [o["sym"]]), x["books"]), o["company"], o["url"]) or o
             if o["kind"] == "swap" and not o["end"] and not over(o, today):
                 x["offers"][n] = o = attempt(lambda: prospectus(q, o, plain(q.documents(o["cik"], n)[0][1]), mine.get(o["cik"], [o["sym"]]), x["books"]), o["company"], o["url"]) or o
@@ -473,10 +488,12 @@ def announced(s):
 
 def build(s, cfg, now):
     """The one that ends first on top. One that is over stays for some days, so that its last step isn't forgotten."""
-    x, c, today, rows = s.get("special") or {}, cfg["special"], now.date(), []
+    x, c, today, rows, taxed = s.get("special") or {}, cfg["special"], now.date(), [], []
     for o in (x.get("offers") or {}).values():
         try:
-            if not over(o, today, c["after_days"]):
+            if o.get("tax") and not over(o, today):
+                taxed.append(called(s, o["sym"], o["company"]))
+            elif not o.get("tax") and not over(o, today, c["after_days"]):
                 rows.append(show(s, cfg, o))
         except ODD:                                                      # an odd one can't take the page down with it
             continue
@@ -486,7 +503,7 @@ def build(s, cfg, now):
     started = lambda w: any(o.get("kind") == "swap" and o.get("cik") == w["cik"] and o["filed"] >= w["day"] for o in (x.get("offers") or {}).values())
     soon = [{k: w[k] for k in ("name", "sym", "what", "when", "day", "source", "url")} | dict(late=str(today) >= w["late"]) for w in announced(s) if not started(w)]
     return dict(day=x.get("day"), missed=x.get("missed"), odd=x.get("odd") or [], swaps=[r for r in rows if r["kind"] == "swap"], cash=[r for r in rows if r["kind"] != "swap" and r not in cheap],
-                soon=soon, cheap=len(cheap), low=low, least=c["least"], buy_days=c["buy_days"], sell_days=c["sell_days"], back_days=c["back_days"], look_days=c["look_days"], cheaper=c["cheaper"])
+                soon=soon, cheap=len(cheap), taxed=taxed, low=low, least=c["least"], buy_days=c["buy_days"], sell_days=c["sell_days"], back_days=c["back_days"], look_days=c["look_days"], cheaper=c["cheaper"])
 
 
 def main(first, last):

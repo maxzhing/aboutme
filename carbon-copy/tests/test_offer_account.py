@@ -8,7 +8,7 @@ from datetime import date, datetime
 import numpy as np
 import pytest
 
-from engine import appdata, cal, cli, config, lab_offers, lab_swaps, ledger, offers, special
+from engine import appdata, cal, cli, config, lab_guess, lab_offers, lab_swaps, ledger, offers, special
 from engine.store import Store
 
 DAYS = [str(d) for d in cal.range_days(date(2025, 1, 2), date(2025, 12, 31))]
@@ -131,7 +131,7 @@ def test_how_much_goes_into_one_offer(cfg, home):
     assert of(a, "what", "why", "usd") == [("left out", "too big", 0.0)]
 
 
-@pytest.mark.parametrize("price, low, high, want", [(10.4, 10.0, 11.0, "too expensive"), (10.38, 10.0, 11.0, None), (5.4, 6.0, 6.5, "too cheap"), (5.5, 6.0, 6.5, None)])
+@pytest.mark.parametrize("price, low, high, want", [(10.77, 10.0, 11.0, "too expensive"), (10.76, 10.0, 11.0, None), (9.9, 10.0, 10.0, "too expensive"), (9.89, 10.0, 10.0, None), (5.4, 6.0, 6.5, "too cheap"), (5.5, 6.0, 6.5, None)])
 def test_what_it_leaves_out(cfg, home, price, low, high, want):
     a = play(world(dict(SNCK=price)), cfg, [OFFER | dict(low=low, high=high, paid=high)])
     assert a["did"][0]["why"] == want and a["did"][0]["what"] == ("left out" if want else "bought") and len(a["did"]) == (1 if want else 2)
@@ -175,12 +175,17 @@ def test_a_stock_that_costs_more_than_the_offer_can_pay(cfg, home):
     assert of(play(world(dict(SNCK=p)), cfg, [OFFER]), "what")[1] == ("paid",)                                  # what comes after that look doesn't count
 
 
+def test_it_leaves_out_what_another_country_takes_a_part_of(cfg, home):
+    a = play(world(dict(SNCK=9.5)), cfg, [OFFER | dict(tax="subject to Canadian withholding tax at a rate of 25%")])
+    assert not a["did"] and not a["orders"] and a["marks"]
+
+
 def test_a_price_and_an_end_that_change_on_the_way(cfg, home):
     o = OFFER | dict(repriced=[["2025-03-26", 10.0, 11.0, 11.5, 12.0]], moved=[["2025-03-27", "2025-04-10"]], paid=11.9)
     a = play(world(dict(SNCK=10.2)), cfg, [o])
     assert of(a, "day", "what", "price") == [("2025-03-25", "bought", 10.2), ("2025-04-17", "paid", 11.9)]      # the day to buy stays, and the money comes 5 trading days after the new end
     a = play(world(dict(SNCK=10.2)), cfg, [o | dict(repriced=[["2025-03-20", 10.0, 11.0, 9.0, 9.5]], paid=9.4)])
-    assert of(a, "what", "why", "most") == [("left out", "too expensive", 9.14)]                                # the new price was known before the day to buy
+    assert of(a, "what", "why", "most") == [("left out", "too expensive", 9.29)]                                # the new price was known before the day to buy
 
 
 def test_a_price_that_nobody_could_read(cfg, home):
@@ -292,7 +297,7 @@ def test_what_the_app_gets(cfg, home):
     morning(s, cfg, "2025-03-24", [OFFER])
     x = offers.show(s, cfg)
     assert (x["on"], x["start"], x["part"], x["shares"], x["opens"], x["opened"], x["marks"], x["holds"], x["did"]) == (True, 5000, .1, 99, "2025-03-24", None, [], [], [])
-    assert x["orders"] == [dict(side="buy", id="x", name="Snck", sym="SNCK", kind="range", day="2025-03-25", usd=500.0, price=9.5, most=10.38, least=None, above=None, under=None, why=None)]
+    assert x["orders"] == [dict(side="buy", id="x", name="Snck", sym="SNCK", kind="range", day="2025-03-25", usd=500.0, price=9.5, most=10.76, least=None, above=None, under=None, why=None)]
     for d in ("2025-03-25", "2025-03-26", "2025-03-27"):
         morning(s, cfg, d, [OFFER])
     x = offers.show(s, cfg)
@@ -309,7 +314,7 @@ def walks(r, n, price, vol):
 
 
 def test_the_same_results_as_the_tested_rules(cfg, home):
-    """A hundred made-up offers that overlap, once through engine/lab_offers.py and engine/lab_swaps.py, and once morning by morning through the practice account."""
+    """A hundred made-up offers that overlap, once through engine/lab_guess.py and engine/lab_swaps.py, and once morning by morning through the practice account."""
     r, days = np.random.default_rng(11), np.array(DAYS, "datetime64[D]")
     cfg["offers"] |= dict(start=1_000_000, part=.5)                      # so much money that it never decides what gets bought
     n, m = 75, 25
@@ -332,8 +337,8 @@ def test_the_same_results_as_the_tested_rules(cfg, home):
             low = round(close[i, a] * r.uniform(.96, 1.08), 2)
             high = round(low * r.choice([1, 1.06, 1.15]), 2)
             o |= dict(kind="price" if low == high else "range", low=low, high=high, paid=None if off else round(r.uniform(low, high), 2))
-            want[o["id"]] = lab_offers.follow(dict(kind=o["kind"], filed=o["filed"], planned=o["planned"], ended=o["end"], stopped=off, paid=o["paid"], changed=None, low=low, high=high),
-                                              (avg[i], close[i], div[i], np.ones(len(DAYS))), f, late=True)
+            want[o["id"]] = lab_guess.follow(dict(kind=o["kind"], filed=o["filed"], planned=o["planned"], ended=o["end"], stopped=off, paid=o["paid"], changed=None, low=low, high=high),
+                                             (avg[i], close[i], div[i], np.ones(len(DAYS))), f)
         else:
             j = i + m
             prices["N" + sym] = (avg[j], close[j])

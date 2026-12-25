@@ -241,8 +241,8 @@ class World:
                                dates=[dict(name="Sample Chat, Inc.", day=d(8), sym="CHAT", exchange="Example Exchange", price="21.00-24.00", usd=9e8), dict(name="Nowhere Airlines Corp", day=d(12), sym="NOWH", exchange="Example Exchange", price="14.00-16.00", usd=7e8)]))
 
     def offers(self, store):
-        """A made-up swap that ends in some days, and four made-up offers that pay money: one to wait for, one whose day to buy is the next one, one to tell the broker about, and one that is over. And seven
-        older ones, with every ending that there is, for the practice account that does nothing else."""
+        """A made-up swap that ends in some days, and four made-up offers that pay money: one to wait for, one whose day to buy is the next one, one to tell the broker about, and one that is over. One more is left
+        out, because its made-up country keeps a part. And seven older ones, with every ending that there is, for the practice account that does nothing else."""
         end = dt.date.fromisoformat(self.days[-1])
         far, d = lambda n: str(end + dt.timedelta(n)), lambda n: str(cal.add_days(end, n))
         a, b, x, y, v, w = [i for i in np.argsort(-self.usd[-1]) if np.isfinite(self.price[-20:, i]).all() and 20 < self.price[-1, i] < 300][5:11]
@@ -261,6 +261,8 @@ class World:
             was, last = now(i, ago), d(20 - ago)
             both[key] = one(i, id=key, kind=kind, filed=d(-ago), planned=last, end=d(20 - ago + longer), moved=[[last, d(20 - ago + longer)]] if longer else [], off=d(off - ago) if off else None, paid=round(was * paid, 2) or None,
                             **(dict(part=98.0, value=round(was * low / .98, 2), value_day=d(-ago - 1)) if kind == "fund" else dict(low=round(was * low, 1), high=round(was * high, 1))))
+        z = some[7]
+        both["left"] = one(z, id="left", kind="price", low=round(now(z) * 1.05, 1), high=round(now(z) * 1.05, 1), end=d(9), planned=d(9), tax="subject to Exampleland withholding tax at a rate of 25%")
         store.set("special", dict(day=str(end), at=f"{end}T06:21:00", until=str(end), missed=None, seen=11, books=[], odd=[], offers=both))
         store.set("swaps_watch", [dict(name="Sample Motors", sym="SMPL", cik=1, what="It wants to join its made-up business with parts with another made-up company. Its owners will be able to trade their shares for shares of that one. Whoever owns fewer than 100 and "
                                         "trades all of them goes first.", when="next spring", late=far(120), day=far(-20), source="The Example Times", url="https://example.com/motors")])

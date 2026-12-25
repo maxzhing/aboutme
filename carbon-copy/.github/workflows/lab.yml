@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "prices: the SEC's price lists against ours. lost: the same for offers of companies that are gone. offers: what the watcher would have known on past mornings. count, list: papers that use some words"
+        description: "prices: the SEC's price lists against ours. lost: the same for offers of companies that are gone. offers: what the watcher would have known on past mornings. count, list: papers that use some words. read: the places in a paper around some words"
         type: choice
-        options: [prices, lost, offers, count, list]
+        options: [prices, lost, offers, count, list, read]
         default: prices
       first:
         description: "offers: the first morning. list: papers from this day on, the oldest are from 2001-01-01"
@@ -15,10 +15,13 @@ on:
         description: "offers: the last morning"
         default: "2026-10-16"
       words:
-        description: 'list: the words, like "odd lot" "proration". Several searches with | between them'
+        description: 'list and read: the words, like "odd lot" "proration". list: several searches with | between them'
         default: ""
       forms:
         description: "list: the kinds of papers, like 424B3,S-4"
+        default: ""
+      paper:
+        description: "read: the company's number and the paper's, like 1551182/0001551182-26-000040. Several with | between them"
         default: ""
 permissions:
   contents: read
@@ -32,6 +35,7 @@ jobs:
       LAST: ${{ inputs.last }}
       WORDS: ${{ inputs.words }}
       FORMS: ${{ inputs.forms }}
+      PAPER: ${{ inputs.paper }}
     steps:
       - uses: actions/checkout@v5
       - run: pipx install uv && uv sync --no-dev
@@ -45,3 +49,5 @@ jobs:
         run: uv run --no-dev python -m engine.lab_search count
       - if: inputs.what == 'list'
         run: uv run --no-dev python -m engine.lab_search list "$WORDS" "$FORMS" "$FIRST"
+      - if: inputs.what == 'read'
+        run: uv run --no-dev python -m engine.lab_search read "$PAPER" "$WORDS"
