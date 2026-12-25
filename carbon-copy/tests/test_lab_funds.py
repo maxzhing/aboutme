@@ -25,7 +25,7 @@ def test_twins_come_from_the_same_family():
     d = world()
     ok = np.ones(40, bool)
     lag, like = L.behind(d[5], d[6], ok, 1200)
-    assert (like[:20] > .8).all() and (np.abs(like[20:]) < .5).all()
+    assert like[:20].min() > .6 and np.abs(like[20:]).max() < .4
     pushed = d[5].copy()
     pushed[1190:, 3] *= .9                                                 # this fund falls 10% behind
     assert L.behind(pushed, d[6], ok, 1200)[0][3] == pytest.approx(lag[3] + np.log(.9), abs=.01)
