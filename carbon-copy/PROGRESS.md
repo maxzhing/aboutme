@@ -257,7 +257,8 @@ top. So the lookout and the third practice account use it now. It doesn't bring 
 
 **A mistake found on the way: Canada's cut** (`engine/lab_tax.py`). When a Canadian company buys back its shares, nearly all of the money counts as a dividend there, and Canada keeps 15% of it if the owner lives in
 the U.S. The tests had missed that. 5 of the 240 offers of money that they had bought lose 5 to 12% this way, among them XBiotech (2020), the best one of all. The words stand in the first paper, so the
-program leaves such offers out now, and all numbers here are corrected. Rounds 17 and 21 still pass. The offers of today, Gran Tierra (a company from Delaware with its offices in Canada) and BARK, don't have this problem. A
+program leaves such offers out now, and all numbers here are corrected. Rounds 17 and 21 still pass. The offers of today, Gran Tierra (a company from Delaware with its offices in Canada) and BARK, don't have this problem, and
+the swaps don't either: only Medtronic (2026) and Eaton's planned one come from abroad, from Ireland, and both papers say that owners elsewhere have no such tax to pay. A
 twenty-second round was meant for 16 old offers of Canadian companies that no test had used. It was set aside for the same reason, before any price was looked up.
 
 **Seventeenth round: the offers that nobody could check before. It passed** (`engine/lab_lost.py`, 1 try). Round 11 had no prices for 467 of its 797 offers, mostly because the companies are gone. The SEC's

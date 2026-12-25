@@ -8,7 +8,12 @@ Selling the same shares on the market costs nothing of the kind, and the papers 
 
 WHO IS HIT. The words "subject to Canadian withholding tax at a rate of 25%" stand in the first paper, so it's known before the day to buy. `special.kept` looks for them. I ran it over the first papers of all 797
 offers that count in the table: it finds 16, and 6 of them were bought. At one of these, Seaspan, the words are only about a case that the company rules out. So the program leaves out one good offer in 797 for no
-reason, and that's cheaper than the other mistake. In no other country did owners in the U.S. lose a part of the whole price: Israel takes a part of the gain, and nothing from whoever signs that they live elsewhere.
+reason, and that's cheaper than the other mistake. In no other country did owners in the U.S. lose a part of the whole price: Israel takes a part of the gain, and nothing from whoever signs that they live elsewhere,
+and Ireland makes an exception for shares that are traded on a stock exchange (Global Indemnity, 2012).
+
+THE SWAPS DON'T HAVE IT. 25 of the 26 were made by American companies. The 26th, Medtronic (2026), is Irish, and its prospectus says that such a tax shouldn't arise. The same goes for the one that is planned: Eaton is
+Irish too, and its draft says that the deal only happens if its tax lawyers confirm that owners from elsewhere have no Irish tax to pay on it. So the lookout doesn't ask this question about swaps. A false alarm would
+hide the best kind of offer.
 
 THE CORRECTION. The lookout and the third practice account leave such offers out. So they are taken out of the tests too, and the verdicts are worked out again. For information: what the rule would have brought if
 it had bought them all the same.
