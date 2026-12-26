@@ -14,7 +14,7 @@ from .score import score_all
 # because its list had companies in it that joined years later.
 COVER = dict(zip(range(2001, 2027), (.50, .53, .55, .56, .58, .60, .64, .67, .72, .75, .77, .81, .84, .86, .88, .92, .95, .97, .98, .99, .83, .85, .88, .90, .93, .97)))
 TRIED_BEFORE = 25500                  # versions already tried on this history: the starter kit's 22,000 and the lab's 3,500
-RULES = 6                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted. 3: the review's fixes. 5: the right list of S&P 500 companies (lab_members.py), and the company reports read again with it. 6: one-time gains don't count as a year's profit
+RULES = 7                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted. 3: the review's fixes. 5: the right list of S&P 500 companies (lab_members.py), and the company reports read again with it. 6: one-time gains don't count as a year's profit. 7: what a company is worth comes from the price that people paid, not from the one without later dividends
 RIGHT_LIST = "2026-12-25T19:18"       # exams that began before this moment used the starter kit's list, which had companies in it years before they joined the S&P 500
 PRICE_ONLY = ("trend", "stability", "candles")
 
@@ -125,12 +125,19 @@ class Replay:
             elif b > a + 1e-9 and (a == 0 or b - a >= least):
                 self.open[k].append(self.order(k, half, s, "buy", b - a, 0.0, t, self.m.f[t, self.m.at[s]] * (1 + move[self.m.at[s]])))
 
+    def scores(self, t, v, ok):
+        return score_all(v, self.cfg, self.votes, ok, self.only)
+
+    def choice(self, t, sc):
+        """What the analysts may choose from. A test can make the list shorter (lab_list.py)."""
+        return sc
+
     def decide(self, t, monthly):
         m, cfg = self.m, self.cfg
         v = m.as_of(t)
         ok = v.eligible(cfg)
         self.pool = np.where(ok)[0]
-        sc = score_all(v, cfg, self.votes, ok, self.only)
+        sc = self.scores(t, v, ok)
         self.preds.append((t, sc))
         self.learn(t, monthly)
         px, move = self.px(t), v.daily_move(cfg["account"]["skip_move_cap"])
@@ -154,7 +161,7 @@ class Replay:
         room = (1 - self.share) if monthly else account.half_value(h, px, px["SPY"]) / account.value(self.acc["long"], px, px["SPY"])
         going = {o["sym"] for o in self.open["long"] if o["half"] == "analysts"}
         now = {s: x for s, x in w["long"]["analysts"].items() if s not in going}
-        d = picks.decide(v, sc, self.trust[63]["trust"], cfg, now, ride, room, h["brake"], picks.economy(v, ok, cfg), max_active=1 - self.share)
+        d = picks.decide(v, self.choice(t, sc), self.trust[63]["trust"], cfg, now, ride, room, h["brake"], picks.economy(v, ok, cfg), max_active=1 - self.share)
         self.orders("long", "analysts", d["targets"], now, cfg["account"]["min_change"], t, move)
         self.plan["long"]["cash"]["analysts"] = d["cash"]
 

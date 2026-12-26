@@ -23,7 +23,7 @@ from . import config, lab
 from . import lab_fresh as F
 from . import lab_wide as W
 
-FILED = (("2010-01-04", "2016-12-30", 42055, 45504, 41100, 47920), ("2017-01-03", "2020-11-10", 34168, 33615, 28567, 31156), ("2021-01-04", "2026-11-20", 48389, 40245, 34488, 44808))
+FILED = (("2010-01-04", "2016-12-30", 42055, 45504, 41100, 47920), ("2017-01-03", "2020-11-10", 34168, 33615, 28567, 31156), ("2021-01-04", "2026-11-20", 47402, 40245, 34607, 44230))
 # From $20,000: long term, the fund, the typical random picker, and long term without its two newest clues (`python -m engine.lab_people program`)
 
 

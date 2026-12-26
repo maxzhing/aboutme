@@ -72,6 +72,36 @@ def member_days(syms, days, kit=False):
     return out
 
 
+def before_dividends(close, factor):
+    """What people really paid, changed only for later splits. The kit's closing prices also have every later dividend taken out. With those, a company that pays a lot
+    looks cheaper than it was, and that's a look into the future. A split is a step in the factor by a simple number, like 4 for 1, that the price really took."""
+    from .pastfacts import NICE
+    paid, out, simple = close / factor, np.full(close.shape, np.nan), np.array(NICE)
+    for j in range(close.shape[1]):
+        g = np.where(np.isfinite(paid[:, j]))[0]
+        p, f = paid[g, j], factor[g, j]
+        step = f[1:] / f[:-1]
+        near = simple[np.abs(np.log(simple[None] / step[:, None])).argmin(1)]
+        split = (np.abs(np.log(step / near)) < .001) & (np.abs(np.log(p[1:] * near / p[:-1])) < .25)
+        out[g, j] = p / np.r_[np.cumprod(np.where(split, near, 1.)[::-1])[::-1], 1.]
+    return out
+
+
+def real_prices():
+    """The kit's prices since 2018, before dividends."""
+    root = os.path.join(folder(), "new", "us_stock")
+    T = sum(1 for x in open(os.path.join(root, "calendars", "day.txt")) if x.strip())
+
+    def read(name, field):
+        x, out = np.fromfile(os.path.join(root, "features", name, field + ".day.bin"), "<f4"), np.full(T, np.nan)
+        a = int(x[0])
+        b = min(T, a + len(x) - 1)
+        out[a:b] = x[1:1 + b - a]
+        return out
+    names = sorted(n for n in os.listdir(os.path.join(root, "features")) if not n.startswith("."))
+    return before_dividends(*(np.stack([read(n, f) for n in names], 1) for f in ("close", "factor")))
+
+
 @lru_cache
 def load(which="old", book=None):
     z = np.load(os.path.join(folder(), "inputs.npz" if which == "old" else "new.npz"))
@@ -85,7 +115,7 @@ def load(which="old", book=None):
         spc, spa = z["spy"][3], z["spy"].mean(0)
     else:
         sector, sectors = coded([str(x) for x in z["sec"]])
-        raw, v = z["c"], z["dv"] / z["c"]
+        raw, v = real_prices(), z["dv"] / z["c"]
         spc = np.exp(np.cumsum(z["spy"]))
         spa = np.r_[spc[:1], np.sqrt(spc[1:] * spc[:-1])]
         last = int(np.max(np.where(z["spy"] != 0)[0])) + 1          # the free fund prices stop before the stock prices do
