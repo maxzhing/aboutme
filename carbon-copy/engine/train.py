@@ -100,12 +100,13 @@ def main(path=None):
     filed = pastfacts.here([history.load("old"), history.load("new")])
     r = fit(brain, cfg, filed)
     keep = ("ai", "fund", "random", "beats", "drop", "fund_drop", "behind", "ic", "dead_shown")
-    ideas = research.tried(Store())
-    new = dict(brain, made_from=f"carbon train on {cal.now().date()}: {r['snapshots']:,} weekly snapshots of S&P 500 companies, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
+    odds = json.loads((config.ROOT / "engine" / "starter_brain.json").read_text())["odds_by_time"]       # from lab_odds.py. The starter kit's own odds come from its wrong list of S&P 500 companies
+    ideas, began = research.tried(Store()), {e["key"]: e["at"] for e in backtest.exams() if "at" in e}
+    new = dict(brain, made_from=f"carbon train on {cal.now().date()}: {r['snapshots']:,} weekly snapshots of S&P 500 companies as they were in the index on each day, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
                votes=r["votes"], votes_start=brain["votes"], votes_note=("Every analyst that old data can test" if filed else "Trend, stability and candles") + " moved by its own past scores, with past days at half weight. For the others, only their share changed.",
                price_analysts=r["seen"], normal_odds=brain["normal_odds"], normal_odds_measured=r["normal"],
-               challenger=dict(brain["challenger"], weights=r["weights"], trained_on=r["snapshots"]),
-               exams=dict(recipes_tried=research.BEFORE + len({e["key"] for e in done}) + ideas, results=[dict(name=e["name"], sealed=e["sealed"], **{m: {k: e["result"][m][k] for k in keep} for m in ("long", "short")}) for e in done]))
+               challenger=dict(brain["challenger"], weights=r["weights"], trained_on=r["snapshots"]), odds_by_time=odds,
+               exams=dict(recipes_tried=research.BEFORE + len({e["key"] for e in done}) + ideas, results=[dict(name=e["name"], sealed=e["sealed"], right_list=began[e["key"]] >= backtest.RIGHT_LIST, **{m: {k: e["result"][m][k] for k in keep} for m in ("long", "short")}) for e in done]))
     out = path or config.data_dir("models", "starter_brain.json")
     out.write_text(json.dumps(new, indent=1))
     print(f"PAST-DATA TRAINING on {r['snapshots']:,} weekly snapshots.")

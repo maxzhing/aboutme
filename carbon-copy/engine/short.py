@@ -1,5 +1,5 @@
 """Short-term mode: the same riding rules with 5 stocks, all from the S&P 500. Checked once a month on purpose, because checking more often did worse.
-The S&P 500 part comes from the lab's seventh round (lab_fresh.py): it was the only change that passed a test whose pass rule was written down first."""
+Only S&P 500 companies, because their deepest falls were smaller in 3 of 4 periods (lab_fresh.py). No test has shown that this list makes more money: one did at first, but it used a wrong list of members."""
 from . import rider
 
 

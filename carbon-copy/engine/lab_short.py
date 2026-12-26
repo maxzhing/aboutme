@@ -38,7 +38,12 @@ ONLY FOR INFORMATION, none of it decides: only the companies that the free price
 version (5 industries and 5 of the strongest), although the live one picks from more companies than the S&P 500.
 
 WHAT WAS KNOWN BEFORE. The strongest tenth alone made 10.3% a year with 5 stocks, the fund 9.3% (round fifteen). With prices that miss the failed companies, the whole rule was far ahead. How the
-hottest industries did with the failed companies in it, nobody had looked at."""
+hottest industries did with the failed companies in it, nobody had looked at.
+
+THE RESULT (one run, December 25, 2026): FAILED, all three parts. 9.2% a year from 1995 to 2026, the fund 9.3%. Ahead in 13 of 28 years, t 0.4. By decades +5.0%, -0.4% and -1.3% a year on average.
+Without the best 2% of its picks it's 2.4% a year behind. Worst fall 71%. With only the companies that the free price file knows it's 10.2%, without the brake 7.6%, with the second industries 7.9%,
+and the Rider's list makes 9.5%. So most of the lead on the free prices doesn't come from the missing companies. What it does come from is in PROGRESS.md.
+The 15.8% in this plan was measured with a wrong list of members. With the right one it's 14.1% (`lab_members.py`)."""
 from __future__ import annotations
 
 import csv

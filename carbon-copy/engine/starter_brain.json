@@ -1,16 +1,16 @@
 {
- "made_from": "carbon train on 2026-12-22: 545,786 weekly snapshots of S&P 500 companies, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
+ "made_from": "carbon train on 2026-12-25: 430,677 weekly snapshots of S&P 500 companies as they were in the index on each day, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
  "votes": {
-  "quality": 21.64,
-  "value": 0.529,
-  "trend": 16.722,
-  "owners": 20.894,
-  "stability": 1.107,
-  "growth": 15.942,
-  "ripple": 12.26,
-  "news": 6.059,
-  "boom": 3.635,
-  "crowd": 1.212,
+  "quality": 22.791,
+  "value": 1.753,
+  "trend": 14.705,
+  "owners": 20.574,
+  "stability": 4.004,
+  "growth": 14.587,
+  "ripple": 11.207,
+  "news": 5.766,
+  "boom": 3.46,
+  "crowd": 1.153,
   "candles": 0.0
  },
  "learned_from": {
@@ -50,31 +50,31 @@
   "role": "shadow only: it scored below the simple votes on 2021-2023 data neither had seen",
   "kind": "ridge on z-scored clues from signals.py and clues.py, order as listed",
   "weights": {
-   "r12_1": -0.02457,
-   "r6_1": -0.00761,
-   "resid": 0.02927,
-   "near_high": 0.00035,
-   "smooth": -0.00658,
-   "rev5": 0.0041,
-   "idio": 0.00592,
-   "maxday": -0.0107,
-   "beta1": 0.00118,
-   "candle": -0.00076,
-   "r1m": 0.02026,
-   "r3m": -0.016,
-   "rev3y": -0.02649,
-   "season": -0.00574,
-   "volchg": 0.00297,
-   "trade_up": 0.0037,
-   "skew": 0.00184,
-   "overnight": -0.00461,
-   "intraday": -0.01507,
-   "low52": -0.04515,
-   "sector_mom": 0.00445,
-   "bigday": -0.00696,
-   "leaders": 0.00388
+   "r12_1": -0.02634,
+   "r6_1": -0.01364,
+   "resid": 0.02942,
+   "near_high": 0.00182,
+   "smooth": -0.00381,
+   "rev5": 0.00442,
+   "idio": 0.01041,
+   "maxday": -0.01072,
+   "beta1": 0.00057,
+   "candle": -0.00162,
+   "r1m": 0.01933,
+   "r3m": -0.01538,
+   "rev3y": -0.0245,
+   "season": -0.00752,
+   "volchg": 0.00118,
+   "trade_up": 0.00434,
+   "skew": 0.00086,
+   "overnight": -0.00576,
+   "intraday": -0.01294,
+   "low52": -0.04514,
+   "sector_mom": 0.00693,
+   "bigday": -0.00826,
+   "leaders": 0.00298
   },
-  "trained_on": 545786
+  "trained_on": 430677
  },
  "rider": {
   "share": 0.5,
@@ -93,92 +93,92 @@
   }
  },
  "odds_by_time": {
-  "source": "past-data test with real S&P 500 stocks, February 2001 to November 2026, four start days a month, in percent. Companies that left the index are missing",
+  "source": "past-data test with real S&P 500 stocks as they were in the index on each day, February 2001 to November 2026, four start days a month, in percent. Many companies that left the index are missing",
   "short": {
    "1 month": {
-    "beats_fund": 48,
+    "beats_fund": 47,
     "loses_money": 39,
     "fund_loses_money": 34,
     "average": 1.4,
     "fund_average": 0.8,
     "bad_case": -11,
     "fund_bad_case": -7,
-    "good_case": 13,
+    "good_case": 12,
     "fund_good_case": 7
    },
    "3 months": {
-    "beats_fund": 51,
-    "loses_money": 34,
+    "beats_fund": 50,
+    "loses_money": 35,
     "fund_loses_money": 30,
-    "average": 4.5,
+    "average": 4.3,
     "fund_average": 2.5,
     "bad_case": -15,
     "fund_bad_case": -12,
-    "good_case": 24,
+    "good_case": 23,
     "fund_good_case": 12
    },
    "6 months": {
-    "beats_fund": 55,
+    "beats_fund": 54,
     "loses_money": 27,
     "fund_loses_money": 25,
-    "average": 9.1,
+    "average": 8.7,
     "fund_average": 5.2,
     "bad_case": -19,
     "fund_bad_case": -14,
-    "good_case": 39,
+    "good_case": 36,
     "fund_good_case": 20
    },
    "1 year": {
     "beats_fund": 59,
     "loses_money": 24,
     "fund_loses_money": 19,
-    "average": 18.5,
+    "average": 17.8,
     "fund_average": 10.8,
     "bad_case": -24,
     "fund_bad_case": -20,
-    "good_case": 66,
+    "good_case": 65,
     "fund_good_case": 34
    },
    "3 years": {
-    "beats_fund": 73,
-    "loses_money": 13,
+    "beats_fund": 71,
+    "loses_money": 16,
     "fund_loses_money": 13,
-    "average": 60.5,
+    "average": 57.9,
     "fund_average": 36.3,
-    "bad_case": -12,
+    "bad_case": -17,
     "fund_bad_case": -19,
-    "good_case": 155,
+    "good_case": 145,
     "fund_good_case": 77
    },
    "5 years": {
-    "beats_fund": 86,
-    "loses_money": 2,
+    "beats_fund": 85,
+    "loses_money": 4,
     "fund_loses_money": 7,
-    "average": 108.6,
+    "average": 104.0,
     "fund_average": 65.6,
-    "bad_case": 12,
+    "bad_case": 4,
     "fund_bad_case": -2,
-    "good_case": 223,
+    "good_case": 221,
     "fund_good_case": 122
    },
    "10 years": {
-    "beats_fund": 100,
+    "beats_fund": 98,
     "loses_money": 0,
     "fund_loses_money": 0,
-    "average": 338.5,
+    "average": 328.8,
     "fund_average": 179.4,
-    "bad_case": 91,
+    "bad_case": 67,
     "fund_bad_case": 36,
-    "good_case": 653,
+    "good_case": 665,
     "fund_good_case": 314
    }
   },
   "long": {
    "1 month": {
-    "beats_fund": 53,
-    "loses_money": 37,
+    "beats_fund": 52,
+    "loses_money": 38,
     "fund_loses_money": 34,
-    "average": 1.0,
+    "average": 0.9,
     "fund_average": 0.8,
     "bad_case": -8,
     "fund_bad_case": -7,
@@ -186,69 +186,69 @@
     "fund_good_case": 7
    },
    "3 months": {
-    "beats_fund": 56,
-    "loses_money": 30,
+    "beats_fund": 53,
+    "loses_money": 32,
     "fund_loses_money": 30,
-    "average": 3.2,
+    "average": 2.9,
     "fund_average": 2.5,
     "bad_case": -12,
     "fund_bad_case": -12,
-    "good_case": 16,
+    "good_case": 14,
     "fund_good_case": 12
    },
    "6 months": {
-    "beats_fund": 56,
-    "loses_money": 24,
+    "beats_fund": 55,
+    "loses_money": 27,
     "fund_loses_money": 25,
-    "average": 6.6,
+    "average": 6.0,
     "fund_average": 5.2,
-    "bad_case": -13,
+    "bad_case": -15,
     "fund_bad_case": -14,
     "good_case": 25,
     "fund_good_case": 20
    },
    "1 year": {
-    "beats_fund": 60,
-    "loses_money": 19,
+    "beats_fund": 57,
+    "loses_money": 22,
     "fund_loses_money": 19,
-    "average": 13.4,
+    "average": 12.3,
     "fund_average": 10.8,
-    "bad_case": -19,
+    "bad_case": -20,
     "fund_bad_case": -20,
-    "good_case": 40,
+    "good_case": 39,
     "fund_good_case": 34
    },
    "3 years": {
-    "beats_fund": 71,
-    "loses_money": 12,
+    "beats_fund": 59,
+    "loses_money": 13,
     "fund_loses_money": 13,
-    "average": 44.2,
+    "average": 40.2,
     "fund_average": 36.3,
-    "bad_case": -11,
+    "bad_case": -18,
     "fund_bad_case": -19,
     "good_case": 98,
     "fund_good_case": 77
    },
    "5 years": {
-    "beats_fund": 76,
-    "loses_money": 1,
+    "beats_fund": 59,
+    "loses_money": 10,
     "fund_loses_money": 7,
-    "average": 78.2,
+    "average": 71.2,
     "fund_average": 65.6,
-    "bad_case": 9,
+    "bad_case": -6,
     "fund_bad_case": -2,
-    "good_case": 138,
+    "good_case": 139,
     "fund_good_case": 122
    },
    "10 years": {
-    "beats_fund": 95,
+    "beats_fund": 78,
     "loses_money": 0,
     "fund_loses_money": 0,
-    "average": 215.8,
+    "average": 201.1,
     "fund_average": 179.4,
-    "bad_case": 78,
+    "bad_case": 35,
     "fund_bad_case": 36,
-    "good_case": 380,
+    "good_case": 387,
     "fund_good_case": 314
    }
   }
@@ -293,77 +293,78 @@
  },
  "price_analysts": {
   "quality": {
-   "ic": 0.014,
-   "swing": 0.091,
+   "ic": 0.0161,
+   "swing": 0.095,
    "weeks": 830,
-   "t": 1.1
+   "t": 1.2
   },
   "value": {
-   "ic": -0.0113,
-   "swing": 0.145,
+   "ic": -0.0106,
+   "swing": 0.147,
    "weeks": 830,
    "t": -0.5
   },
   "trend": {
-   "ic": 0.0073,
-   "swing": 0.15,
-   "weeks": 1321,
-   "t": 0.4
+   "ic": 0.0052,
+   "swing": 0.151,
+   "weeks": 1012,
+   "t": 0.2
   },
   "owners": {
-   "ic": 0.0097,
+   "ic": 0.0101,
    "swing": 0.078,
    "weeks": 830,
    "t": 0.9
   },
   "stability": {
-   "ic": 0.001,
-   "swing": 0.129,
-   "weeks": 1321,
-   "t": 0.1
+   "ic": 0.0042,
+   "swing": 0.128,
+   "weeks": 1012,
+   "t": 0.2
   },
   "growth": {
-   "ic": 0.0096,
-   "swing": 0.082,
+   "ic": 0.0091,
+   "swing": 0.083,
    "weeks": 830,
    "t": 0.8
   },
   "ripple": {
-   "ic": 0.0087,
+   "ic": 0.0084,
    "swing": 0.08,
    "weeks": 830,
-   "t": 0.8
+   "t": 0.7
   },
   "candles": {
-   "ic": -0.0005,
+   "ic": -0.0009,
    "swing": 0.085,
-   "weeks": 1321,
+   "weeks": 1012,
    "t": -0.1
   }
  },
  "normal_odds_measured": {
   "21": {
-   "buy": 0.2888,
-   "hold": 0.4179,
-   "sell": 0.2933
+   "buy": 0.2828,
+   "hold": 0.4176,
+   "sell": 0.2996
   },
   "63": {
-   "buy": 0.2991,
-   "hold": 0.3906,
-   "sell": 0.3103
+   "buy": 0.29,
+   "hold": 0.3878,
+   "sell": 0.3222
   },
   "252": {
-   "buy": 0.3007,
-   "hold": 0.3618,
-   "sell": 0.3375
+   "buy": 0.2847,
+   "hold": 0.3533,
+   "sell": 0.362
   }
  },
  "exams": {
-  "recipes_tried": 22012,
+  "recipes_tried": 25527,
   "results": [
    {
     "name": "2021 to Nov 2026",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 42152,
      "fund": 40245,
@@ -390,6 +391,7 @@
    {
     "name": "2013 to Nov 2020",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 57975,
      "fund": 56522,
@@ -416,6 +418,7 @@
    {
     "name": "2001 to 2012",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 38470,
      "fund": 27112,
@@ -442,6 +445,7 @@
    {
     "name": "2021 to Nov 2026",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 42152,
      "fund": 40245,
@@ -468,6 +472,7 @@
    {
     "name": "2013 to Nov 2020",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 58319,
      "fund": 56522,
@@ -494,6 +499,7 @@
    {
     "name": "2001 to 2012",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 41474,
      "fund": 27112,
@@ -520,6 +526,7 @@
    {
     "name": "2017 to Nov 2020, with filings",
     "sealed": "sealed",
+    "right_list": false,
     "long": {
      "ai": 31459,
      "fund": 33615,
@@ -546,6 +553,7 @@
    {
     "name": "2021 to Nov 2026, with filings",
     "sealed": "second exam",
+    "right_list": false,
     "long": {
      "ai": 33867,
      "fund": 40245,
@@ -572,6 +580,7 @@
    {
     "name": "2010 to 2016, with filings",
     "sealed": "practice",
+    "right_list": false,
     "long": {
      "ai": 41614,
      "fund": 45504,
@@ -598,6 +607,7 @@
    {
     "name": "2021 to Nov 2026",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 42151,
      "fund": 40245,
@@ -624,6 +634,7 @@
    {
     "name": "2013 to Nov 2020",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 55550,
      "fund": 56522,
@@ -650,6 +661,7 @@
    {
     "name": "2001 to 2012",
     "sealed": "already looked at by the starter kit",
+    "right_list": false,
     "long": {
      "ai": 41552,
      "fund": 27112,
@@ -671,6 +683,411 @@
      "behind": 0.425,
      "ic": 0.0005,
      "dead_shown": 0.74
+    }
+   },
+   {
+    "name": "2017 to Nov 2020, with filings",
+    "sealed": "sealed",
+    "right_list": false,
+    "long": {
+     "ai": 30945,
+     "fund": 33615,
+     "random": 28478,
+     "beats": 0.77,
+     "drop": 0.334,
+     "fund_drop": 0.337,
+     "behind": 0.22,
+     "ic": 0.0305,
+     "dead_shown": 0.98
+    },
+    "short": {
+     "ai": 59439,
+     "fund": 33615,
+     "random": 27629,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0305,
+     "dead_shown": 0.98
+    }
+   },
+   {
+    "name": "2021 to Nov 2026, with filings",
+    "sealed": "second exam",
+    "right_list": false,
+    "long": {
+     "ai": 42693,
+     "fund": 40245,
+     "random": 35504,
+     "beats": 0.903,
+     "drop": 0.24,
+     "fund_drop": 0.245,
+     "behind": 0.19,
+     "ic": 0.0183,
+     "dead_shown": 0.92
+    },
+    "short": {
+     "ai": 54205,
+     "fund": 40245,
+     "random": 35349,
+     "beats": 0.937,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": 0.0183,
+     "dead_shown": 0.92
+    }
+   },
+   {
+    "name": "2010 to 2016, with filings",
+    "sealed": "practice",
+    "right_list": false,
+    "long": {
+     "ai": 43891,
+     "fund": 45504,
+     "random": 42661,
+     "beats": 0.593,
+     "drop": 0.213,
+     "fund_drop": 0.186,
+     "behind": 0.173,
+     "ic": 0.0004,
+     "dead_shown": 0.84
+    },
+    "short": {
+     "ai": 50234,
+     "fund": 45504,
+     "random": 42844,
+     "beats": 0.762,
+     "drop": 0.332,
+     "fund_drop": 0.186,
+     "behind": 0.293,
+     "ic": 0.0004,
+     "dead_shown": 0.84
+    }
+   },
+   {
+    "name": "2021 to Nov 2026",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 43307,
+     "fund": 40245,
+     "random": 36373,
+     "beats": 0.94,
+     "drop": 0.25,
+     "fund_drop": 0.245,
+     "behind": 0.18,
+     "ic": -0.0148,
+     "dead_shown": 0.92
+    },
+    "short": {
+     "ai": 53250,
+     "fund": 40245,
+     "random": 34312,
+     "beats": 0.931,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": -0.0148,
+     "dead_shown": 0.92
+    }
+   },
+   {
+    "name": "2013 to Nov 2020",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 55423,
+     "fund": 56522,
+     "random": 43232,
+     "beats": 0.939,
+     "drop": 0.349,
+     "fund_drop": 0.337,
+     "behind": 0.166,
+     "ic": 0.0252,
+     "dead_shown": 0.93
+    },
+    "short": {
+     "ai": 110387,
+     "fund": 56522,
+     "random": 44062,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0252,
+     "dead_shown": 0.93
+    }
+   },
+   {
+    "name": "2001 to 2012",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 32112,
+     "fund": 27112,
+     "random": 33838,
+     "beats": 0.339,
+     "drop": 0.465,
+     "fund_drop": 0.552,
+     "behind": 0.145,
+     "ic": 0.0002,
+     "dead_shown": 0.74
+    },
+    "short": {
+     "ai": 30871,
+     "fund": 27112,
+     "random": 30006,
+     "beats": 0.54,
+     "drop": 0.56,
+     "fund_drop": 0.552,
+     "behind": 0.369,
+     "ic": 0.0002,
+     "dead_shown": 0.74
+    }
+   },
+   {
+    "name": "2017 to Nov 2020, with filings",
+    "sealed": "sealed",
+    "right_list": true,
+    "long": {
+     "ai": 31086,
+     "fund": 33615,
+     "random": 28566,
+     "beats": 0.758,
+     "drop": 0.332,
+     "fund_drop": 0.337,
+     "behind": 0.224,
+     "ic": 0.0318,
+     "dead_shown": 0.98
+    },
+    "short": {
+     "ai": 59439,
+     "fund": 33615,
+     "random": 27705,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0318,
+     "dead_shown": 0.98
+    }
+   },
+   {
+    "name": "2021 to Nov 2026, with filings",
+    "sealed": "second exam",
+    "right_list": true,
+    "long": {
+     "ai": 43507,
+     "fund": 40245,
+     "random": 34574,
+     "beats": 0.952,
+     "drop": 0.254,
+     "fund_drop": 0.245,
+     "behind": 0.209,
+     "ic": 0.0193,
+     "dead_shown": 0.92
+    },
+    "short": {
+     "ai": 54205,
+     "fund": 40245,
+     "random": 35159,
+     "beats": 0.939,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": 0.0193,
+     "dead_shown": 0.92
+    }
+   },
+   {
+    "name": "2010 to 2016, with filings",
+    "sealed": "practice",
+    "right_list": true,
+    "long": {
+     "ai": 40279,
+     "fund": 45504,
+     "random": 42149,
+     "beats": 0.365,
+     "drop": 0.219,
+     "fund_drop": 0.186,
+     "behind": 0.18,
+     "ic": 0.002,
+     "dead_shown": 0.84
+    },
+    "short": {
+     "ai": 48291,
+     "fund": 45504,
+     "random": 43457,
+     "beats": 0.671,
+     "drop": 0.328,
+     "fund_drop": 0.186,
+     "behind": 0.301,
+     "ic": 0.002,
+     "dead_shown": 0.84
+    }
+   },
+   {
+    "name": "2021 to Nov 2026",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 43307,
+     "fund": 40245,
+     "random": 36373,
+     "beats": 0.94,
+     "drop": 0.25,
+     "fund_drop": 0.245,
+     "behind": 0.18,
+     "ic": -0.0148,
+     "dead_shown": 0.89
+    },
+    "short": {
+     "ai": 53250,
+     "fund": 40245,
+     "random": 34312,
+     "beats": 0.931,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": -0.0148,
+     "dead_shown": 0.89
+    }
+   },
+   {
+    "name": "2013 to Nov 2020",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 55423,
+     "fund": 56522,
+     "random": 43232,
+     "beats": 0.939,
+     "drop": 0.349,
+     "fund_drop": 0.337,
+     "behind": 0.166,
+     "ic": 0.0252,
+     "dead_shown": 0.92
+    },
+    "short": {
+     "ai": 110387,
+     "fund": 56522,
+     "random": 44062,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0252,
+     "dead_shown": 0.92
+    }
+   },
+   {
+    "name": "2001 to 2012",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 32112,
+     "fund": 27112,
+     "random": 33838,
+     "beats": 0.339,
+     "drop": 0.465,
+     "fund_drop": 0.552,
+     "behind": 0.145,
+     "ic": 0.0002,
+     "dead_shown": 0.64
+    },
+    "short": {
+     "ai": 30871,
+     "fund": 27112,
+     "random": 30006,
+     "beats": 0.54,
+     "drop": 0.56,
+     "fund_drop": 0.552,
+     "behind": 0.369,
+     "ic": 0.0002,
+     "dead_shown": 0.64
+    }
+   },
+   {
+    "name": "2017 to Nov 2020, with filings",
+    "sealed": "sealed",
+    "right_list": true,
+    "long": {
+     "ai": 31256,
+     "fund": 33615,
+     "random": 28453,
+     "beats": 0.804,
+     "drop": 0.332,
+     "fund_drop": 0.337,
+     "behind": 0.223,
+     "ic": 0.0311,
+     "dead_shown": 0.97
+    },
+    "short": {
+     "ai": 59439,
+     "fund": 33615,
+     "random": 27388,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0311,
+     "dead_shown": 0.97
+    }
+   },
+   {
+    "name": "2010 to 2016, with filings",
+    "sealed": "practice",
+    "right_list": true,
+    "long": {
+     "ai": 40279,
+     "fund": 45504,
+     "random": 42149,
+     "beats": 0.365,
+     "drop": 0.219,
+     "fund_drop": 0.186,
+     "behind": 0.18,
+     "ic": 0.002,
+     "dead_shown": 0.83
+    },
+    "short": {
+     "ai": 48291,
+     "fund": 45504,
+     "random": 43457,
+     "beats": 0.671,
+     "drop": 0.328,
+     "fund_drop": 0.186,
+     "behind": 0.301,
+     "ic": 0.002,
+     "dead_shown": 0.83
+    }
+   },
+   {
+    "name": "2021 to Nov 2026, with filings",
+    "sealed": "second exam",
+    "right_list": true,
+    "long": {
+     "ai": 43507,
+     "fund": 40245,
+     "random": 34574,
+     "beats": 0.952,
+     "drop": 0.254,
+     "fund_drop": 0.245,
+     "behind": 0.209,
+     "ic": 0.0193,
+     "dead_shown": 0.89
+    },
+    "short": {
+     "ai": 54205,
+     "fund": 40245,
+     "random": 35159,
+     "beats": 0.939,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": 0.0193,
+     "dead_shown": 0.89
     }
    }
   ]

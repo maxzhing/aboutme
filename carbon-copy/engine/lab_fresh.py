@@ -36,7 +36,12 @@ tries stays the same.
   say that no test speaks for this choice. No trade has used the new list yet: the first monthly list with S&P 500 companies only comes on January 2, 2027.
   The Rider failed the first time and only changes its list if it passes all four parts now.
 After that, everything else that used the wrong list is measured again: "How good is it?", the odds of the starter kit, the backup copies and the older rows of the Report screen. Whatever they say
-goes into the app, better or worse."""
+goes into the app, better or worse.
+
+THE RESULT OF THE SECOND RUN (December 26, 2026). Members only DOESN'T PASS any more for short term. It fails part a: in 1999 and 2000 it made $28,666 and the long list $30,535. With the wrong list it
+had been $37,218. The other three parts still hold: more money in 2 of the 3 periods seen before, ahead of the fund on all 4 start days in both later periods, and a smaller deepest fall in 3 of 4
+periods (32% and 39%, 54% and 53%, 28% and 29%, 32% and 53%). So by the plan above it stays with S&P 500 companies because of the smaller falls, and no test speaks for that.
+The Rider failed again and keeps the long list. In Hong Kong both still ended behind a random picker (52,922 and 67,622 dollars, random 74,006, the index fund 82,580)."""
 import bz2
 import csv
 import json

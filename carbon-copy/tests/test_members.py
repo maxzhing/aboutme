@@ -83,3 +83,17 @@ def test_the_exact_day_only_counts_between_two_reports():
     assert M.exact(run, [("1999-01-01", "2099-12-31")]) == [("2005-12-31", "2009-06-30")]                    # the kit's made-up day
     assert M.exact(run, [("2004-01-05", "2010-01-04")]) == [("2005-12-31", "2009-06-30")]                    # a day that the reports contradict
     assert M.exact([("1994-12-31", M.NEVER, "", "2026-06-30")], []) == [("1990-01-01", M.NEVER)]              # already in the first report
+
+
+def test_what_the_program_learned_and_what_the_page_shows_come_from_the_right_list():
+    """The starter kit brings its own odds and training, from the wrong list. They must never come back"""
+    import json
+
+    from engine import config, lab_odds
+    brain, kit = json.loads((config.ROOT / "engine" / "starter_brain.json").read_text()), config.kit()
+    assert "as they were in the index on each day" in brain["made_from"] and abs(sum(brain["votes"].values()) - 100) < .02 and brain["votes_start"] == kit["votes"]
+    assert brain["odds_by_time"]["source"] == lab_odds.SOURCE
+    for k in ("short", "long"):
+        assert all(brain["odds_by_time"][k][t]["beats_fund"] <= kit["odds_by_time"][k][t]["beats_fund"] for t in kit["odds_by_time"][k]), k
+    n = [e["right_list"] for e in brain["exams"]["results"]]
+    assert n == sorted(n) and n[-1] and not n[0]                                                                  # the old exams stay in the record, marked

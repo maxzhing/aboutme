@@ -10,9 +10,12 @@ import numpy as np
 from . import account, answers, cal, config, core, history, learn, picks, rider, short, skeptic
 from .score import score_all
 
-COVER = dict(zip(range(2001, 2027), (.69, .70, .70, .72, .72, .73, .74, .76, .76, .77, .78, .83, .85, .86, .89, .93, .96, .97, .98, 1., .83, .87, .91, .94, .97, 1.)))
+# How much of the S&P 500 has a price here, by year: the members of lab_members.py with a price, out of all companies in the reports of Vanguard's fund. The starter kit's own table said 69% for 2001,
+# because its list had companies in it that joined years later.
+COVER = dict(zip(range(2001, 2027), (.50, .53, .55, .56, .58, .60, .64, .67, .72, .75, .77, .81, .84, .86, .88, .92, .95, .97, .98, .99, .83, .85, .88, .90, .93, .97)))
 TRIED_BEFORE = 25500                  # versions already tried on this history: the starter kit's 22,000 and the lab's 3,500
-RULES = 3                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted. 3: the review's fixes
+RULES = 5                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted. 3: the review's fixes. 5: the right list of S&P 500 companies (lab_members.py), and the company reports read again with it
+RIGHT_LIST = "2026-12-25T19:18"       # exams that began before this moment used the starter kit's list, which had companies in it years before they joined the S&P 500
 PRICE_ONLY = ("trend", "stability", "candles")
 
 

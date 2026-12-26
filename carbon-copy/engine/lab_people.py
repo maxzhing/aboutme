@@ -35,9 +35,7 @@ of those companies never got up again. That would flatter bosses. So next to the
 other members. If that share is more than twice as big in a period, bosses can't pass question 1 or 2, whatever the numbers say.
 
 A pass is still only a past-data test. The live record is the real exam."""
-import csv
 import json
-import os
 import sys
 import time
 

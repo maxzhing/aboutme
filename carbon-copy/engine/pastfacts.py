@@ -4,6 +4,7 @@ Old prices were later changed for stock splits, so share counts and earnings per
 That changes no decision: price times shares comes out the same as it was that day."""
 import csv
 import gzip
+import hashlib
 import io
 import json
 import re
@@ -221,7 +222,7 @@ def here(markets):
 def book(m):
     """A Book of everything filed, and which members it couldn't cover."""
     jobs = [j for j in wanted(m) if (folder() / f"{j[1]}.json.gz").exists()]
-    f = folder() / f"book-{m.days[-1]}-{RULES}.npz"
+    f = folder() / f"book-{m.days[-1]}-{RULES}-{hashlib.sha256(json.dumps(jobs).encode()).hexdigest()[:10]}.npz"      # another list of members needs another book
     b, got = Book(), {}
     if f.exists():
         z = np.load(f, allow_pickle=False)

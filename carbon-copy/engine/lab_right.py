@@ -5,11 +5,14 @@ Its numbers go into engine/exams.json under "how_good" (December 24, 2026).
 
 What a year made: short term on S&P 500 members, 1999 to December 2026, the four periods of round seven in a row, the middle of 4 start days. Next to it the
   S&P 500 fund and a random picker, who owns every stock on the same list in equal parts. Long term is the whole program with its analysts and real company
-  filings, which only goes back to 2010. Those results come from `carbon backtest` and stand in PROGRESS.md.
+  filings, which only goes back to 2010. Those results come from `python -m engine.lab_people program` and stand in PROGRESS.md.
 How often a pick was right: a pick counts as right if the stock did better than the fund until the next monthly list. The same is counted for every stock on the
   list, because that is what a coin flip gets there. Months in which the rule waits in the fund have no picks. For long term only the Rider's half can be counted.
 
-Companies that failed before 2024 are missing from the old prices. That flatters the rules, and the random picker just as much."""
+Companies that failed before 2024 are missing from the old prices. That flatters the rules, and the random picker just as much.
+
+Measured again on December 26, 2026 with the right list of members (`lab_members.py`): short term 14.1% a year, not 15.8%, and the random picker 10.3%, not 12.1%. Long term 12.4%, not 13.3%, so it's
+a little behind the fund's 13.0%."""
 import json
 import math
 from datetime import date
@@ -20,7 +23,8 @@ from . import config, lab
 from . import lab_fresh as F
 from . import lab_wide as W
 
-FILED = (("2010-01-04", "2016-12-30", 41884, 45504, 42655), ("2017-01-03", "2020-11-10", 32771, 33615, 26247), ("2021-01-04", "2026-11-20", 46647, 40245, 34794))    # long term, the fund, the typical random picker, from $20,000
+FILED = (("2010-01-04", "2016-12-30", 40897, 45504, 41724, 43860), ("2017-01-03", "2020-11-10", 33896, 33615, 28228, 31627), ("2021-01-04", "2026-11-20", 40545, 40245, 35201, 46719))
+# From $20,000: long term, the fund, the typical random picker, and long term without its two newest clues (`python -m engine.lab_people program`)
 
 
 def picks(p, g, half, n):
@@ -57,7 +61,7 @@ def main():
                       **{w: round(float(np.median([y[i] for y in year])), 3) for i, w in enumerate(("made", "fund", "random"))})
     days = sum((date.fromisoformat(b) - date.fromisoformat(a)).days for a, b, *_ in FILED)
     rider = {w: out["long"].pop(w) for w in ("made", "fund", "random")}
-    out["long"] |= dict(years="2010 to 2026", **{w: round(math.prod(x[i] / 20000 for x in FILED) ** (365.25 / days) - 1, 3) for i, w in enumerate(("made", "fund", "random"), 2)})
+    out["long"] |= dict(years="2010 to 2026", **{w: round(math.prod(x[i] / 20000 for x in FILED) ** (365.25 / days) - 1, 3) for i, w in enumerate(("made", "fund", "random", "without"), 2)})
     hk = json.loads(config.data_dir("lab_fresh.json").read_text())["hong_kong"]["200"]
     out["hong_kong"] = {k: round(float(np.median(hk[w]["money"]))) for k, w in (("short", "short term"), ("rider", "the Rider"), ("fund", "the fund"))}
     print("PAST-DATA TEST", json.dumps(out, indent=1), "\nThe Rider by itself, 1999 to 2026:", rider)

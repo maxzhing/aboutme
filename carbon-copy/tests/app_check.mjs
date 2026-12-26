@@ -401,7 +401,7 @@ const acts = {
     say("how good it is, counted by hand", a.verdict === "Too early to tell" && JSON.stringify(a.cells) === JSON.stringify([`Short term, now ${own("short")}`, `Long term, now ${own("long")}`, `Already sold ${sold.won + more.won} of ${sold.n + more.n}`])
       && JSON.stringify(a.tables[0].map(r => r.slice(1))) === JSON.stringify(c.filter(q => q.days).map(q => [whole(q.right), whole(q.all), String(q.days)]))
       && JSON.stringify(a.tables[1].map(r => r.slice(1))) === JSON.stringify([...["short", "long"].map(k => [one(x[k].made), one(x[k].fund), one(x[k].random)]), ...["short", "long"].map(k => [whole(x[k].right), "", whole(x[k].coin)])]) && a.text.includes("Past-data test, not a real result")
-      && [one(x.fair.five), one(x.fair.twenty), one(x.fair.fund), "Its main idea isn't proven", `${x.fair.five_ahead} and ${x.fair.twenty_ahead} of ${x.fair.of} years`].every(s => a.text.includes(s)), JSON.stringify(a));
+      && [`Short term\n${one(x.fair.short)}`, `The fund\n${one(x.fair.fund)}`, "Short term's lead isn't proven", `ahead of the fund in ${x.fair.short_ahead} of ${x.fair.of} years`, `made ${one(x.fair.five)} and ${one(x.fair.twenty)}`, `${x.fair.five_ahead} and ${x.fair.twenty_ahead} of ${x.fair.of} years`].every(s => a.text.includes(s)), JSON.stringify(a));
     await p.context().close();
     const young = D => { D.report.days = 0; D.report.guesses = {top: 30, first: "2026-12-01", checks: [[21, "2027-01-02"], [63, "2027-03-03"], [252, "2027-12-02"]].map(([h, due]) => ({h, days: 0, right: null, all: null, due}))}; for (const m of Object.values(D.modes)) m.sold = {n: 0, won: 0}; };
     const q = await open("good-young", page("good-young", real(young)), {seed: S}), b = await read(q);
