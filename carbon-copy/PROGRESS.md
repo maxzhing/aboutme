@@ -1,10 +1,11 @@
 # Progress
 
-Every phase is built. What still needs you: free keys, a contact email for the SEC, and a passphrase if you want the page on your phone.
+Every phase is built, and the program has run by itself on GitHub since December 23, 2026: every morning after a trading day, and every hour while the market is open. The keys, the contact address for the SEC and the passphrase are in place, so it needs
+nothing from you. One thing only you can find out: what your broker takes for a "tender offer", before the first special offer on January 11, 2027.
 
 | Phase | State | Proof |
 |---|---|---|
-| 0 Setup | Built. No keys yet | `carbon setup` makes one real call per source. The starter time machine gives every number in section 13 |
+| 0 Setup | Built, with your keys | `carbon setup` makes one real call per source. The starter time machine gives every number in section 13 |
 | 1 Data | Built, and checked on real filings | Apple, Microsoft, Walmart, Johnson & Johnson, Exxon and Nvidia: sales, profit and free cash flow all match their yearly reports, as of the day after filing. Market values match 14 of 15 known ones within 4% |
 | 2 Rider, short term, analysts | Built | Same 10 and 5 stocks as the starter kit on 12 month ends. The exact-answer and no-peeking tests pass |
 | 3 Skill test, time machine | Built and passing | Tables below |
@@ -13,8 +14,8 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 | 6 News, Ripple, Crowd, Candles, X | Built | 48 hand-labeled headlines. FinBERT gets the tone right on 20 of 21 clear ones. X stops exactly at its cap, and spends nothing at 0 |
 | 7 Boom radar | Built, and run for real once | All 12 themes got a stage with evidence in 10 minutes. arXiv, Hacker News, Bluesky and USAspending answered |
 | 8 Learning | Built | A made-up year matches the trust formula. `engine/starter_brain.json` lists every exam |
-| 9 Schedule, locked page | Built. No real morning run yet | It needs your computer and your keys |
-| Extra: runs without your computer | Works on GitHub: two real runs, and the second got the first one's memory back. Real prices and Vercel wait for keys | `.github/workflows/morning.yml` and `engine/cloud.py`. Ten made-up mornings on empty machines keep one unbroken record (`tests/test_cloud.py`) |
+| 9 Schedule, locked page | Built. The schedule on your own computer is switched off, because GitHub does the work (next line) | The page is online and opens with your passphrase |
+| Extra: runs without your computer | Runs on GitHub since December 23, 2026. By December 26 it had bought its first stocks and made its first weekly decision, and all 5 links of its record add up | `.github/workflows/morning.yml` and `engine/cloud.py`. Ten made-up mornings on empty machines keep one unbroken record (`tests/test_cloud.py`) |
 | Extra: an email when there's something to do | On since December 25, 2026, because the owner said yes | `engine/letter.py`. GitHub sends it, so it costs nothing. In the practice year it would have sent 68, and no thing came twice (`tests/test_letter.py`) |
 | 10 Review | Done | A second reviewer found 14 gaps. All are fixed or listed below, with a test for each fix in `tests/test_review.py` |
 
@@ -152,6 +153,16 @@ It's no new recipe, so the count of tries stays.
 
 **Why was it ahead of the fund on Thursday morning, and behind in the evening?** No version has changed a single stock since the first buys on December 23. Long term was about $80 ahead in the first hour of December 24 and
 $60 behind at the close, with the very same stocks. That's one day of the market, not a worse program.
+
+## A rehearsal of Monday, December 28 (done on December 26, 2026)
+
+Several parts work for the first time that day: long term's weekly orders with their highest prices, trades at an hour of the day, and the third account. So the whole day ran on a copy of the real memory with made-up prices: eight visits to
+the market and the official run on Tuesday morning (nothing went online, no email went out).
+
+- At 10:46 AM it sold first (4 orders) and bought Crocs. Frontdoor had no fresh price then, so it was bought an hour later. Progyny was too expensive until the afternoon and was bought at the first visit under its highest price.
+- The official run took over all 7 prices. The hourly graph ended $0.19 and $0.78 away from the official values, and that's exactly Micron's dividend of $0.15 a share, which the rehearsal couldn't fetch without a key.
+- The third account started with $5,000 in the fund, every link of the record adds up, and the page opened in a browser each time without an error. Nothing had to be fixed.
+- The calendar knows every closed day and every short day of 2026 to 2030.
 
 ## Skill test (200 runs at each level)
 
@@ -436,6 +447,11 @@ large broker's price list says $38 for each offer, another one $100. 99 shares i
 The rule that was tried counts the fee as a part of the price, so a small account leaves out the offers that don't pay for it. With half in one offer it saved small accounts from the loss: +1.0% a year instead of −17.1% in the last 10
 years with $1,000, and +2.6% instead of −1.0% with $2,500. But from $10,000 on it made a little less than simply taking part in everything, and with $1,000 it was ahead in only 13 of 18 years. So it isn't built in. The app warns now next to every
 offer: what 99 shares should bring in dollars, and that the fee comes off it. Its table shows the lead with a fee too. The third practice account pays no such fee, and says so.
+
+**Set aside before any price was looked up: companies with happy workers.** Researchers found that the companies on Fortune's yearly list of the 100 best to work for made 2 to 2.7% a year more than they should have, from 1984 to 2020
+([the study](https://rpc.cfainstitute.org/research/financial-analysts-journal/2022/employee-satisfaction-long-run-stock-returns)). No free copy of the old lists was found that this program clearly may use. But many companies say in their papers for
+the SEC that they are on it, and the program could go on reading those by itself. So the papers were counted first: 2,597 since 2001, from 220 companies. On an average report day only 13 of them were in the S&P 500 (4 in 2002, 22 in 2022),
+and some only because one of their directors had worked for such a company. With so few stocks, 25 years aren't enough to tell a lead of 2% a year from luck, so there was no test.
 
 **Twenty-first round: a better guess of what the company will pay. It passed too** (`engine/lab_guess.py`, 1 try). In an offer with a price range hardly anybody asks for less than the market pays, so the final
 price is often near the top. The old rule guessed the middle of the range and called many good offers too expensive. The new guess is the middle between what the stock costs and the top of the range. Its exam
