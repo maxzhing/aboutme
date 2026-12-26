@@ -52,6 +52,13 @@ def test_a_ticker_given_to_another_company_starts_again():
     assert not np.isfinite(out["c"][:330, 0]).any() and np.isfinite(out["c"][330:, 0]).all() and np.isfinite(out["c"][:, 1]).all()
 
 
+def test_a_price_ten_times_higher_overnight_is_no_gain():
+    c = np.array([[10., 10, 10, np.nan], [10, 11, 10, np.nan], [10, 120, 95, 5], [11, 121, 94, 6]])
+    out = W.another_company(c)
+    assert np.isnan(out[:2, 1]).all() and out[2:, 1].tolist() == [120, 121]        # BNY was a bond fund for $10 one day and a bank for $109 the next
+    assert (out[:, 2] == c[:, 2]).all() and (out[:, 0] == c[:, 0]).all() and out[2:, 3].tolist() == [5, 6] and np.isnan(c[0, 3])
+
+
 def test_a_company_with_two_tickers_counts_once():
     T = 900
     rng = np.random.default_rng(1)

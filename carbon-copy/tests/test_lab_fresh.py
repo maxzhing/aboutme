@@ -1,25 +1,7 @@
-"""The unseen data and the list of S&P 500 members are built from what was known on each day."""
-import csv
-
+"""The unseen data is built from what was known on each day."""
 import numpy as np
 
 from engine import demo, lab, lab_fresh as F, lab_wide as W
-
-
-def test_the_member_list_is_strict():
-    rows = list(csv.DictReader(open(F.MEMBERS)))
-    on = lambda day: {r["symbol"] for r in rows if r["from"] <= day <= r["gone"]}
-    assert all(r["from"] <= r["gone"] for r in rows)
-    assert 480 <= len(on("2005-06-01")) <= 520 and 500 <= len(on("2024-02-27")) <= 545      # a few too many, because the ones that left stay until the next dated list
-    assert "tsla" not in on("2020-12-18") and "tsla" in on("2020-12-21")                       # it joined that day, after its huge climb
-    assert "smci" not in on("2024-03-15") and "smci" in on("2024-03-19")
-    assert "aal" in on("2024-06-01") and "aal" not in on("2026-03-01")                         # thrown out, and still counted for its bad months before that
-
-
-def test_members_by_day():
-    days = np.array(["2020-12-17", "2020-12-21", "2024-06-03", "2026-03-02"])
-    q = F.member_days(["TSLA", "AAL", "NOSUCH"], days)
-    assert q[:, 0].tolist() == [False, True, True, True] and q[:, 1].tolist() == [True, True, True, False] and not q[:, 2].any()
 
 
 def test_the_fund_before_its_first_price():

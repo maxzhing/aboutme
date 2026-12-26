@@ -1,4 +1,4 @@
-"""The lab, seventh round: data no test has ever looked at. `build`, then `members`, then `python -m engine.lab_fresh`
+"""The lab, seventh round: data no test has ever looked at. `build`, then `python -m engine.lab_members`, then `python -m engine.lab_fresh`
 
 THE PLAN, written down and committed before the first result was seen (December 24, 2026).
 
@@ -21,7 +21,22 @@ Question 2: S&P 500 MEMBERS ONLY, as they were on each day, or today's list? Eac
     d. its deepest fall from a peak (middle of 4 start days) is smaller in at least 3 of the 4 periods.
 Question 3: THE SAME IDEA IN HONG KONG. The 75 most traded companies, about as many as its main index has, or the 300 most traded? Only shown, because it isn't the same rule.
 
-A pass is still only a past-data test. The live record is the real exam."""
+A pass is still only a past-data test. The live record is the real exam.
+
+THE MISTAKE, AND THE PLAN FOR THE SECOND RUN (December 26, 2026, written down and committed before it). The list of members was wrong. It counted 88 of 306 companies in 1999 that got into the
+index only later, like Amazon, eBay and Google, and fewer every year until 2009. So the rule could look into the future there, and the first answer to question 2 doesn't count. `lab_members.py`
+makes the right list. While checking it, a second mistake turned up in the prices: when a ticker goes to another company, or a company comes back from bankruptcy with new shares, the price can be
+ten or a thousand times higher from one day to the next. The long US list had two of these (Arch Coal in October 2016 and BNY in December 2025), and Hong Kong had more, like Prada on its first day.
+The tests took them for gains. Now such a stock starts again on that day (`lab_wide.another_company`).
+All three questions run again with the right list and the right prices, and with nothing else changed: the same recipes and start days, and the same pass rules. It's no new recipe, so the count of
+tries stays the same.
+  If short term passes question 2 again, only the numbers change.
+  If it doesn't, neither list has any proof. Then short term takes the list with the smaller deepest fall in more of the 4 periods, because people copy these trades with real money, and with no lead
+  to expect, the smaller risk is what's left to choose by. In a tie it goes back to the long list. That isn't the pass rule above, which would simply go back to the long list, so the notes have to
+  say that no test speaks for this choice. No trade has used the new list yet: the first monthly list with S&P 500 companies only comes on January 2, 2027.
+  The Rider failed the first time and only changes its list if it passes all four parts now.
+After that, everything else that used the wrong list is measured again: "How good is it?", the odds of the starter kit, the backup copies and the older rows of the Report screen. Whatever they say
+goes into the app, better or worse."""
 import bz2
 import csv
 import json
@@ -32,10 +47,10 @@ import numpy as np
 
 from . import config, history, lab
 from . import lab_wide as W
+from .history import member_days
 from .market import Market
 
 SETS = {"US": dict(land="US", clock="IBM", fund="spy", since="1994-11-30", until="2001-02-01", most=1000), "HK": dict(land="HK", clock="0005.HK", fund="2800.hk", since="2000-01-03", until="2026-12-05", most=600)}
-MEMBERS = os.path.join(os.path.dirname(__file__), "lab_members.csv")
 FROZEN, INDEX = .30, 50                  # small price steps (1/8 dollar, or 1 cent on a 50 cent share) make many days without a change
 
 
@@ -75,83 +90,13 @@ def build():
         np.savez(config.data_dir("lab") / f"fresh_{k}.npz", **out, spy=fund, spy_avg=fund * np.where(np.isfinite(shape), shape, 1))
 
 
-# ---- who was in the S&P 500 on each day ---------------------------------------------------------------------------
-def members_file():
-    """engine/lab_members.csv: symbol, first day, day it was gone, with today's symbols. 1999 to November 2020 is the starter kit's list. After that: the kit's list of
-    December 2026 with its joining days, and dated lists from the packages pytickersymbols (MIT) and index-constituents-sp500. A company that left between two lists
-    counts as a member until the later one, so the bad months before it was thrown out are never hidden."""
-    old = [x.strip().split("\t") for x in open(os.path.join(history.folder(), "us", "instruments", "sp500.txt")) if x.strip()]
-    now = {r["symbol"]: r["joined"] for r in csv.DictReader(open(os.path.join(os.path.dirname(history.folder()), "members_2026.csv")))}
-    lists = json.loads((config.data_dir("lab") / "snapshots.json").read_text())
-    dates, new_name = sorted(lists), renamed({a.lower().replace(".", "-") for a, _, _ in old})
-    in_list = {}
-    for d in dates:
-        for x in lists[d]:
-            in_list.setdefault(new_name.get(x, x), []).append(d)
-
-    def gone(x):
-        seen = in_list.get(x)
-        after = [d for d in dates if d > seen[-1]] if seen else dates[:1]
-        return after[0] if after else "9999-12-31"
-    rows, last = [], {}
-    for a, s, e in old:
-        a = a.lower().replace(".", "-")
-        x = new_name.get(a, a)
-        if e < "2020-12-01":
-            rows.append((x, s, e))
-        else:
-            last[x] = s
-    for x, s in last.items():
-        rows.append((x, s, "9999-12-31" if x in now else gone(x)))
-    for x, s in now.items():
-        if x not in last:
-            rows.append((x, max(s, "2020-12-01"), "9999-12-31"))
-    for x, seen in in_list.items():
-        if x not in last and x not in now:
-            rows.append((x, seen[0], gone(x)))
-    with open(MEMBERS, "w", newline="") as f:
-        csv.writer(f).writerows([("symbol", "from", "gone"), *sorted(set(rows))])
-
-
-def renamed(symbols):
-    """Old ticker -> today's ticker, for companies that moved exactly alike in the two price files from November 2018 to November 2020."""
-    a, b = np.load(config.data_dir("lab") / "wide_old.npz"), np.load(config.data_dir("lab") / "wide_new.npz")
-    days = [d for d in a["days"] if d in set(b["days"])][-500:]
-    ia, ib = np.searchsorted(a["days"], days), np.searchsorted(b["days"], days)
-
-    def moves(z, i, names):
-        j = [k for k, x in enumerate(z["names"]) if str(x) in names]
-        c = z["c"][i][:, j].astype("f8")
-        ok = np.isfinite(c).all(0)
-        r = c[1:, ok] / c[:-1, ok] - 1
-        r = r - r.mean(0)
-        return [str(z["names"][k]) for k, q in zip(j, ok) if q], r / np.sqrt((r ** 2).sum(0))
-    have = {str(x) for x in b["names"]}
-    na, ra = moves(a, ia, set(symbols) - have)
-    nb, rb = moves(b, ib, have)
-    c = ra.T @ rb
-    return {x: nb[int(k)] for x, k, v in zip(na, c.argmax(1), c.max(1)) if v > W.SAME}
-
-
-def member_days(syms, days, own_names=False):
-    """days x stocks: who was in the index. `own_names` is for the starter kit's prices, which use the tickers of 2020."""
-    if own_names:
-        rows = [(a.lower().replace(".", "-"), s, e) for a, s, e in (x.strip().split("\t") for x in open(os.path.join(history.folder(), "us", "instruments", "sp500.txt")) if x.strip())]
-    else:
-        rows = [(r["symbol"], r["from"], r["gone"]) for r in csv.DictReader(open(MEMBERS))]
-    at, out = {s.lower(): j for j, s in enumerate(syms)}, np.zeros((len(days), len(syms)), bool)
-    for x, s, e in rows:
-        if x in at:
-            out[(days >= s) & (days <= e), at[x]] = True
-    return out
-
-
 def market(k):
     z = np.load(config.data_dir("lab") / f"fresh_{k}.npz")
     lab_of, syms = history.labels() if k == "US" else hong_kong(), [str(x) for x in z["names"]]
     industry, industries = history.coded([lab_of.get(s, ("", "", ""))[2] for s in syms])
     sector, sectors = history.coded([lab_of.get(s, ("", "", ""))[1] for s in syms])
     o, h, l, c, dv = (z[x].astype("f8") for x in ("o", "h", "l", "c", "dv"))
+    c = W.another_company(c)
     dv = np.where(np.isfinite(c), dv, np.nan)
     return Market(z["days"], [s.upper() for s in syms], o, h, l, c, dv / c, c, dv, z["spy"], z["spy_avg"], sector=sector, sectors=sectors, industry=industry, industries=industries,
                   member=np.isfinite(c), raw_known=False)
@@ -218,4 +163,4 @@ def main():
 
 
 if __name__ == "__main__":
-    build() if "build" in sys.argv else members_file() if "members" in sys.argv else main()
+    build() if "build" in sys.argv else main()

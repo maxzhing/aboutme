@@ -40,7 +40,7 @@ SHORT = tuple({**dict(zip(lab.GRID, lab.TODAY)), "n": 0}.values())
 ERAS = (*lab.ERAS[:2], ("2021 to Dec 2026", "new", "2020-12-28", "2026-12-22"))
 HOME = ("United States", "Ireland", "Bermuda")
 BOARDS = ("NMS", "NYQ", "ASE", "NCM", "NGM")
-JUMP, BUSY, BACK, REPAIRS, FROZEN, GAP, BIG, SAME, YEAR = .4, 3, .12, 5, .12, 10, .1, .999, 252
+JUMP, BUSY, BACK, REPAIRS, FROZEN, GAP, BIG, SAME, YEAR, LEAP = .4, 3, .12, 5, .12, 10, .1, .999, 252, 10
 
 
 # ---- the prices ---------------------------------------------------------------------------------------------------
@@ -238,13 +238,22 @@ def from_file(land, names_ok, clock, since, until="9999", fund="spy"):
     return names, P, moves, days
 
 
+def another_company(c):
+    """A price more than 10 times as high as the day before: the ticker went to another company, or these are new shares after a bankruptcy. That's no gain, so the stock starts again on that day."""
+    c = c.copy()
+    with np.errstate(all="ignore"):
+        for t, j in zip(*np.where(c[1:] / c[:-1] > LEAP)):
+            c[:t + 1, j] = np.nan
+    return c
+
+
 def market(which):
     z = np.load(config.data_dir("lab") / f"wide_{which}.npz")
     lab_of, syms = history.labels(), [str(x) for x in z["names"]]
     industry, industries = history.coded([lab_of.get(s, ("", "", ""))[2] for s in syms])
     sector, sectors = history.coded([lab_of.get(s, ("", "", ""))[1] for s in syms])
     f8 = lambda k: z[k].astype("f8")
-    c = f8("c")
+    c = another_company(f8("c"))
     dv = np.where(np.isfinite(c), f8("dv"), np.nan)
     m = Market(z["days"], [s.upper() for s in syms], f8("o"), f8("h"), f8("l"), c, dv / c, c, dv, z["spy"], z["spy_avg"], sector=sector, sectors=sectors,
                industry=industry, industries=industries, member=np.isfinite(c), raw_known=False)

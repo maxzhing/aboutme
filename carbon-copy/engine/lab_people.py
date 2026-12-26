@@ -162,7 +162,7 @@ def build():
     print(f"{len(bosses[0]):,} purchases by insiders, {len(reports[0]):,} reports, {len(investors[0]):,} top-10 places of investors ({(investors[0] < 0).mean():.0%} without a number), {len(congress[0]):,} purchases in Congress ({(congress[0] < 0).mean():.0%} without a number)")
     for k in ("old", "new", "index_old", "index_new"):
         if k.startswith("index"):                                          # every S&P 500 member, also those without prices
-            rows = [x.strip().split("\t") for x in open(os.path.join(history.folder(), "us", "instruments", "sp500.txt")) if x.strip()] if k == "index_old" else list(csv.reader(open(F.MEMBERS)))[1:]
+            rows = history.member_list(k == "index_old")
             names = [r[0] for r in rows]
             first, last = np.array([r[1][:10] for r in rows], "datetime64[D]"), np.minimum(np.array([r[2][:10] for r in rows], "datetime64[D]"), np.datetime64("2026-12-23"))
         else:

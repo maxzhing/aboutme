@@ -58,6 +58,21 @@ def coded(values):
 
 
 @lru_cache
+def member_list(kit):
+    with open(os.path.join(os.path.dirname(__file__), "lab_members_2020.csv" if kit else "lab_members.csv")) as f:
+        return [(r["symbol"], r["from"], r["gone"]) for r in csv.DictReader(f)]
+
+
+def member_days(syms, days, kit=False):
+    """days x stocks: who was in the S&P 500 (made by `lab_members.py`). `kit` is for the starter kit's prices, which use the tickers of 2020."""
+    at, out = {s.lower(): j for j, s in enumerate(syms)}, np.zeros((len(days), len(syms)), bool)
+    for s, first, gone in member_list(kit):
+        if s in at:
+            out[(days >= first) & (days <= gone), at[s]] = True
+    return out
+
+
+@lru_cache
 def load(which="old", book=None):
     z = np.load(os.path.join(folder(), "inputs.npz" if which == "old" else "new.npz"))
     syms = [str(s) for s in z["names"]]
@@ -77,7 +92,8 @@ def load(which="old", book=None):
         days = days[:last]
     e = len(days)
     cut = lambda x: x[:e]
+    member = member_days(syms, days, which == "old") & z["inn"].any(0)       # the kit never counts a stock with broken prices. Its own days of joining are wrong before 2010
     return Market(days, [s.upper() for s in syms], cut(z["o"]), cut(z["h"]), cut(z["l"]), cut(z["c"]), cut(v), cut(raw), cut(z["dv"]),
                   cut(spc), cut(spa), names=[lab.get(s, (s.upper(),))[0] for s in syms], sector=sector, sectors=[str(x) for x in sectors],
-                  industry=industry, industries=industries, member=cut(z["inn"]) & np.isfinite(cut(z["c"])),
+                  industry=industry, industries=industries, member=member & np.isfinite(cut(z["c"])),
                   vix=np.array([vix.get(str(d), np.nan) for d in days]), book=book, raw_known=False)

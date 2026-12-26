@@ -15,6 +15,8 @@ from tests.conftest import ROOT, needs_history
 def test_rider_and_short_term_pick_the_same_stocks_as_the_starter_kit(cfg, which):
     modes = history.starter()
     s, m = modes.Stocks(which), history.load(which)
+    s.inn = np.zeros_like(s.inn)
+    s.inn[:len(m.days)] = m.member                                       # the kit's own list has companies in it that joined years later (engine/lab_members.py)
     ends = s.months("2002-01-01" if which == "old" else "2019-06-01", "2020-10-31" if which == "old" else "2026-11-01")
     for t in ends[np.linspace(0, len(ends) - 1, 12).astype(int)]:
         v = m.as_of(int(t))
@@ -54,8 +56,9 @@ def test_price_analysts_match_the_starter_kit(cfg):
     cut = slice(2400, 3000)
     small = {k: (z[k][cut] if z[k].ndim == 2 and z[k].shape[0] == len(z["days"]) else z[k]) for k in z}
     small["days"], small["spy"], small["vix"] = z["days"][cut], z["spy"][:, cut], z["vix"][cut]
-    b = g.build(small)
     m = history.load("old")
+    small["inn"] = m.member[cut]                                         # the right list, as above
+    b = g.build(small)
     names = dict(near_high=("trend", "high"), smooth=("trend", "smooth"), r12_1=("trend", "year"), r6_1=("trend", "half"), resid=("trend", "own"),
                  rev5=("trend", "week"), idio=("stability", "swings"), maxday=("stability", "jump"), beta1=("stability", "beta"))
     for k in range(5, len(b["W"]), 12):
