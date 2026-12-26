@@ -18,7 +18,10 @@ THE TEST. This corrects a wrong reading. It isn't a search for a bigger lead. So
 rule, 2010 to 2016, 2017 to November 2020 and 2021 to November 2026.
 THE PASS RULE. It goes in, unless the analysts' daily score, averaged over the 3 periods, falls by more than 0.002. The money is shown, but it decides nothing, because a few other picks move it by
 thousands of dollars.
-One try."""
+One try.
+
+THE RESULT (one run, December 26, 2026): IT GOES IN. The analysts' average score is 0.0191 with the rule and 0.0186 without it, so it does no harm. $20,000 became $42,055, $34,168 and $48,389 with it, and
+$40,897, $33,896 and $40,545 without it. The fund made $45,504, $33,615 and $40,245. The third number looks like a lot, but it's a few other picks, not proof that the rule makes money."""
 import json
 from concurrent.futures import ProcessPoolExecutor
 

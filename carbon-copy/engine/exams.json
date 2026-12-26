@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39782,
+ "tried_before": 39783,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -68,23 +68,23 @@
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2010 to 2016 (practice)",
-   "result": "$20,000 became $40,897. The fund made $45,504 and a typical random picker $41,724",
+   "result": "$20,000 became $42,055. The fund made $45,504 and a typical random picker $41,100",
    "verdict": "bad",
-   "say": "Behind the fund, and a little behind random pickers"
+   "say": "Behind the fund, and about level with random pickers"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2017 to November 2020 (sealed)",
-   "result": "$20,000 became $33,896. The fund made $33,615 and a typical random picker $28,228",
+   "result": "$20,000 became $34,168. The fund made $33,615 and a typical random picker $28,567",
    "verdict": "mixed",
    "say": "Level with the fund. Value was the worst analyst"
   },
   {
    "group": "This engine with company clues from SEC filings",
    "name": "Long term, 2021 to November 2026 (second exam)",
-   "result": "$20,000 became $40,545. The fund made $40,245 and a typical random picker $35,201",
+   "result": "$20,000 became $48,389. The fund made $40,245 and a typical random picker $34,488",
    "verdict": "mixed",
-   "say": "Level with the fund. A few companies too many in the old list of S&P 500 companies had made it look like $46,647. A result that moves so far with so small a change is mostly luck"
+   "say": "Ahead of the fund, but don't lean on it: small corrections moved these years between $33,867 and $48,389"
   },
   {
    "group": "This engine with company clues from SEC filings",
@@ -116,8 +116,15 @@
   },
   {
    "group": "This engine with company clues from SEC filings",
+   "name": "One-time gains, like the sale of a building, don't count as a year's profit any more",
+   "result": "The analysts' daily score: 0.0191 on average, and 0.0186 without the rule",
+   "verdict": "good",
+   "say": "It passed, because it does no harm. The AI had wanted a company that made $1.3 billion once and took that for its usual profit. 47 of the 1,758 stocks on its list had such a gain in the last year"
+  },
+  {
+   "group": "This engine with company clues from SEC filings",
    "name": "The analysts' daily scores",
-   "result": "+0.003, then +0.034, then +0.019. 0 is a coin flip",
+   "result": "+0.003, then +0.035, then +0.019. 0 is a coin flip",
    "verdict": "mixed",
    "say": "Not far enough from 0 to rule out luck in any period"
   },
@@ -131,21 +138,21 @@
   {
    "group": "Was an older version better? December 2026",
    "name": "Long term: the first version and today's",
-   "result": "12.6% and 13.3% a year from 2010 to 2026. The fund made 13.0%",
+   "result": "11.7% and 13.8% a year from 2010 to 2026. The fund made 13.0%",
    "verdict": "mixed",
-   "say": "Every copy is about level with the fund"
+   "say": "Today's is ahead of the fund by less than 1% a year. That's too little to rule out luck"
   },
   {
    "group": "Which stocks should it pick from? December 2026",
    "name": "The Rider on the list it really trades, the 1,750 most traded stocks",
-   "result": "2013 to November 2020: $86,190 to $117,162. The fund made about $54,000. 2021 to December 2026: $33,827 to $53,608. The fund made about $41,000",
+   "result": "2013 to November 2020: $86,190 to $115,272. The fund made about $54,000. 2021 to December 2026: $33,827 to $53,849. The fund made about $41,000",
    "verdict": "bad",
    "say": "Since 2021 it was behind the fund on 3 of 4 start days. The older tests on this page only used S&P 500 companies, which made it look better"
   },
   {
    "group": "Which stocks should it pick from? December 2026",
    "name": "3,456 ways to ride winners, on 4 lists of stocks",
-   "result": "The best one of 2001 to 2012 made $24,836 to $33,594 in 2021 to 2026. The fund made about $41,000",
+   "result": "The best one of 2001 to 2012 made $24,836 to $34,075 in 2021 to 2026. The fund made about $41,000",
    "verdict": "bad",
    "say": "On shuffled stocks, where nothing has skill, the best ones looked just as good. Nothing was changed"
   },
@@ -386,8 +393,8 @@
   {
    "group": "Copy people who may know more? December 2026",
    "name": "The whole long-term program with both new clues, on S&P 500 companies",
-   "result": "2010 to 2016: $40,897, and $43,860 without them. 2017 to November 2020: $33,896, and $31,627 without them. 2021 to November 2026: $40,545, and $46,719 without them. The fund made $45,504, $33,615 and $40,245",
-   "say": "Worse in two of three periods. This was looked at afterwards, so nothing was decided with it: each clue had passed its own test, so the analysts keep them. And the famous investors were chosen in 2026, so a part of it is hindsight",
+   "result": "2010 to 2016: $42,055, and $47,920 without them. 2017 to November 2020: $34,168, and $31,156 without them. 2021 to November 2026: $48,389, and $44,808 without them. The fund made $45,504, $33,615 and $40,245",
+   "say": "Worse in the first period, better in the other two. This was looked at afterwards, so nothing was decided with it. And the famous investors were chosen in 2026, so a part of it is hindsight",
    "verdict": "mixed"
   },
   {
@@ -428,21 +435,21 @@
   {
    "group": "New search, December 2026: 3,456 ways to ride winners",
    "name": "More money for the Rider: 75% and not 50%",
-   "result": "$61,065 against $55,550, $45,035 against $42,151, and $39,841 against $41,552",
+   "result": "$60,682 against $55,423, $44,999 against $43,307, and $30,950 against $32,112",
    "verdict": "mixed",
    "say": "Slightly more money in two of three periods, with deeper falls. The split stays at half and half"
   },
   {
    "group": "Starter kit",
    "name": "Blind run with real stocks, 2001 to 2020",
-   "result": "$113,045 against the fund's $80,267. A typical random picker made $115,765",
+   "result": "$79,994 against the fund's $80,267. A typical random picker made $100,498",
    "verdict": "bad",
-   "say": "It beat only 44% of random pickers"
+   "say": "It beat only 3% of random pickers. With the wrong list of S&P 500 companies it had been $113,045 and 44%"
   },
   {
    "group": "Starter kit",
    "name": "Trained with extra clues, sealed years",
-   "result": "Score 0.042 on the practice years, then −0.003 on the sealed years",
+   "result": "Score 0.014 on the practice years, then 0.001 on the sealed years",
    "verdict": "bad",
    "say": "What it had learned was luck"
   },
@@ -498,7 +505,7 @@
   {
    "group": "Machines that learn, December 2026: 155 more recipes",
    "name": "The same machines with company reports too",
-   "result": "On average $45,784 to $51,167 and $45,893 to $51,311. The fund made about $54,000 and $43,000",
+   "result": "On average $45,378 to $53,041 and $43,763 to $52,461. The fund made about $54,000 and $43,000",
    "verdict": "bad",
    "say": "Behind the fund in the first period, ahead in the second. The simple votes of the analysts did as well"
   },
@@ -629,10 +636,10 @@
    "right": 0.509,
    "coin": 0.484,
    "picks": 10770,
-   "made": 0.124,
+   "made": 0.138,
    "fund": 0.13,
-   "random": 0.103,
-   "without": 0.133
+   "random": 0.102,
+   "without": 0.135
   },
   "hong_kong": {
    "short": 67622,

@@ -14,7 +14,7 @@ from .score import score_all
 # because its list had companies in it that joined years later.
 COVER = dict(zip(range(2001, 2027), (.50, .53, .55, .56, .58, .60, .64, .67, .72, .75, .77, .81, .84, .86, .88, .92, .95, .97, .98, .99, .83, .85, .88, .90, .93, .97)))
 TRIED_BEFORE = 25500                  # versions already tried on this history: the starter kit's 22,000 and the lab's 3,500
-RULES = 5                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted. 3: the review's fixes. 5: the right list of S&P 500 companies (lab_members.py), and the company reports read again with it
+RULES = 6                             # goes up when the replay itself changes. 2: no price floor on old prices, because they are already split-adjusted. 3: the review's fixes. 5: the right list of S&P 500 companies (lab_members.py), and the company reports read again with it. 6: one-time gains don't count as a year's profit
 RIGHT_LIST = "2026-12-25T19:18"       # exams that began before this moment used the starter kit's list, which had companies in it years before they joined the S&P 500
 PRICE_ONLY = ("trend", "stability", "candles")
 

@@ -39,11 +39,11 @@ FEATURES = ["eps_surprise", "sales_growth", "sales_speedup", "gross_to_assets", 
             "debt_to_income", "return_on_equity", "runway_quarters", "earnings_ttm", "fcf_ttm", "sales_ttm", "debt", "cash",
             "buybacks_ttm", "shares", "shares_year_ago"]
 NAN = float("nan")
-RULES = 4                                         # goes up when something here is worked out in a new way, so that saved tables are made again
+RULES = 5                                         # goes up when something here is worked out in a new way, so that saved tables are made again
 MOST_BOUGHT_BACK = .7                              # no company buys back more than 30% of itself in a year
 LEAST_OWNED = .02                                  # with less of its own money than 2% of everything it has, profit per dollar of it says nothing
 STOPPED = 100                                      # days. A number that isn't in the newest report, nor in the one before, isn't today's number any more
-ONCE = None                                        # a quarter's profit this many times as large as the biggest of the 8 before it is mostly a one-time gain. Off until lab_once.py has tested it
+ONCE = 3                                           # a quarter's profit this many times as large as the biggest of the 8 before it is mostly a one-time gain (lab_once.py). None switches that off
 
 
 def is_report(form):

@@ -11,8 +11,8 @@ How often a pick was right: a pick counts as right if the stock did better than 
 
 Companies that failed before 2024 are missing from the old prices. That flatters the rules, and the random picker just as much.
 
-Measured again on December 26, 2026 with the right list of members (`lab_members.py`): short term 14.1% a year, not 15.8%, and the random picker 10.3%, not 12.1%. Long term 12.4%, not 13.3%, so it's
-a little behind the fund's 13.0%."""
+Measured again on December 26, 2026 with the right list of members (`lab_members.py`): short term 14.1% a year, not 15.8%, and the random picker 10.3%, not 12.1%. Long term 12.4%, not 13.3%, and
+then 13.8% without one-time gains (`lab_once.py`). The fund made 13.0%."""
 import json
 import math
 from datetime import date
@@ -23,7 +23,7 @@ from . import config, lab
 from . import lab_fresh as F
 from . import lab_wide as W
 
-FILED = (("2010-01-04", "2016-12-30", 40897, 45504, 41724, 43860), ("2017-01-03", "2020-11-10", 33896, 33615, 28228, 31627), ("2021-01-04", "2026-11-20", 40545, 40245, 35201, 46719))
+FILED = (("2010-01-04", "2016-12-30", 42055, 45504, 41100, 47920), ("2017-01-03", "2020-11-10", 34168, 33615, 28567, 31156), ("2021-01-04", "2026-11-20", 48389, 40245, 34488, 44808))
 # From $20,000: long term, the fund, the typical random picker, and long term without its two newest clues (`python -m engine.lab_people program`)
 
 

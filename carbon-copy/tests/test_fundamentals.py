@@ -2,6 +2,7 @@
 import numpy as np
 import pytest
 
+from engine import fundamentals
 from engine.fundamentals import Company, quarters, real_split, ttm
 
 ENDS = ["2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31"]
@@ -123,3 +124,30 @@ def test_a_spin_off_moves_the_price_but_not_the_share_count(cfg, home):
     m = type("M", (), dict(cik={"SPUN": 1, "REAL": 2}, syms=["SPUN", "REAL"]))()
     b = load.book(s, m, cfg).as_of("2026-03-05")
     assert b.share_growth(m.syms).tolist() == pytest.approx([-.03, -.03]) and b.shares_now(m.syms).tolist() == [97, 388]
+
+
+def years(profits, equity=1000):
+    """A company that files one quarter after the other: the profit, the profit per share on 100 shares, and what its owners have in it"""
+    from datetime import date, timedelta
+    out = []
+    for i, x in enumerate(profits):
+        y, q = 2022 + i // 4, i % 4
+        start, end = date(y, 3 * q + 1, 1), (date(y + (q == 3), (3 * q + 4 - 1) % 12 + 1, 1) - timedelta(1))
+        filed = str(end + timedelta(40))
+        out += [dict(concept=t, start=s, end=str(end), value=v, filed=filed, form="10-Q") for t, s, v in (("NetIncomeLoss", str(start), x), ("EarningsPerShareDiluted", str(start), x / 100), ("StockholdersEquity", "", equity), ("Assets", "", 2 * equity))]
+    return Company(out)
+
+
+def test_a_profit_that_came_from_one_sale_is_no_profit_of_a_year():
+    """CoreCivic, September 2026: $1,344 million in one quarter, about $37 million in a usual one. The analysts wanted it for a return of 63%"""
+    usual, last = [30, 33, 31, 35, 34, 36, 33, 37, 38, 37], lambda c, n=0: c.features(c.filed[-1 - n])
+    f = last(years([*usual, 1344]))
+    assert np.isnan(f["earnings_ttm"]) and np.isnan(f["return_on_equity"]) and np.isnan(f["eps_surprise"])
+    c = years([*usual, 1344, 36, 39, 38, 40])                                             # a year later the gain is gone from the last 4 quarters
+    assert np.isnan(last(c, 1)["earnings_ttm"]) and last(c)["earnings_ttm"] == 36 + 39 + 38 + 40 and last(c)["return_on_equity"] == .153
+    assert np.isfinite(last(c, 2)["eps_surprise"]) and np.isnan(last(c)["eps_surprise"])        # the quarter with the gain is what the newest one is compared with
+    for fine in ([10, 12, 14, 17, 20, 24, 29, 35, 42, 50, 60], [5, 5, 5, 90, 6, 6, 6, 99, 7, 7, 8, 110], [30, 33, 31, -500, 34, 36, 33, 37, 38, 37, 700], [30, 33, 90]):       # it grows fast, earns its money at Christmas, had a bad year, or is too young to know
+        c = years(fine)
+        assert not any(fundamentals.one_time(k, e) for k in [c.known(c.filed[-1])["income"]] for e in k), fine
+    assert last(years([*usual, 100]))["earnings_ttm"] == 37 + 38 + 37 + 100
+    assert last(years([*usual, -1344]))["earnings_ttm"] == 37 + 38 + 37 - 1344                 # a loss always counts
