@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39783,
+ "tried_before": 39784,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -66,65 +66,65 @@
    "say": "Not a clean exam: this mode was changed after an earlier version failed on these years"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "Long term, 2010 to 2016 (practice)",
    "result": "$20,000 became $42,055. The fund made $45,504 and a typical random picker $41,100",
    "verdict": "bad",
    "say": "Behind the fund, and about level with random pickers"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "Long term, 2017 to November 2020 (sealed)",
    "result": "$20,000 became $34,168. The fund made $33,615 and a typical random picker $28,567",
    "verdict": "mixed",
    "say": "Level with the fund. Value was the worst analyst"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "Long term, 2021 to November 2026 (second exam)",
-   "result": "$20,000 became $48,389. The fund made $40,245 and a typical random picker $34,488",
+   "result": "$20,000 became $47,402. The fund made $40,245 and a typical random picker $34,607",
    "verdict": "mixed",
-   "say": "Ahead of the fund, but don't lean on it: small corrections moved these years between $33,867 and $48,389"
+   "say": "Ahead of the fund, but don't lean on it: small corrections moved these years between $33,867 and $51,078"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "Short term, 2010 to 2016",
    "result": "$20,000 became $48,291. The fund made $45,504. It was up to 30% behind",
    "verdict": "mixed",
    "say": "Slightly ahead, small enough to be luck"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "Short term, 2017 to November 2020",
    "result": "$20,000 became $59,439. The fund made $33,615",
    "verdict": "mixed",
    "say": "Too good, so it was checked for peeking at the future. None was found. Five hot stocks can do this by luck"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "Short term, 2021 to November 2026",
    "result": "$20,000 became $54,205. The fund made $40,245. It was up to 40% behind at its worst point",
    "verdict": "mixed",
    "say": "Ahead at the end, after a long time far behind"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "The same program after wrong company numbers were fixed",
    "result": "$44,155, $30,967 and $42,761, before the two newest clues came in. With the wrong numbers it was $43,891, $30,945 and $42,693",
    "verdict": "mixed",
    "say": "Almost the same. The AI had read some wrong profits, share counts and numbers that were years old. Now they're right, but that alone doesn't beat the fund. These numbers come from the time before the list of S&P 500 companies was corrected"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "One-time gains, like the sale of a building, don't count as a year's profit any more",
-   "result": "The analysts' daily score: 0.0191 on average, and 0.0186 without the rule",
+   "result": "The analysts' daily score: 0.0203 on average, and 0.0198 without the rule",
    "verdict": "good",
    "say": "It passed, because it does no harm. The AI had wanted a company that made $1.3 billion once and took that for its usual profit. 47 of the 1,758 stocks on its list had such a gain in the last year"
   },
   {
-   "group": "This engine with company clues from SEC filings",
+   "group": "This engine with company clues from SEC filings, on S&P 500 companies only",
    "name": "The analysts' daily scores",
-   "result": "+0.003, then +0.035, then +0.019. 0 is a coin flip",
+   "result": "+0.003, then +0.035, then +0.023. 0 is a coin flip",
    "verdict": "mixed",
    "say": "Not far enough from 0 to rule out luck in any period"
   },
@@ -138,7 +138,7 @@
   {
    "group": "Was an older version better? December 2026",
    "name": "Long term: the first version and today's",
-   "result": "11.7% and 13.8% a year from 2010 to 2026. The fund made 13.0%",
+   "result": "13.3% and 13.7% a year from 2010 to 2026, with S&P 500 companies only. The fund made 13.0%",
    "verdict": "mixed",
    "say": "Today's is ahead of the fund by less than 1% a year. That's too little to rule out luck"
   },
@@ -148,6 +148,20 @@
    "result": "2013 to November 2020: $86,190 to $115,272. The fund made about $54,000. 2021 to December 2026: $33,827 to $53,849. The fund made about $41,000",
    "verdict": "bad",
    "say": "Since 2021 it was behind the fund on 3 of 4 start days. The older tests on this page only used S&P 500 companies, which made it look better"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "Long term on the list that it really uses, about 1,750 stocks",
+   "result": "14.7% a year from April 2012 to November 2026. The fund made 13.1%, and random stocks 7.2%. Since 2021: 10.8%, and the fund 12.7%",
+   "verdict": "mixed",
+   "say": "The older tests with company reports only had S&P 500 companies, and that made the years since 2021 look better. Deciding a few days earlier each week moved the result between 13.4% and 15.9% a year, so the lead can easily be luck"
+  },
+  {
+   "group": "Which stocks should it pick from? December 2026",
+   "name": "Should the analysts only pick S&P 500 companies?",
+   "result": "Their half made 15.0% a year with S&P 500 companies only, and 14.2% with the long list",
+   "verdict": "bad",
+   "say": "Ahead in the first of three periods, behind in the other two, and it had to be ahead in two. So the long list stays"
   },
   {
    "group": "Which stocks should it pick from? December 2026",
@@ -393,7 +407,7 @@
   {
    "group": "Copy people who may know more? December 2026",
    "name": "The whole long-term program with both new clues, on S&P 500 companies",
-   "result": "2010 to 2016: $42,055, and $47,920 without them. 2017 to November 2020: $34,168, and $31,156 without them. 2021 to November 2026: $48,389, and $44,808 without them. The fund made $45,504, $33,615 and $40,245",
+   "result": "2010 to 2016: $42,055, and $47,920 without them. 2017 to November 2020: $34,168, and $31,156 without them. 2021 to November 2026: $47,402, and $44,230 without them. The fund made $45,504, $33,615 and $40,245",
    "say": "Worse in the first period, better in the other two. This was looked at afterwards, so nothing was decided with it. And the famous investors were chosen in 2026, so a part of it is hindsight",
    "verdict": "mixed"
   },
@@ -505,9 +519,9 @@
   {
    "group": "Machines that learn, December 2026: 155 more recipes",
    "name": "The same machines with company reports too",
-   "result": "On average $45,378 to $53,041 and $43,763 to $52,461. The fund made about $54,000 and $43,000",
+   "result": "On average $47,389 to $57,577 and $45,396 to $54,502. The fund made about $54,000 and $43,000",
    "verdict": "bad",
-   "say": "Behind the fund in the first period, ahead in the second. The simple votes of the analysts did as well"
+   "say": "Behind the fund on 3 of 4 start days in the first period, ahead in the second. The simple votes of the analysts did as well"
   },
   {
    "group": "Machines that learn, December 2026: 155 more recipes",
@@ -632,11 +646,12 @@
    "random": 0.103
   },
   "long": {
-   "years": "2010 to 2026",
+   "years": "1999 to 2026",
    "right": 0.509,
    "coin": 0.484,
    "picks": 10770,
-   "made": 0.138,
+   "filed": "2010 to 2026",
+   "made": 0.137,
    "fund": 0.13,
    "random": 0.102,
    "without": 0.135
@@ -1909,6 +1924,11 @@
   "years": "2010 to 2026",
   "first": "2010-01-04",
   "last": "2026-11-20",
+  "since": "April 2012",
+  "days": [
+   0.134,
+   0.159
+  ],
   "fee": 38,
   "start": 5000,
   "fits": [
@@ -1922,9 +1942,9 @@
     0.371
    ],
    "long": [
-    0.138,
-    0.157,
-    0.256
+    0.14,
+    0.152,
+    0.167
    ],
    "offers": [
     0.259,
@@ -1942,17 +1962,17 @@
     0.178
    ],
    "random": [
-    0.102,
-    0.097,
-    0.114
+    0.076,
+    0.06,
+    0.131
    ]
   },
   "ahead": {
    "short": 12,
-   "long": 10,
+   "long": 11,
    "offers": 16,
    "offers_fee": 12,
-   "random": 6
+   "random": 4
   },
   "of": 17,
   "worst": {
@@ -1961,7 +1981,7 @@
     2011
    ],
    "long": [
-    -0.152,
+    -0.151,
     2022
    ],
    "offers": [
@@ -1977,7 +1997,7 @@
     2022
    ],
    "random": [
-    -0.127,
+    -0.217,
     2022
    ]
   },
@@ -2008,137 +2028,137 @@
    [
     2012,
     0.305,
-    0.151,
+    0.186,
     0.302,
     0.188,
     0.16,
-    0.164
+    0.166
    ],
    [
     2013,
     0.27,
-    0.219,
+    0.393,
     0.603,
     0.512,
     0.323,
-    0.336
+    0.334
    ],
    [
     2014,
     0.29,
-    0.155,
+    0.129,
     0.275,
     0.138,
     0.135,
-    0.126
+    0.071
    ],
    [
     2015,
     0.147,
-    0.122,
+    -0.027,
     0.307,
     0.109,
     0.012,
-    -0.039
+    -0.063
    ],
    [
     2016,
     0.113,
-    0.046,
+    0.122,
     0.395,
     0.297,
     0.12,
-    0.111
+    0.135
    ],
    [
     2017,
     0.343,
-    0.242,
+    0.233,
     0.32,
     0.275,
     0.203,
-    0.159
+    0.144
    ],
    [
     2018,
     0.011,
-    -0.037,
+    0.02,
     0.166,
     0.082,
     -0.046,
-    -0.087
+    -0.116
    ],
    [
     2019,
     0.368,
-    0.247,
+    0.343,
     0.455,
     0.356,
     0.312,
-    0.265
+    0.243
    ],
    [
     2020,
     0.6,
-    0.145,
+    0.264,
     0.131,
     0.071,
     0.116,
-    0.076
+    -0.045
    ],
    [
     2021,
     0.021,
-    0.175,
+    0.199,
     0.32,
     0.252,
     0.3,
-    0.303
+    0.176
    ],
    [
     2022,
     -0.223,
-    -0.152,
+    -0.151,
     -0.051,
     -0.127,
     -0.182,
-    -0.127
+    -0.217
    ],
    [
     2023,
     0.319,
-    0.224,
+    0.276,
     0.273,
     0.22,
     0.262,
-    0.184
+    0.215
    ],
    [
     2024,
     0.446,
-    0.442,
+    0.144,
     0.395,
     0.357,
     0.249,
-    0.138
+    0.158
    ],
    [
     2025,
     0.376,
-    0.185,
+    0.157,
     0.198,
     0.182,
     0.178,
-    0.089
+    0.125
    ],
    [
     2026,
     0.301,
-    0.16,
+    0.079,
     -0.012,
     -0.028,
     0.019,
-    0.039
+    0.015
    ]
   ],
   "fair": {

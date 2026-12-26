@@ -28,7 +28,20 @@ WHY IT'S HARD FOR THE CHANGE, on purpose. Failed companies are missing from old 
 
 WHAT GETS WRITTEN DOWN, whatever comes out: what long term made as it really runs, with the long list, next to the fund. So far the app only knew the numbers with S&P 500 companies.
 
-A pass is still only a past-data test. The live record is the real exam."""
+A pass is still only a past-data test. The live record is the real exam.
+
+THE RESULT (December 26, 2026, 12 runs, one try): FAILED. Everything stays as it is.
+                                                          the long list    S&P 500 companies    the fund
+  1. their half, a year, April 2012 to November 2026          14.2%             15.0%             13.1%     true
+  2. $1 in their half, period by period                 1.70 1.77 2.24    2.62 1.67 1.78    1.75 1.68 2.01     false, ahead in the first period only
+  3. their 20 best ideas against the fund in 3 months        -0.03%            -0.08%                       false
+  4. the furthest behind the fund                             33.2%             34.6%                       false
+All of long term as it really runs, with the long list: 14.7% a year, the fund 13.1%, a typical random picker of the same list less than both. But 13.4% to 15.9%, only because it decides one, two or three
+days earlier in the week, so the lead can easily be luck. It was ahead of the fund in 7 to 11 of 15 years. Since 2021 it was BEHIND: 10.8% a year against 12.7%, and since 2023 16.5% against 17.9%.
+The older test with S&P 500 companies only had said $47,402 for 2021 to 2026. The real list makes $33,873 to $41,120, and the fund $40,262. The same program with S&P 500 companies only makes $46,470 from this
+round's new data, so the data isn't the reason. The list is.
+Also seen: the analysts' order isn't a coin flip on the long list. Their daily score is 0.024, 0.026 and 0.058 in the three periods (0.003, 0.035 and 0.023 with S&P 500 companies only). Their 20 best ideas did 0.9%
+better in 3 months than the average stock of the long list. But that average stock was 0.9% behind the fund, so nothing was left."""
 import csv
 import json
 import os

@@ -23,16 +23,17 @@ Every phase is built. What still needs you: free keys, a contact email for the S
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,783 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,784 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
 | Short term, per year, 1999 to 2026 | 14.1% | 7.9% | 10.3% |
-| Long term, per year, 2010 to 2026 | 13.8% | 13.0% | 10.2% |
+| Long term as it really runs, per year, April 2012 to 2026 | 14.7% | 13.1% | 7.2% |
+| Long term with S&P 500 companies only, per year, 2010 to 2026 | 13.7% | 13.0% | 10.2% |
 | Short term: picks that beat the fund (5,385 picks) | 53% | | 50% |
 | Long term, the Rider's half only: picks that beat the fund (10,770 picks) | 51% | | 48% |
 
-`engine/lab_right.py` measures it. Companies that failed are missing from the old prices, which flatters all of it. Long term is a little ahead of the fund, and that's a tie: one small correction (one-time gains, below) moved it from 12.4% to 13.8% in one night. Without its two newest clues, famous investors and Congress, it made 13.5%. Alone, the Rider made 11.3% a year from 1999 on, and random stocks from its list 11.2%: no skill to see there.
+`engine/lab_right.py` measures it. Companies that failed are missing from the old prices, which flatters all of it. Long term is a little ahead of the fund, and that's a tie: one small correction (one-time gains, below) moved it from 12.4% to 13.8% in one night, and on the list that it really uses it made 13.4% to 15.9%, only because it decided on another day of the week (round 32). Since 2021 it was behind there. Without its two newest clues, famous investors and Congress, it made 13.5% with S&P 500 companies. Alone, the Rider made 11.3% a year from 1999 on, and random stocks from its list 11.2%: no skill to see there.
 
 These are the numbers with the right list of S&P 500 companies (next section). The fairest test of short term, with all the companies that failed, says 9.2% against 9.3% for the fund (round 30 below). The first page shows both.
 
@@ -57,8 +58,27 @@ These are the numbers with the right list of S&P 500 companies (next section). T
 - **No conclusion got better, and one flipped.** "S&P 500 companies only" had passed for short term and fails now. It stays for one reason only: its deepest falls were smaller (section "Which stocks should it pick from?").
 - **The live program was never touched by this,** because it uses today's list. Only its starting votes and the shadow brain came from the old training. The same training ran again on the right list, and the votes moved by at most 3 of 100 points (section "Time machine"). No test result was used to choose that: it's the same formula on corrected data. Nobody changes the live votes by hand. The next monthly learning, on January 2, 2027, starts from the new ones and moves the live votes there, by at most 2 points each like every month.
 - **Two leftovers of the old list** turned up on the way: a stored file with company reports, and the table of how many of the old companies have prices (69% in 2001, and really 50%). Both are fixed.
-- Long term's 12.4% is the effect of the list alone. With the one-time gains corrected in the same night (section "A mistake that was found and fixed") it's 13.8%.
+- Long term's 12.4% is the effect of the list alone. With the one-time gains corrected in the same night (section "A mistake that was found and fixed") it was 13.8%, and with the next section's correction it's 13.7%.
 - Not touched by it: the tests on the long list of 1,750 stocks, on Hong Kong, on the fund's own reports (rounds 14, 15 and 30), on funds and on special offers.
+
+## The old test for 2021 to 2026 knew later dividends (found and fixed on December 26, 2026)
+
+**What was wrong.** To say how much a company is worth, the old test took its number of shares times its price. For the years from 2021 on it took a price that had all later dividends taken out already. So in 2021 a company that would pay a lot until 2026 looked cheaper than it was. That's a small look into the future, and rule 1 forbids it. The live AI always used the real price. The years before 2021 were right too.
+
+**How it was found.** While the data for round 32 was being built, its market values didn't fit the older ones.
+
+**What was done.** `history.real_prices` puts the dividends back in, `tests/test_history.py` pins it, and everything that used these prices ran again:
+
+| 2021 to November 2026, from $20,000 | Before | Now | The fund |
+|---|---|---|---|
+| Long term with S&P 500 companies, as it is today | $48,389 | $47,402 | $40,245 |
+| Without famous investors and Congress | $44,808 | $44,230 | |
+| With one-time gains counted again | $40,545 | $51,078 | |
+| The first version | 11.7% a year since 2010 | 13.3% a year since 2010 | 13.0% a year since 2010 |
+
+- **It's a small mistake with a big lesson.** Tiny changes in a few numbers move these six years by thousands of dollars, up or down. So one single result like this proves nothing.
+- No verdict changed. The rule for one-time gains passed again, no machine passed again, and short term doesn't use market values.
+- The votes were trained again: Value has 3.1 of 100 points now and had 1.5. The live AI gets there by itself, at most 2 points a month, starting on January 2, 2027.
 
 ## Does riding winners really work? The fair exam (past-data test, December 25, 2026)
 
@@ -123,7 +143,7 @@ only picks S&P 500 companies (December 24), and today's, which also has the righ
 | All four, one after the other | $560,685 (12.8% a year) | $727,498 (13.9% a year) | $166,956 (8.0% a year) |
 | Biggest fall in each period | 52%, 58%, 35%, 52% | 45%, 57%, 36%, 39% | 17%, 55%, 34%, 25% |
 
-Long term with prices only is the same in all versions: $187,682 (8.4% a year). Its changes only count with company reports: 11.7% a year with the first version from 2010 on, 13.8% with today's, and 13.0% for the fund.
+Long term with prices only is the same in all versions: $187,682 (8.4% a year). Its changes only count with company reports: 13.3% a year with the first version from 2010 on, 13.7% with today's, and 13.0% for the fund (all with S&P 500 companies only).
 
 **So no older copy was better, and nothing that worked got lost.** But it's close: the first version was ahead in three of the four periods, and today's only wins because in the newest one the first version stood still for six years while the fund doubled.
 With the wrong list of S&P 500 companies today's version had looked like $1,399,103, 16.6% a year. All of this flatters both versions: companies
@@ -160,21 +180,21 @@ With company clues from real SEC filings:
 |---|---|---|---|---|
 | 2010 to 2016, practice | $42,055 | $48,291 | $45,504 | $41,100, $42,766 |
 | 2017 to Nov 2020, sealed | $34,168 | $59,439 | $33,615 | $28,567, $27,355 |
-| 2021 to Nov 2026, second exam | $48,389 | $54,205 | $40,245 | $34,488, $34,780 |
+| 2021 to Nov 2026, second exam | $47,402 | $54,205 | $40,245 | $34,607, $35,147 |
 
-All of this was measured again on December 26, 2026 with the right list of S&P 500 companies, and with one-time gains left out of a company's profit. Long term has the two newest clues in it. Without them it made $47,920, $31,156 and $44,808. With the wrong list it had been $41,884, $32,771 and $46,647, and with the right list but the one-time gains still in it $40,897, $33,896 and $40,545.
+All of this was measured again on December 26, 2026 with the right list of S&P 500 companies, and with one-time gains left out of a company's profit. Long term has the two newest clues in it. Without them it made $47,920, $31,156 and $44,230. With the right list but the one-time gains still in it, it's $40,897, $33,896 and $51,078. **This table has S&P 500 companies only. Long term really picks from about 1,750, and there it did worse from 2021 on** (round 32 below).
 
 What this says, good and bad:
 
-- **Long term with company clues trailed the fund in the first period, was level with it in the second and 20% ahead in the third.**
-- **Don't lean on that third one.** Small changes move it more than any skill does: from 2021 on it was $46,647 with the old list, which was wrong by 3 companies at most there, then $40,545 with the right one, and $48,389 without the one-time gains. Before the review's fixes the same years gave $33,867, because the old code wrongly blocked stocks for routine filings. These periods have been looked at more than once, so they are no longer clean exams.
-- **The analysts have no proven skill.** Their scores were +0.003, +0.035 and +0.019 on a scale where 0 is a coin flip. None is far enough from 0 to rule out luck.
+- **Long term with company clues trailed the fund in the first period, was level with it in the second and 18% ahead in the third.** With the list that it really uses it was ahead in the first two and behind in the third.
+- **Don't lean on that third one.** Small changes move it more than any skill does: from 2021 on it was $46,647 with the old list, which was wrong by 3 companies at most there, then $40,545 with the right one, $48,389 without the one-time gains, and $47,402 with the right prices. With the one-time gains back in, it would be $51,078. Before the review's fixes the same years gave $33,867, because the old code wrongly blocked stocks for routine filings. These periods have been looked at more than once, so they are no longer clean exams.
+- **The analysts have no proven skill.** Their scores were +0.003, +0.035 and +0.023 on a scale where 0 is a coin flip. None is far enough from 0 to rule out luck. On the longer list their order is better than a coin flip, but their best ideas still aren't better than the fund (round 32).
 - **Short term did better, with wild swings.** Its worst fall was 56%, and it was up to 40% behind the fund. Five stocks at a time is mostly luck, and the fairest test shows no lead (round 30).
 - **The 2017 to 2020 short-term result is "too good",** so it was treated as a leak. Replacing every price after a day changed nothing before it. Week-old information gave $66,180 and two-week-old $47,497 (both with the old list, which was right for these years). So it isn't a leak.
 - Dead companies are missing from the old prices: 64% of the index has prices in 2001 to 2012, 83% in 2010 to 2016, and 89% or more later. That flatters every result.
 - Recipes tried up to here: 15, about 20 more reruns to explain the results, and more than 22,000 in the starter kit. The best of many tries is usually luck.
 
-Final training after the exams moved the votes: Quality 13 to 23.9, Owners 25 to 20.4, Trend 18 to 14.6, Growth 12 to 14.2, Ripple 5 to 11.1, Stability 0 to 4.0, and Value 18 to 1.5. Value did badly in 2017 to 2020. That's what the formula says, and it's a big move on weak evidence. It ran again on December 26, 2026, with the right list and without one-time gains. Before, Quality had 21.6, Owners 20.9, Trend 16.7, Growth 15.9, Ripple 12.3, Stability 1.1 and Value 0.5.
+Final training after the exams moved the votes: Quality 13 to 23.4, Owners 25 to 20.2, Trend 18 to 14.3, Growth 12 to 13.9, Ripple 5 to 10.9, Stability 0 to 3.9, and Value 18 to 3.1. Value did badly in 2017 to 2020. That's what the formula says, and it's a big move on weak evidence. It ran again on December 26, 2026, with the right list, without one-time gains and with the right prices. Before, Quality had 21.6, Owners 20.9, Trend 16.7, Growth 15.9, Ripple 12.3, Stability 1.1 and Value 0.5.
 
 ## Which stocks should it pick from? (past-data test, December 24, 2026)
 
@@ -196,6 +216,25 @@ Final training after the exams moved the votes: Quality 13 to 23.9, Owners 25 to
 - **A warning from Hong Kong, 2004 to 2026.** On its 200 most traded stocks the Rider made HK$52,922 and short term HK$67,622. A random picker made HK$74,006 and the index fund HK$82,580. The plan said what that means: neither rule may get a bigger part of the money.
 - 3,456 recipes on 4 lists (13,824 tries) gave nothing. The best of them looked no better than the best on shuffled stocks.
 - Failed companies are missing before 2024, which is why the random picker looks so good in 2001 to 2012.
+
+### Should the analysts only pick S&P 500 companies? (round 32, December 26, 2026)
+
+**A gap that nobody had told the owner about.** Half of long term's money goes into stocks that the analysts choose from about 1,750. But every test with company reports only had S&P 500 companies, because only their reports were on disk. Now there are open copies of the reports of all of them, with the day each one was filed, good enough from April 2012 on. The plan and the pass rule were committed first (`engine/lab_list.py`, one try). Each version ran 4 times, and decided on the last trading day of the week, like the live AI, or one, two or three days earlier. Every number is the middle of the 4:
+
+| April 2012 to November 2026 | The long list, as it is today | S&P 500 companies only | The fund | Had to be |
+|---|---|---|---|---|
+| The analysts' half, a year | 14.2% | 15.0% | 13.1% | more: yes |
+| $1 in their half, in the three periods | $1.70, $1.77, $2.24 | $2.62, $1.67, $1.78 | $1.75, $1.68, $2.01 | more in 2 of 3: **no** |
+| Their 20 best ideas against the fund, 3 months later | -0.03% | -0.08% | | better: **no** |
+| Furthest behind the fund | 33.2% | 34.6% | | not further: **no** |
+
+**It failed, so the list stays as it is.** What it says about today's long term, for the first time with the list that it really uses:
+
+- **14.7% a year since April 2012, and the fund 13.1%.** A typical random picker from the same list made 7.2%. But deciding a few days earlier in the week moved it between 13.4% and 15.9%, so the lead can easily be luck. It was ahead of the fund in 7 to 11 of 15 years.
+- **Since 2021 it was behind:** 10.8% a year, and the fund 12.7%. Since 2023 16.5%, and the fund 17.9%. The older test had said "18% ahead" for these years, and the only reason was that it had S&P 500 companies only. With the same companies the new data says nearly the same as the old ($46,470 and $47,402).
+- **The analysts put the stocks of the long list in a better order than a coin flip.** Their scores are 0.024, 0.026 and 0.058 there. Their 20 best ideas did 0.9% better in 3 months than the average stock of the list. But the average stock was 0.9% behind the fund, so nothing was left.
+- Failed companies are missing from old prices, and more of them from the long list. That flatters today's version.
+- The app shows long term with its real list now, and says all of this in short.
 
 ### Would only the calmer half of that list do better?
 
@@ -225,7 +264,7 @@ The tenth round, plan committed first (`engine/lab_people.py`). It brought facts
 - **Two new clues passed, and Owners uses them now:** how many famous investors have a stock among their 10 biggest (score 0.018, t 2.9), and how many members of Congress reported buying it in 90 days (0.031, t 4.2). Each counts once.
 - **How strong are they really?** Much of it is just "big company". Compared with stocks of the same size, Congress keeps 0.017 (t 3.6) and famous investors 0.007 (t 1.5). On S&P 500 companies alone both scores are above 0 but small (0.013 and 0.014).
 - Buying by company bosses, which was in from the start, scored 0.001: a coin flip. It wasn't below 0 on both lists, so by the rule it keeps its one vote. Stocks with 3 buyers weren't missing from the prices much more often than others (9% and 9%, 8% and 6%, 1% and 3% of the members on the list).
-- Looked at afterwards: the whole long-term program on S&P 500 companies made $42,055, $34,168 and $48,389 with both clues, and $47,920, $31,156 and $44,808 without them. The fund made $45,504, $33,615 and $40,245. Worse in the first period, better in the other two. Nothing was decided with this: each clue had passed its own test, on many more stocks, so both keep their vote. The investors were chosen with hindsight.
+- Looked at afterwards: the whole long-term program on S&P 500 companies made $42,055, $34,168 and $47,402 with both clues, and $47,920, $31,156 and $44,230 without them. The fund made $45,504, $33,615 and $40,245. Worse in the first period, better in the other two. Nothing was decided with this: each clue had passed its own test, on many more stocks, so both keep their vote. The investors were chosen with hindsight.
 
 ## A mistake that was found and fixed (December 24, 2026)
 
@@ -251,7 +290,7 @@ The tenth round, plan committed first (`engine/lab_people.py`). It brought facts
 
 The last four were found in rehearsals of the next Saturday, on a copy of the live memory. The AI would have bought Porch because of its 127%, and CoreCivic because of its 63%.
 
-**One-time gains** come from selling a building or a part of the company, or from the tax office. They look like strength to three analysts at once: a high return, a cheap price for the profit, and a big surprise. If a quarter's profit is more than 3 times as large as the biggest profit or loss of the 8 quarters before, the year's profit counts as missing now, until that quarter is a year old. The plan and the pass rule came first (`engine/lab_once.py`): it goes in unless it makes the analysts' scores worse. It didn't (0.0191, and 0.0186 without it). Without this rule the AI would have wanted CoreCivic and more of Simon Property on Saturday.
+**One-time gains** come from selling a building or a part of the company, or from the tax office. They look like strength to three analysts at once: a high return, a cheap price for the profit, and a big surprise. If a quarter's profit is more than 3 times as large as the biggest profit or loss of the 8 quarters before, the year's profit counts as missing now, until that quarter is a year old. The plan and the pass rule came first (`engine/lab_once.py`): it goes in unless it makes the analysts' scores worse. It didn't (0.0203, and 0.0198 without it). Without this rule the AI would have wanted CoreCivic and more of Simon Property on Saturday.
 
 On past data the older fixes changed almost nothing: from $43,891, $30,945 and $42,693 to $44,155, $30,967 and $42,761. So the numbers are right now, but that alone doesn't beat the fund. Still open: 180 companies now have no free cash flow, because they call their spending on buildings and machines something the program doesn't know. Missing is better than wrong, and those names come next.
 
@@ -295,16 +334,16 @@ Under each of them stands the same comparison:
 | Past-data test | Since 2010 | Last 10 years | Since 2023 | Years ahead of the fund | Worst year |
 |---|---|---|---|---|---|
 | Short term | 19.4% | 23.9% | 37.1% | 12 of 17 | -23.1% |
-| Long term | 13.8% | 15.7% | 25.6% | 10 of 17 | -15.2% |
+| Long term | 14.0% | 15.2% | 16.7% | 11 of 17 | -15.1% |
 | Special offers, no broker's fee | 25.9% | 21.5% | 21.0% | 16 of 17 | -5.1% |
 | Special offers, $38 for each | 17.8% | 15.8% | 18.0% | 12 of 17 | -12.7% |
 | S&P 500 fund | 13.0% | 13.3% | 17.8% | | -18.2% |
-| Random stocks | 10.2% | 9.7% | 11.4% | 6 of 17 | -12.7% |
+| Random stocks | 7.6% | 6.0% | 13.1% | 4 of 17 | -21.7% |
 
 **What the table hides, and what the page therefore says next to it:**
 
 - Short term's number isn't proven. Part of its rule was chosen on these years, and companies that failed are partly missing. In the fairer test with all of them it made 10.4% a year since 2010 and the fund 12.2% (both without dividends), and it was ahead in only 6 of 16 years.
-- Long term is about even with the fund. Without its two newest clues it made 13.5%, and it was behind in 7 of 17 years.
+- Long term is about even with the fund, and a little behind it since 2023. From April 2012 on it stands there with the list of about 1,750 stocks that it really uses, a quarter of the money in each of the 4 runs of round 32. For some hours the page had shown it with S&P 500 companies only: 13.7%, 15.5% and 24.9%. The last number looked much better than the truth. The random stocks come from the same list as long term's, so they changed too.
 - The special offers have the best results. They are the only idea that passed exams on cases that nobody had looked at before. But there are only a few a year, at most 99 shares count in each, and the lead got smaller: since 2023 it's 3.2 points a year without a fee and about nothing with $38. With $100 or $500 such a fee eats everything. 30 of the 265 old offers lost money.
 - So nobody can say which one wins from now on.
 
@@ -352,12 +391,12 @@ The plan and the pass rules were committed first (`engine/lab_company.py`), 73 m
 
 | From $20,000, on 4 start days | 2013 to Nov 2020 | 2021 to Nov 2026 |
 |---|---|---|
-| 72 machines with company reports | $45,378 to $53,041 | $43,763 to $52,461 |
-| Half Rider, half machine | $59,557 to $62,635 | $49,865 to $55,803 |
-| Half Rider, half best votes (close to today's long term) | $58,023 to $62,461 | $51,099 to $55,498 |
+| 72 machines with company reports | $47,389 to $57,577 | $45,396 to $54,502 |
+| Half Rider, half machine | $60,869 to $65,207 | $49,362 to $56,834 |
+| Half Rider, half best votes (close to today's long term) | $60,511 to $64,681 | $54,154 to $55,764 |
 | Today's Rider | $71,273 to $80,227 | $46,443 to $55,949 |
 | S&P 500 fund | about $54,000 | about $43,000 |
-| Score for the next 3 months: machine, its price-only twin, the votes | 0.015, 0.001, 0.002 | 0.016, 0.026, 0.035 |
+| Score for the next 3 months: machine, its price-only twin, the votes | 0.016, 0.001, 0.002 | 0.013, 0.026, 0.038 |
 
 - **Nothing passed, so nothing was changed.** With company reports the machine scored a little above 0 in both periods, but the simple votes did better in the later one. It doesn't become the shadow brain either.
 - The setup that's running now did as well as or better than everything that was tried against it. Its lead over the fund is partly luck and partly missing dead companies: a random picker from the same list also came close to the fund.

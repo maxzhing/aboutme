@@ -12,7 +12,8 @@ How often a pick was right: a pick counts as right if the stock did better than 
 Companies that failed before 2024 are missing from the old prices. That flatters the rules, and the random picker just as much.
 
 Measured again on December 26, 2026 with the right list of members (`lab_members.py`): short term 14.1% a year, not 15.8%, and the random picker 10.3%, not 12.1%. Long term 12.4%, not 13.3%, and
-then 13.8% without one-time gains (`lab_once.py`). The fund made 13.0%."""
+then 13.8% without one-time gains (`lab_once.py`), and 13.7% with the right prices from 2021 on (`history.before_dividends`). The fund made 13.0%. All of this is long term with S&P 500 companies only.
+With the longer list that it really uses there are company reports since April 2012 (`lab_list.py`), and the comparison on the first page uses those."""
 import json
 import math
 from datetime import date
@@ -61,7 +62,7 @@ def main():
                       **{w: round(float(np.median([y[i] for y in year])), 3) for i, w in enumerate(("made", "fund", "random"))})
     days = sum((date.fromisoformat(b) - date.fromisoformat(a)).days for a, b, *_ in FILED)
     rider = {w: out["long"].pop(w) for w in ("made", "fund", "random")}
-    out["long"] |= dict(years="2010 to 2026", **{w: round(math.prod(x[i] / 20000 for x in FILED) ** (365.25 / days) - 1, 3) for i, w in enumerate(("made", "fund", "random", "without"), 2)})
+    out["long"] |= dict(filed="2010 to 2026", **{w: round(math.prod(x[i] / 20000 for x in FILED) ** (365.25 / days) - 1, 3) for i, w in enumerate(("made", "fund", "random", "without"), 2)})
     hk = json.loads(config.data_dir("lab_fresh.json").read_text())["hong_kong"]["200"]
     out["hong_kong"] = {k: round(float(np.median(hk[w]["money"]))) for k, w in (("short", "short term"), ("rider", "the Rider"), ("fund", "the fund"))}
     print("PAST-DATA TEST", json.dumps(out, indent=1), "\nThe Rider by itself, 1999 to 2026:", rider)

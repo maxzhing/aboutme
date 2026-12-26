@@ -20,8 +20,10 @@ THE PASS RULE. It goes in, unless the analysts' daily score, averaged over the 3
 thousands of dollars.
 One try.
 
-THE RESULT (one run, December 26, 2026): IT GOES IN. The analysts' average score is 0.0191 with the rule and 0.0186 without it, so it does no harm. $20,000 became $42,055, $34,168 and $48,389 with it, and
-$40,897, $33,896 and $40,545 without it. The fund made $45,504, $33,615 and $40,245. The third number looks like a lot, but it's a few other picks, not proof that the rule makes money."""
+THE RESULT (December 26, 2026): IT GOES IN. The analysts' average score is 0.0203 with the rule and 0.0198 without it, so it does no harm. $20,000 became $42,055, $34,168 and $47,402 with it, and
+$40,897, $33,896 and $51,078 without it. The fund made $45,504, $33,615 and $40,245.
+It ran twice. The first run still had a mistake in the prices from 2021 on (`history.before_dividends`). It said 0.0191 and 0.0186, and for the third period $48,389 with the rule and $40,545 without it. So the
+answer stayed, and the money of the third period turned around. That's why the money decides nothing here: a few other picks move it by thousands of dollars."""
 import json
 from concurrent.futures import ProcessPoolExecutor
 

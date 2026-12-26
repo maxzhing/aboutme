@@ -1,16 +1,16 @@
 {
- "made_from": "carbon train on 2026-12-25: 430,677 weekly snapshots of S&P 500 companies as they were in the index on each day, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
+ "made_from": "carbon train on 2026-12-26: 430,677 weekly snapshots of S&P 500 companies as they were in the index on each day, 2001 to November 2026, on top of the starter kit's votes from 63 years of stock groups",
  "votes": {
-  "quality": 23.881,
-  "value": 1.451,
-  "trend": 14.606,
-  "owners": 20.435,
-  "stability": 3.977,
-  "growth": 14.21,
-  "ripple": 11.132,
-  "news": 5.727,
-  "boom": 3.436,
-  "crowd": 1.145,
+  "quality": 23.438,
+  "value": 3.143,
+  "trend": 14.335,
+  "owners": 20.191,
+  "stability": 3.903,
+  "growth": 13.947,
+  "ripple": 10.925,
+  "news": 5.621,
+  "boom": 3.373,
+  "crowd": 1.124,
   "candles": 0.0
  },
  "learned_from": {
@@ -299,10 +299,10 @@
    "t": 1.2
   },
   "value": {
-   "ic": -0.0111,
+   "ic": -0.0089,
    "swing": 0.147,
    "weeks": 830,
-   "t": -0.5
+   "t": -0.4
   },
   "trend": {
    "ic": 0.0052,
@@ -311,7 +311,7 @@
    "t": 0.2
   },
   "owners": {
-   "ic": 0.0101,
+   "ic": 0.0103,
    "swing": 0.078,
    "weeks": 830,
    "t": 0.9
@@ -359,7 +359,7 @@
   }
  },
  "exams": {
-  "recipes_tried": 25533,
+  "recipes_tried": 25539,
   "results": [
    {
     "name": "2021 to Nov 2026",
@@ -1222,6 +1222,168 @@
      "fund_drop": 0.245,
      "behind": 0.4,
      "ic": 0.0199,
+     "dead_shown": 0.89
+    }
+   },
+   {
+    "name": "2010 to 2016, with filings",
+    "sealed": "practice",
+    "right_list": true,
+    "long": {
+     "ai": 40689,
+     "fund": 45504,
+     "random": 41236,
+     "beats": 0.453,
+     "drop": 0.217,
+     "fund_drop": 0.186,
+     "behind": 0.19,
+     "ic": 0.0024,
+     "dead_shown": 0.83
+    },
+    "short": {
+     "ai": 48291,
+     "fund": 45504,
+     "random": 42766,
+     "beats": 0.698,
+     "drop": 0.328,
+     "fund_drop": 0.186,
+     "behind": 0.301,
+     "ic": 0.0024,
+     "dead_shown": 0.83
+    }
+   },
+   {
+    "name": "2021 to Nov 2026",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 43307,
+     "fund": 40245,
+     "random": 36373,
+     "beats": 0.94,
+     "drop": 0.25,
+     "fund_drop": 0.245,
+     "behind": 0.18,
+     "ic": -0.0148,
+     "dead_shown": 0.89
+    },
+    "short": {
+     "ai": 53250,
+     "fund": 40245,
+     "random": 34312,
+     "beats": 0.931,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": -0.0148,
+     "dead_shown": 0.89
+    }
+   },
+   {
+    "name": "2013 to Nov 2020",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 55423,
+     "fund": 56522,
+     "random": 43232,
+     "beats": 0.939,
+     "drop": 0.349,
+     "fund_drop": 0.337,
+     "behind": 0.166,
+     "ic": 0.0252,
+     "dead_shown": 0.92
+    },
+    "short": {
+     "ai": 110387,
+     "fund": 56522,
+     "random": 44062,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0252,
+     "dead_shown": 0.92
+    }
+   },
+   {
+    "name": "2001 to 2012",
+    "sealed": "already looked at by the starter kit",
+    "right_list": true,
+    "long": {
+     "ai": 32112,
+     "fund": 27112,
+     "random": 33838,
+     "beats": 0.339,
+     "drop": 0.465,
+     "fund_drop": 0.552,
+     "behind": 0.145,
+     "ic": 0.0002,
+     "dead_shown": 0.64
+    },
+    "short": {
+     "ai": 30871,
+     "fund": 27112,
+     "random": 30006,
+     "beats": 0.54,
+     "drop": 0.56,
+     "fund_drop": 0.552,
+     "behind": 0.369,
+     "ic": 0.0002,
+     "dead_shown": 0.64
+    }
+   },
+   {
+    "name": "2017 to Nov 2020, with filings",
+    "sealed": "sealed",
+    "right_list": true,
+    "long": {
+     "ai": 30652,
+     "fund": 33615,
+     "random": 28502,
+     "beats": 0.759,
+     "drop": 0.332,
+     "fund_drop": 0.337,
+     "behind": 0.231,
+     "ic": 0.0318,
+     "dead_shown": 0.97
+    },
+    "short": {
+     "ai": 59439,
+     "fund": 33615,
+     "random": 27355,
+     "beats": 1.0,
+     "drop": 0.352,
+     "fund_drop": 0.337,
+     "behind": 0.243,
+     "ic": 0.0318,
+     "dead_shown": 0.97
+    }
+   },
+   {
+    "name": "2021 to Nov 2026, with filings",
+    "sealed": "second exam",
+    "right_list": true,
+    "long": {
+     "ai": 50387,
+     "fund": 40245,
+     "random": 34594,
+     "beats": 0.991,
+     "drop": 0.248,
+     "fund_drop": 0.245,
+     "behind": 0.191,
+     "ic": 0.0235,
+     "dead_shown": 0.89
+    },
+    "short": {
+     "ai": 54205,
+     "fund": 40245,
+     "random": 35147,
+     "beats": 0.945,
+     "drop": 0.385,
+     "fund_drop": 0.245,
+     "behind": 0.4,
+     "ic": 0.0235,
      "dead_shown": 0.89
     }
    },
