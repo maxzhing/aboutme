@@ -164,6 +164,13 @@ the market and the official run on Tuesday morning (nothing went online, no emai
 - The third account started with $5,000 in the fund, every link of the record adds up, and the page opened in a browser each time without an error. Nothing had to be fixed.
 - The calendar knows every closed day and every short day of 2026 to 2030.
 
+**The first two weeks of January ran on the same copy**, also with made-up prices: the monthly list of January 2, the first learning, Monday's trades, and the first special offer.
+
+- Short term's new list has only S&P 500 companies. No vote moved by more than 2 points. All 15 trades of January 4 were done at the first visit, sales first.
+- On January 9 the third account ordered Gran Tierra for Monday, at most $10.71, and it had its 99 shares on Tuesday. The emails say the right thing on their own day: "Don't buy yet", then on the morning of January 11 "Buy up to 99 shares
+  of Gran Tierra Energy today", then "Tell your broker now".
+- Nothing had to be fixed. But long term bought Progyny, sold it a week later and bought it back a week after that. Round 33 looks at that.
+
 ## Skill test (200 runs at each level)
 
 | Planted skill | Ahead of the fund after 3 years | Average lead | Final trust |
@@ -739,3 +746,5 @@ Still open:
 - When two companies merge, the buyer sometimes files a DEFM14A too. The skeptic then blocks the buyer as well. That's too careful, and never causes a buy.
 - Theme shares are half my starting estimate and half how often the yearly report names the theme. That's a rough guess.
 - How much of a filing search counts a phrase next to an excluded phrase is an estimate, because search sites only give totals.
+- In 36 of the 1,750 companies outside partners own more than 30% of the business, like Interactive Brokers or Blackstone. Their sales and cash count for all owners, and the price only for the listed part, so they look cheaper than
+  they are in two of the four parts of "value". That clue has 3 of 100 points, so it moves almost nothing.
