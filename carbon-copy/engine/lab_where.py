@@ -18,7 +18,26 @@ without one part at a time:
 WHAT IS WRITTEN DOWN for each: what the half made a year and in each period, its deepest fall, the furthest behind the fund, how much of it was in stocks, the trades a month, and how often a brake was on.
 
 WHAT HAPPENS THEN. These years have been looked at now, so nothing here is proof. A part that costs at least 1% a year here gets an exam of its own, with a pass rule, on something that this round doesn't use: the years 2001
-to March 2012, or stocks that the analysts liked but didn't buy. The brakes and limits are the owner's rules. Before one of them is changed, the owner hears in plain words what it costs, and what it protects from."""
+to March 2012, or stocks that the analysts liked but didn't buy. The brakes and limits are the owner's rules. Before one of them is changed, the owner hears in plain words what it costs, and what it protects from.
+
+THE RESULT (December 26, 2026; 8 versions that leave something out, so 8 more tries on the count).
+First a correction. The numbers under "Why" were wrong, because the small copy of round thirty-four could spend more than it had. The bare picks made 14.2% a year and the made-up analysts 9.5%. This round found it: without
+all five parts the program has to agree with the small copy, and it didn't. With the right books it does, 13.1% and 13.4% a year. So about 1% is lost to costs, and 2% to the five parts.
+
+  on old prices since April 2012              their half   all of long term   deepest fall   furthest behind the fund
+  as it is                                    11.0%        13.1%              36%            41%
+  without the brakes                          12.6%        15.6%              36%            41%
+  without the economy reader                  11.7%        13.5%              36%            35%
+  without the skeptic                         11.0%        13.2%              36%            44%
+  without the skip price                      11.6%        13.7%              36%            38%
+  without the Rider's stocks in the limits    11.2%        12.9%              36%            42%
+  without all five                            13.1%        15.5%              40%            39%
+  the S&P 500 fund                            13.1%        13.1%              34%
+
+Only the brakes cost more than 1% a year. But almost all of that comes from one day. On May 11, 2026 the half was 20% behind the fund and sold everything, and until November 20 its old picks made up 17%. In the 14 years
+before that day the brakes cost 0.3% a year, and from 2017 to 2020 they helped ($1.33 and not $1.21 for each dollar). One event is luck, so this proves nothing, and the brakes get an exam on other years (`lab_brakes.py`).
+The Rider's brake is in it too: it went off once, in July 2022, and that half stayed in the fund until the end, because nobody took the brake off.
+The half sizes before a report and after three officers sold never happened: the old data knows neither the days of coming reports nor who sold. So nothing is known about these two."""
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor
