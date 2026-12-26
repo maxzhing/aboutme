@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39785,
+ "tried_before": 39786,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -211,6 +211,20 @@
    "result": "Their half made 13.0% a year with a third of the trades, and 14.2% with today's rule. The fund made 13.1%",
    "verdict": "bad",
    "say": "It missed 3 of its 5 conditions, so nothing changed. The difference is small enough to be luck. With 40 small stocks instead of 8, where one lucky pick counts less, the analysts ended 1% to 2% a year behind the fund. So their small lead with 8 stocks may well be luck too"
+  },
+  {
+   "group": "Which good idea first? December 2026",
+   "name": "The biggest companies first, and not the highest score, for long term's analysts",
+   "result": "Their half made 7.1% a year, and 14.2% with today's order. The fund made 13.1%",
+   "verdict": "bad",
+   "say": "It missed 4 of its 5 conditions, so nothing changed. With 40 small stocks instead of 8 it made 12.4% a year and today's order 11.0%. Both were behind the fund"
+  },
+  {
+   "group": "Do the analysts know anything? December 2026",
+   "name": "Against 200 made-up analysts who know nothing: the same scores, but given to other companies",
+   "result": "The real ones did better than 195 of the 200 with 40 small stocks, and better than 184 with the real 8",
+   "verdict": "mixed",
+   "say": "That speaks for some skill. But it's the bare choice of stocks, without costs and without the safety parts. With both of them nothing was left of it, and their half ended behind the fund with 40 stocks"
   },
   {
    "group": "Buy a new stock on its first day, or wait? December 2026",

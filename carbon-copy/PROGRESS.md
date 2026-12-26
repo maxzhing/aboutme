@@ -24,7 +24,7 @@ nothing from you. One thing only you can find out: what your broker takes for a 
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,785 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,786 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -271,6 +271,23 @@ Final training after the exams moved the votes: Quality 13 to 23.4, Owners 25 to
 **What it showed on the way matters more.** With 8 stocks the analysts' half was 1.0% a year ahead of the fund, give or take 3.5%. With 40 small ones it was 1.8% a year behind, on all four days of the week. So their small lead with 8 stocks may well be luck. The app says so now.
 
 The same idea would save the Rider and short term about half of their 3 to 7 swaps a month, and 0.3% to 0.5% a year in costs. That isn't worth a round: it's too small to be seen in any old prices, and 40 cents a year for each $100.
+
+### The biggest good ideas first? (round 34, December 26, 2026)
+
+**Why.** The analysts order the long list better than a coin flip, but their stocks were mostly small companies (since 2021 the middle one stood at place 613 by dollars traded), and small ones were behind the fund. So one thing was changed: among all stocks that are good enough, the ones with the most dollars traded come first, and not the highest scores. Plan and pass rule were committed first (`engine/lab_big.py`, one try). It ran on four days of the week, with the real 8 stocks and with 40 small ones, and for the first time also on 2001 to March 2012 (price clues only).
+
+| April 2012 to November 2026 | Today's order | The biggest first | The fund | Had to be |
+|---|---|---|---|---|
+| 40 small stocks: their half, a year | 11.0% | 12.4% | 13.1% | more than the fund: **no** |
+| 40 small stocks: $1 in the four periods since 2001 | $2.34, $1.92, $1.33, $1.80 | $1.82, $1.90, $1.53, $1.83 | $1.32, $1.75, $1.68, $2.01 | more than today's in 3 of 4: **no** |
+| 40 small stocks: made-up analysts that did worse | 195 of 200 | 190 of 200 | | 180: yes |
+| The real 8 stocks: their half, a year | 14.2% | 7.1% | 13.1% | at most 1% less: **no** |
+| The real 8 stocks: furthest behind the fund | 33.2% | 59.9% | | at most 3 points more: **no** |
+
+**It failed, so nothing changed.** But its second exam found two things that matter:
+
+- **The analysts do seem to know something.** 200 made-up analysts got the same scores every week, but for other companies. The real ones did better than 195 of them with 40 stocks, and better than 184 with the real 8. Until now no test had shown any skill in what they really buy.
+- **The program loses it again.** Their bare picks, without costs and without the safety parts, made 18.1% a year with 40 stocks. The made-up ones made 13.9%, and the fund 13.1%. Inside the real program the same picks made 11.0%. Costs are only about 1% of that. Round 35 looks for where the rest goes.
 
 ### Would only the calmer half of that list do better?
 

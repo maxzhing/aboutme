@@ -34,7 +34,18 @@ THE PASS RULE. It goes in if ALL of this is true:
   5. with the real 8 stocks it never falls more than 3 points further behind the fund than with today's rule since April 2012.
 If one of them is false, everything stays as it is. One try.
 
-WHAT HAPPENS THEN. A pass changes the order in `core.pick` from the next Saturday on, and every number of long term that the app shows gets measured again. It's still only a past-data test."""
+WHAT HAPPENS THEN. A pass changes the order in `core.pick` from the next Saturday on, and every number of long term that the app shows gets measured again. It's still only a past-data test.
+
+THE RESULT (December 26, 2026, one try): FAILED, 4 of the 5 parts. Everything stays as it is.
+                                                          today's order         the biggest first       the fund
+  1. in slices, their half, a year since April 2012            11.0%                  12.4%               13.1%              false
+  2. in slices, $1 in their half in the four periods    2.34 1.92 1.33 1.80    1.82 1.90 1.53 1.83    1.32 1.75 1.68 2.01    false, ahead in 2 of 4
+  3. in slices, made-up analysts that did worse             195 of 200             190 of 200                                true
+  4. real, their half, a year                                  14.2%                   7.1%               13.1%              false
+  5. real, the furthest behind the fund                        33.2%                  59.9%                                  false
+WHAT ELSE IT SHOWED. The analysts do seem to know something: with today's order they did better than 195 of the 200 made-up ones with 40 stocks, and better than 184 with 8. In the small copy, which has no costs and no safety
+parts, their picks made 18.1% a year with 40 stocks, the made-up ones 13.9% and the fund 13.1%. But inside the program the same picks made 11.0%. Costs explain about 1% of that. Wrong prices don't: only 2 of 20,646 weekly
+positions moved more than 40%. So about 6% a year get lost in the parts that are there for safety. Round thirty-five looks for where."""
 import csv
 import json
 import os
