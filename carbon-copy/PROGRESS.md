@@ -24,7 +24,7 @@ nothing from you. One thing only you can find out: what your broker takes for a 
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,786 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,797 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -289,6 +289,49 @@ The same idea would save the Rider and short term about half of their 3 to 7 swa
 - **The analysts do seem to know something.** 200 made-up analysts got the same scores every week, but for other companies. The real ones did better than 197 of them with 40 stocks, and better than 190 with the real 8. Until now no test had shown any skill in what they really buy.
 - **It only makes up for the list.** Without costs the middle made-up analyst made 9.5% a year, the real ones 14.2%, and the fund 13.1%. So smaller companies did a lot worse than the fund in these years, what the analysts know brings them back to about the fund, and costs of 1% a year eat what's left.
 - **A mistake that was found the same afternoon.** The first version of this section said 18.1% a year for the analysts' bare picks. That was wrong, and it never got to the live page. The little program behind this exam could spend a bit more money than it had, which gave everybody 2% to 5% a year out of nothing. Round 35 compared it with the real program, and the two didn't fit. Now they do, and a test watches over it. The real program can't do that: it runs out of money and buys less.
+
+### Where does the analysts' lead go, and do the brakes help? (rounds 35 and 36, December 26, 2026)
+
+Five parts of the program are there for safety. The first round switched them off one at a time, with 40 small stocks, from April 2012 to November 2026 (`engine/lab_where.py`). The second one was an exam for the only part that cost more than 1% a year (`engine/lab_brakes.py`). Both plans were committed first.
+
+| Since April 2012, a year | Their half | All of long term | Furthest behind the fund |
+|---|---|---|---|
+| As it is | 11.0% | 13.1% | 41% |
+| Without the brakes | 12.6% | 15.6% | 41% |
+| Without the reader of the economy | 11.7% | 13.5% | 35% |
+| Without the highest prices for a buy | 11.6% | 13.7% | 38% |
+| Without the skeptic | 11.0% | 13.2% | 44% |
+| Without the Rider's stocks in the limits | 11.2% | 12.9% | 42% |
+| Without all five | 13.1% | 15.5% | 39% |
+| The fund | 13.1% | 13.1% | |
+
+In the second column the Rider's brake is off too. It went off once, in July 2022, and its half stayed in the fund until the end.
+
+**The brakes looked expensive, but that was one day.** On May 11, 2026 the half was 20% behind the fund and sold everything, and by November 20 its old picks had made up 17%. In the 14 years before, the brakes cost 0.3% a year. So they got an exam on years that no test of them had seen:
+
+| Their half, a year | 40 small stocks: with the brakes, without | The real 8: with, without | The fund |
+|---|---|---|---|
+| Hong Kong, 2004 to November 2026 | **9.1%**, 8.9% | **6.5%**, 5.9% | 6.3% |
+| US, 1996 to 2000 | **17.2%**, 16.5% | **13.8%**, 12.3% | 18.1% |
+| US, 2001 to March 2012 | **7.8%**, 6.9% | **7.0%**, 5.0% | 2.5% |
+| Deepest fall, all three | 63%, 66% | 73%, 79% | |
+
+- **The brakes stay.** It was better with them everywhere. Run by run they brought 0.5% a year with 40 small stocks and 1.7% with the real 8. A year after they had sold everything, that had been right in 89 of 151 cases, many of them on the same days.
+- **8 stocks are a lot of luck.** In Hong Kong the same rule made anything from $1.27 to $14.53 out of $1, only because it decided on another day of the week or chose from another half of the companies.
+- Two half sizes of the skeptic (before a report, and after three officers sold) never happened in the old data, because it knows neither. So nothing is known about them.
+
+### Is it easier to follow the leading kind of fund? (round 37, December 26, 2026)
+
+Every month, own the kind of fund that grew the most in the last 12 months: big, middle or small companies, each split into growth and value. No single stocks, about 3 changes a year. It ran on Kenneth French's groups of US stocks, which have the failed companies in them (`engine/lab_kinds.py`, plan committed first, 2 tries).
+
+| A year, after costs | The best one | The best two | The fund |
+|---|---|---|---|
+| July 1927 to 1962 | 9.6% | 11.1% | 9.0% |
+| 1963 to 2002 | 14.6% | 15.0% | 10.5% |
+| 2003 to September 2026 | 11.2% | 11.8% | 11.5% |
+| The last 10 years | 16.1% | 14.3% | 15.2% |
+
+**It failed, so it isn't built in.** Over 99 years the best two were far ahead, and luck alone hardly explains that. But the papers about it came out in 1999 and 2002, and since then almost nothing of the lead is left. Many ideas in this file went the same way: a lead that everybody can read about goes away. The special offers held up longer, because they're too small for big investors. But they got weaker too, and a broker's fee can eat the lead.
 
 ### Would only the calmer half of that list do better?
 

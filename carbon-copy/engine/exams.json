@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39786,
+ "tried_before": 39797,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -225,6 +225,27 @@
    "result": "The real ones did better than 197 of the 200 with 40 small stocks, and better than 190 with the real 8",
    "verdict": "mixed",
    "say": "That speaks for some skill. But the stocks that they pick from did a lot worse than the fund. Without costs the middle made-up analyst made 9.5% a year, the real ones 14.2% and the fund 13.1%. So what they know only makes up for the list, and costs eat the rest"
+  },
+  {
+   "group": "Where does the analysts' lead go? December 2026",
+   "name": "The program without one of its five safety parts at a time, with 40 small stocks since April 2012",
+   "result": "As it is 11.0% a year. Without the brakes, which sell everything after a very bad stretch, 12.6%. Without any one of the other four 11.0% to 11.7%. The fund made 13.1%",
+   "verdict": "mixed",
+   "say": "Only the brakes cost more than 1% a year, and almost all of that comes from one day in May 2026. One day is luck, so they got an exam on other years"
+  },
+  {
+   "group": "Where does the analysts' lead go? December 2026",
+   "name": "Do the analysts' two brakes help? Hong Kong since 2004, and the US from 1996 to March 2012",
+   "result": "With the brakes the real 8 stocks made 1.7% a year more, and 40 small ones 0.5%. The deepest fall was 73% with them and 79% without them",
+   "verdict": "good",
+   "say": "So they stay. When the analysts were 20% behind the fund, they sold everything, and a year later that had been right in 89 of 151 cases, many of them on the same days"
+  },
+  {
+   "group": "Is there an easier way? December 2026",
+   "name": "Own the kind of fund that grew the most in the last 12 months: big, middle or small companies, growth or value",
+   "result": "The best two of six made 12.8% a year from July 1927 to September 2026, and the fund 10.2%. But since 2003 it's 11.8% and 11.5%, and in the last 10 years 14.3% and 15.2%",
+   "verdict": "bad",
+   "say": "It worked until papers about it came out in 1999 and 2002. Since then almost nothing of the lead is left"
   },
   {
    "group": "Buy a new stock on its first day, or wait? December 2026",
@@ -676,7 +697,10 @@
    "fund": 0.13,
    "random": 0.102,
    "without": 0.135,
-   "forty": [0.110, 0.131]
+   "forty": [
+    0.11,
+    0.131
+   ]
   },
   "hong_kong": {
    "short": 67622,

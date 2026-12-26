@@ -33,7 +33,18 @@ IT PASSES IF ALL OF THIS HOLDS for one of the two versions, after costs:
 In how many calendar years it was ahead is written down too. The owner wants a lead that's steady.
 
 WHAT HAPPENS THEN. If it passes, it's checked on the real prices of the funds that the open price file has, and then the owner is asked whether it should get a practice account. If it fails, it isn't tried again on these numbers with
-another number of months or other kinds."""
+another number of months or other kinds.
+
+THE RESULT (December 26, 2026, past-data test, 2 tries). Both versions FAILED. A year, after costs:
+                         the best one   the best two   the S&P 500 fund   all six in equal parts
+  July 1927 to 1962          9.6%          11.1%            9.0%                9.5%
+  1963 to 2002              14.6%          15.0%           10.5%               11.9%
+  2003 to Sept 2026         11.2%          11.8%           11.5%               11.2%
+  the last 10 years         16.1%          14.3%           15.2%               12.9%
+  all 99 years              12.0%          12.8%           10.2%               10.9%
+  t against the fund         1.7            2.7
+The best two passed five of the six conditions. Over all 99 years they were 2.6% a year ahead, better than the equal mix (t 2.8), and the same switches at other times always did worse. So kinds of companies really do go on for a while.
+But it failed the one that counts today: since 2003, the years after the papers, only 0.3% a year was left, and in the last 10 years it was 0.9% a year behind. It was ahead in 56 of 100 calendar years, and in 11 of 24 since 2003."""
 import json
 
 import numpy as np

@@ -26,7 +26,22 @@ THE PROGRAM IS BETTER WITHOUT THEM IF ALL OF THIS HOLDS (always the middle of th
   5. The furthest behind the fund is at most 5 points further, in both sizes. That's what the brakes are there for.
 It's also written down how it went on after each stop: a year later, was the half better off with the brake or without it? That's only for the explanation.
 
-WHAT HAPPENS THEN. If it passes, nothing changes by itself. The brakes are the owner's rules, so the owner hears the numbers in plain words and decides. If it fails, the brakes stay, and it isn't tried again on these prices."""
+WHAT HAPPENS THEN. If it passes, nothing changes by itself. The brakes are the owner's rules, so the owner hears the numbers in plain words and decides. If it fails, the brakes stay, and it isn't tried again on these prices.
+
+THE RESULT (December 26, 2026, past-data test, 1 try). It FAILED all five conditions. The program is better with the brakes, so they stay. Their half a year, the middle of the 8 runs:
+                                40 small stocks         the real 8 stocks
+                                with     without        with     without       the fund
+  Hong Kong, 2004 to Nov 2026    9.1%      8.9%          6.5%      5.9%          6.3%
+  US, 1996 to 2000              17.2%     16.5%         13.8%     12.3%         18.1%
+  US, 2001 to March 2012         7.8%      6.9%          7.0%      5.0%          2.5%
+  all three in a row             9.9%      9.3%          7.2%      6.6%          6.6%
+  deepest fall                    63%       66%           73%       79%
+  furthest behind the fund        41%       41%           58%       67%
+Compared run by run (the middle of the 8 differences) the brakes brought 0.5% a year with 40 small stocks, and 1.7% with the real 8.
+A brake sold everything 40 times with the small stocks and 111 times with the real 8, often on the same days in several runs. In 89 of those 151 cases the half was better off with the brake a year later, in 62 without it.
+So May 11, 2026 was bad luck, and on years that no test of them had seen, the owner's brakes helped.
+It also shows how much luck there is in 8 stocks. In Hong Kong the same rule made anything from $1.27 to $14.53 out of $1, depending on the day of the week and on which half of the companies it could choose from. With 40 small
+stocks it was $3.31 to $11.29."""
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor
