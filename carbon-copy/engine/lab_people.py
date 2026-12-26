@@ -359,6 +359,19 @@ def main():
 
 
 # ---- looked at afterwards, only to know. Nothing was decided with it ------------------------------------------------
+def clues(m, which):
+    """Writes down in a market's company reports what the famous investors and the members of Congress bought."""
+    z, at = np.load(raw().parent / f"people_{which}.npz"), {s.lower().replace(".", "-"): s for s in m.syms}
+    names = [at.get(str(x)) for x in z["names"]]
+    for f in ("congress", "investors"):
+        for c, d, w in zip(z[f"{f}_col"], z[f"{f}_day"], z[f"{f}_who"]):
+            if names[c]:
+                m.book.add(f, names[c], str(d), str(w))
+            if f == "investors":
+                m.book.reports[str(w)].add(str(d))
+        m.book.covers(f, LATER)
+
+
 def _replay(args):
     from . import backtest, pastfacts
     from .analysts import owners
@@ -367,15 +380,7 @@ def _replay(args):
     m.book = pastfacts.book(m)[0]
     whole = owners.signals
     if both:
-        z, at = np.load(raw().parent / f"people_{which}.npz"), {s.lower().replace(".", "-"): s for s in m.syms}
-        names = [at.get(str(x)) for x in z["names"]]
-        for f in ("congress", "investors"):
-            for c, d, w in zip(z[f"{f}_col"], z[f"{f}_day"], z[f"{f}_who"]):
-                if names[c]:
-                    m.book.add(f, names[c], str(d), str(w))
-                if f == "investors":
-                    m.book.reports[str(w)].add(str(d))
-            m.book.covers(f, LATER)
+        clues(m, which)
     else:                                                     # the program as it was: without the two clues, which isn't the same as not knowing them
         owners.signals = lambda v, ok: {k: x for k, x in whole(v, ok).items() if k not in ("congress", "investors")}
     try:
