@@ -43,6 +43,7 @@ RULES = 4                                         # goes up when something here 
 MOST_BOUGHT_BACK = .7                              # no company buys back more than 30% of itself in a year
 LEAST_OWNED = .02                                  # with less of its own money than 2% of everything it has, profit per dollar of it says nothing
 STOPPED = 100                                      # days. A number that isn't in the newest report, nor in the one before, isn't today's number any more
+ONCE = None                                        # a quarter's profit this many times as large as the biggest of the 8 before it is mostly a one-time gain. Off until lab_once.py has tested it
 
 
 def is_report(form):
@@ -87,6 +88,12 @@ def ttm(q, at=None):
     if len(ends) == 4 and 255 <= ends[-1] - ends[0] <= 295:
         return sum(q[x] for x in ends), ends[-1]
     return NAN, None
+
+
+def one_time(income, e):
+    """True if most of the profit of the quarter that ended on day e came from one event, like the sale of a building or money back from the tax office."""
+    before = [abs(v) for x, v in income.items() if e - 750 <= x < e - 20]                 # the 8 quarters before
+    return bool(ONCE) and len(before) >= 4 and income.get(e, 0) > ONCE * max(before) > 0
 
 
 def real_split(ratio):
@@ -198,6 +205,9 @@ class Company:
         sales, end = year(rev)
         f["sales_ttm"] = sales
         f["earnings_ttm"], inc_end = year(inc)
+        once = [x for x in inc if one_time(inc, x)]
+        if inc_end and any(inc_end - 300 < x <= inc_end for x in once):       # then nobody knows what the company really earns in a year
+            f["earnings_ttm"] = NAN
         cash_in, cfo_end = year(cfo)
         f["fcf_ttm"] = cash_in - (year(cap, cfo_end)[0] if cap else 0.0) if cfo_end else NAN
         f["buybacks_ttm"] = year(k["buyback"])[0]
@@ -242,7 +252,8 @@ class Company:
             e = max(eps)
             diffs = [eps[x] - _near(eps, x - 365) for x in sorted(eps)[-9:]]
             old = np.array([d for d in diffs[:-1] if np.isfinite(d)])
-            if np.isfinite(diffs[-1]) and len(old) >= 4 and e >= last - STOPPED:
+            strange = any(abs(x - q) <= 20 for x in once for q in (e, e - 365))         # this quarter or the one it's compared with
+            if np.isfinite(diffs[-1]) and len(old) >= 4 and e >= last - STOPPED and not strange:
                 f["eps_surprise"] = float(np.clip(diffs[-1] / max(old.std(), .01), -8, 8))
         if rev and max(rev) >= last - STOPPED:
             e = sorted(rev)

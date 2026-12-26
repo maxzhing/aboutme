@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import httpx
 import numpy as np
 
-from . import config
+from . import config, fundamentals
 from .book import Book
 from .fundamentals import CONCEPT, FEATURES, RULES, Company
 from .sources import SourceError
@@ -222,7 +222,7 @@ def here(markets):
 def book(m):
     """A Book of everything filed, and which members it couldn't cover."""
     jobs = [j for j in wanted(m) if (folder() / f"{j[1]}.json.gz").exists()]
-    f = folder() / f"book-{m.days[-1]}-{RULES}-{hashlib.sha256(json.dumps(jobs).encode()).hexdigest()[:10]}.npz"      # another list of members needs another book
+    f = folder() / f"book-{m.days[-1]}-{RULES}-{hashlib.sha256(json.dumps([jobs, fundamentals.ONCE]).encode()).hexdigest()[:10]}.npz"      # another list of members needs another book
     b, got = Book(), {}
     if f.exists():
         z = np.load(f, allow_pickle=False)
