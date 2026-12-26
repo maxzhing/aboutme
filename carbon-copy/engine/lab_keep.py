@@ -35,7 +35,19 @@ If one of them is false, everything stays as it is. One try.
 
 Rules 3 and 4 only look for harm. Luck alone moves those two numbers by about that much.
 
-A pass means the same with far fewer trades. It doesn't prove that the AI beats the fund. The live record is the real exam."""
+A pass means the same with far fewer trades. It doesn't prove that the AI beats the fund. The live record is the real exam.
+
+THE RESULT (December 26, 2026, one try): FAILED, 3 of the 5 parts. Everything stays as it is.
+                                                          today's rule      buy once, sell once    the fund
+  1. in slices, their half, a year since April 2012            11.0%              11.9%              13.1%      true
+  2. in slices, $1 in their half, period by period      1.92 1.33 1.80      1.92 1.32 1.97     1.75 1.68 2.01      false, ahead in the last period only, and a hair behind in the other two
+  3. real, their half, a year                                  14.2%              13.0%                         false, 1.1% a year less
+  4. real, the furthest behind the fund                        33.2%              37.6%                         false
+  5. real, trades a month                                        6.2                2.1                         true
+All of long term made 14.1% a year with the new rule and 14.7% with today's. None of this can be told from luck: once against today is -1.1% a year with the real 8 stocks, give or take 3.0%, and +0.9% in
+slices, give or take 1.6%.
+WHAT ELSE IT SHOWED, counted afterwards. With today's rule the analysts' half was ahead of the fund by 1.0% a year with 8 stocks, give or take 3.5%. With 40 stocks that are five times as small, where one lucky
+pick counts less, it was 1.8% a year BEHIND, give or take 2.2%, and behind on all four days of the week. So the small lead with 8 stocks may well be luck."""
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor

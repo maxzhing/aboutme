@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39784,
+ "tried_before": 39785,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -204,6 +204,13 @@
    "result": "1996 to 1998: $43,316, and $54,706 without it. Hong Kong: HK$136,448, and HK$67,622 without it. 2021 to 2026: $33,830, and $53,870 without it. The fund made $41,117",
    "verdict": "bad",
    "say": "On its own list it made less money in all 4 periods. So it isn't in the app"
+  },
+  {
+   "group": "How long should it keep them? December 2026",
+   "name": "Buy once, sell once: the analysts only sell a stock when it got bad, or when another one is a lot better",
+   "result": "Their half made 13.0% a year with a third of the trades, and 14.2% with today's rule. The fund made 13.1%",
+   "verdict": "bad",
+   "say": "It missed 3 of its 5 conditions, so nothing changed. The difference is small enough to be luck. With 40 small stocks instead of 8, where one lucky pick counts less, the analysts ended 1% to 2% a year behind the fund. So their small lead with 8 stocks may well be luck too"
   },
   {
    "group": "Buy a new stock on its first day, or wait? December 2026",
@@ -654,7 +661,8 @@
    "made": 0.137,
    "fund": 0.13,
    "random": 0.102,
-   "without": 0.135
+   "without": 0.135,
+   "forty": [0.110, 0.131]
   },
   "hong_kong": {
    "short": 67622,

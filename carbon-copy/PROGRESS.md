@@ -24,7 +24,7 @@ nothing from you. One thing only you can find out: what your broker takes for a 
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,784 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,785 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -253,6 +253,24 @@ Final training after the exams moved the votes: Quality 13 to 23.4, Owners 25 to
 - **The analysts put the stocks of the long list in a better order than a coin flip.** Their scores are 0.024, 0.026 and 0.058 there. Their 20 best ideas did 0.9% better in 3 months than the average stock of the list. But the average stock was 0.9% behind the fund, so nothing was left.
 - Failed companies are missing from old prices, and more of them from the long list. That flatters today's version.
 - The app shows long term with its real list now, and says all of this in short.
+
+### Buy once, sell once? (round 33, December 26, 2026)
+
+**Why.** On December 23 the live AI bought Eli Lilly, Mastercard, Simon Property and Veeva, and three trading days later it ordered to sell them again, not because they had got bad, but because "a surer stock needed the money". The old tests show the same: 5 to 8 trades a month for half of the account, and only 1 sale in 50 came from a bad score. That costs their half 0.8% to 1.3% a year, and whoever copies the AI does all of it by hand. So one calmer rule was tested: what is held keeps its size, and a new stock has to be 1.5 points better, not half a point. It was chosen from twelve by their scores and costs, before any profit was looked at. Plan and pass rule were committed first (`engine/lab_keep.py`, one try), with the data and the four days of the week of round 32. Each rule also ran in slices: 40 stocks that are five times as small, so that one lucky pick counts less.
+
+| April 2012 to November 2026 | Today's rule | Buy once, sell once | The fund | Had to be |
+|---|---|---|---|---|
+| In slices: the analysts' half, a year | 11.0% | 11.9% | 13.1% | more: yes |
+| In slices: $1 in their half, in the three periods | $1.92, $1.33, $1.80 | $1.92, $1.32, $1.97 | $1.75, $1.68, $2.01 | more in 2 of 3: **no** |
+| With the real 8 stocks: their half, a year | 14.2% | 13.0% | 13.1% | at most 1% less: **no** |
+| With the real 8 stocks: furthest behind the fund | 33.2% | 37.6% | | at most 3 points more: **no** |
+| With the real 8 stocks: trades a month | 6.2 | 2.1 | | at most half: yes |
+
+**It failed, so nothing changed.** The two rules are too close to tell apart: the difference is -1.1% a year with 8 stocks, give or take 3.0%, and +0.9% in slices, give or take 1.6%.
+
+**What it showed on the way matters more.** With 8 stocks the analysts' half was 1.0% a year ahead of the fund, give or take 3.5%. With 40 small ones it was 1.8% a year behind, on all four days of the week. So their small lead with 8 stocks may well be luck. The app says so now.
+
+The same idea would save the Rider and short term about half of their 3 to 7 swaps a month, and 0.3% to 0.5% a year in costs. That isn't worth a round: it's too small to be seen in any old prices, and 40 cents a year for each $100.
 
 ### Would only the calmer half of that list do better?
 
