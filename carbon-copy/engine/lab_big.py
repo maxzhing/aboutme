@@ -40,15 +40,18 @@ THE RESULT (December 26, 2026, one try): FAILED, 4 of the 5 parts. Everything st
                                                           today's order         the biggest first       the fund
   1. in slices, their half, a year since April 2012            11.0%                  12.4%               13.1%              false
   2. in slices, $1 in their half in the four periods    2.34 1.92 1.33 1.80    1.82 1.90 1.53 1.83    1.32 1.75 1.68 2.01    false, ahead in 2 of 4
-  3. in slices, made-up analysts that did worse             195 of 200             190 of 200                                true
+  3. in slices, made-up analysts that did worse             197 of 200             197 of 200                                true
   4. real, their half, a year                                  14.2%                   7.1%               13.1%              false
   5. real, the furthest behind the fund                        33.2%                  59.9%                                  false
-WHAT ELSE IT SHOWED. The analysts do seem to know something: with today's order they did better than 195 of the 200 made-up ones with 40 stocks, and better than 184 with 8. In the small copy, which has no costs and no safety
-parts, their picks made 18.1% a year with 40 stocks, the made-up ones 13.9% and the fund 13.1%. But inside the program the same picks made 11.0%. Costs explain about 1% of that. Wrong prices don't: only 2 of 20,646 weekly
-positions moved more than 40%. So about 6% a year get lost in the parts that are there for safety. Round thirty-five looks for where."""
+WHAT ELSE IT SHOWED. The analysts do seem to know something: with today's order they did better than 197 of the 200 made-up ones with 40 stocks, and better than 190 with 8. But it only makes up for the list that they pick
+from. In the small copy, without costs and safety parts, their picks made 14.2% a year with 40 stocks, the middle made-up analyst 9.5%, and the fund 13.1%. Costs are about 1% a year, so nothing is left of the lead.
+A MISTAKE, found and corrected the same afternoon. The first version of this result said 18.1% a year for their bare picks. That was wrong. A stock that's kept keeps its size, so the targets can add up to a little more than
+100%. The real program then runs out of money for the last buy. The small copy paid itself the extra out of nothing, 2% to 5% a year, for the real analysts and the made-up ones. Round thirty-five found it, because it compared
+the small copy with the real program. Now both agree, and `test_money_never_comes_from_nothing` watches over it. Exam A uses the real program and was never touched by it, and the verdict is the same."""
 import csv
 import json
 import os
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 
@@ -247,6 +250,9 @@ def play(score, vol, place, sector, trust, move, fund, first, rule, cost, fund_c
             to, _ = big(score[g], vol[g], w, yes, ones, sector, themes, none, trust[g], 1.0, 63.0, max_position, 1.0, max_sector, 9.0, int(max_holdings), min_position, min_change, kelly, enter, exit_, min_edge, head, min_trust, False, place[g])
         else:
             to, _ = core.pick(score[g], vol[g], w, yes, ones, sector, themes, none, trust[g], 1.0, 63.0, max_position, 1.0, max_sector, 9.0, int(max_holdings), min_position, min_change, kelly, enter, exit_, min_edge, head, min_trust, False)
+        over, more = to.sum() - 1.0, np.maximum(to - w, 0.0)
+        if over > 0 and more.sum() > 0:                             # what is kept keeps its size, so the targets can be a little more than there is. The program then runs out of money for the last buys
+            to = to - more * min(1.0, over / more.sum())
         rest = max(0.0, 1.0 - to.sum())
         turn = np.abs(to - w).sum()
         value *= 1 - cost * turn - fund_cost * abs(rest - idle)
@@ -306,22 +312,32 @@ def judge(got, blind_):
     return out | dict(blind=blind_, rule=rule, passed=all(rule.values()))
 
 
-def main():
-    t0, got, seen = time.time(), {}, {}
+def exam_b(pool):
+    seen = {}
+    for k, late, r, fund, habit, alike in pool.map(blind, [(k, late) for k in range(1, 1 + len(LL.ERAS)) for late in LL.LATE]):
+        seen[k, late] = r
+        print(f"who know nothing: period {k}, {late} days early, fund x{np.exp(fund):.2f}, habit {np.round(habit, 2).tolist()}, alike {np.round(alike, 2).tolist()}   " + "   ".join(f"{v}: real x{np.exp(x[0]):.2f}, middle of the made-up x{np.exp(np.median(x[1])):.2f}" for v, x in r.items()), flush=True)
+    return seen
+
+
+def main(only=""):
+    """`python -m engine.lab_big blind` repeats exam B alone, with what exam A wrote down"""
+    t0, got, file = time.time(), {}, config.data_dir("lab") / "big.json"
     print("PAST-DATA TEST", flush=True)
     with ProcessPoolExecutor(3) as pool:
-        for name, late, r in pool.map(run, [(e, late, k) for k, e in enumerate((EARLY, *LL.ERAS)) for late in LL.LATE]):
-            got.setdefault(name, {})[late] = r
-            print(f"{name:<18} {late} days early   " + "   ".join(f"{v}: x{x['half'][-1]:.2f}, {x['orders']} orders" for v, x in r.items()) + f"   fund x{r['real today']['fund'][-1]:.2f}", flush=True)
-        for k, late, r, fund, habit, alike in pool.map(blind, [(k, late) for k in range(1, 1 + len(LL.ERAS)) for late in LL.LATE]):
-            seen[k, late] = r
-            print(f"who know nothing: period {k}, {late} days early, fund x{np.exp(fund):.2f}, habit {habit}, alike {np.round(alike, 2).tolist()}   " + "   ".join(f"{v}: real x{np.exp(x[0]):.2f}, middle of the made-up x{np.exp(np.median(x[1])):.2f}" for v, x in r.items()), flush=True)
+        if only == "blind":
+            got = json.loads(file.read_text())["runs"]
+        else:
+            for name, late, r in pool.map(run, [(e, late, k) for k, e in enumerate((EARLY, *LL.ERAS)) for late in LL.LATE]):
+                got.setdefault(name, {})[late] = r
+                print(f"{name:<18} {late} days early   " + "   ".join(f"{v}: x{x['half'][-1]:.2f}, {x['orders']} orders" for v, x in r.items()) + f"   fund x{r['real today']['fund'][-1]:.2f}", flush=True)
+        seen = exam_b(pool)
     out = judge(got, compare(seen))
     for v, x in out.items():
         print(v, x)
     print("PASSED" if out["passed"] else "FAILED", f"({time.time() - t0:.0f} s)")
-    (config.data_dir("lab") / "big.json").write_text(json.dumps(dict(verdict=out, runs=got, blind={f"{k} {late}": x for (k, late), x in seen.items()}), default=float))
+    file.write_text(json.dumps(dict(verdict=out, runs=got, blind={f"{k} {late}": x for (k, late), x in seen.items()}), default=float))
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

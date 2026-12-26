@@ -110,6 +110,28 @@ def test_the_small_copy_of_the_half_by_hand():
     assert half([[2.0], [.1]], [[.1], [0]], [.02, 0]) == pytest.approx((first * (1 - c * now - f * now), a + now), abs=1e-5)       # sold, and the money goes back into the fund
 
 
+def test_money_never_comes_from_nothing():
+    """The targets can add up to more than 100%, because a stock that's kept keeps its size. The first version of the small copy paid itself the extra, 2% to 5% a year."""
+    r = np.random.default_rng(6)
+    s, vol, place = scores(weeks=150, n=300) * 1.2 + .4, r.uniform(.2, .6, (150, 300)), r.random((150, 300))
+    for size in K.SIZES:
+        rule = B.numbers(K.settings("today", size))[0]
+        for first in (False, True):
+            for up in (0.0, .01):                                             # when everything moves alike, every choice ends the same
+                x = B.play(s, vol, place, np.full(300, -1), np.full(150, .03), np.full((150, 300), up), np.full(150, up), first, rule, 0.0, 0.0)
+                assert x[0] == pytest.approx((1 + up) ** 150) and x[1] > 5
+
+
+def test_when_the_money_runs_out_the_new_buy_gets_less():
+    w, s, vol = 5 * [.2] + [0], np.array([[2.9] * 5 + [0], [2.9] * 5 + [2.95]]), np.full((2, 6), .35)
+    vol[1, 5] = 2.6                                                           # a wild one, so it only gets a small part: about 5% of the half
+    rule = B.numbers(config.load())[0]
+    new = pick([2.95], vol=2.6)[0] * 2
+    assert .03 < new < .06 and sum(w) == 1                                    # five stocks fill the half, all of them are kept, and there's nothing left for the sixth
+    x = B.play(s, vol, np.zeros((2, 6)), np.arange(6), np.full(2, .03), np.array([[0] * 6, [0] * 5 + [1.0]]), np.zeros(2), False, rule, 0.0, 0.0)
+    assert x[0] == pytest.approx(1) and x[1] == pytest.approx(1)
+
+
 def test_the_small_copy_follows_the_rule_it_is_given():
     s, move, place = [[2.9] * 6 + [1.8] * 3], [[0] * 6 + [.5] * 3], [np.arange(9) / 8]
     assert half(s, move, [0.], False, place)[0] < 1 < half(s, move, [0.], True, place)[0]
