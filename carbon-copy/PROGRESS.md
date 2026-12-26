@@ -283,6 +283,33 @@ The owner found the top too confusing. It has three parts now, in the order the 
 Everything that stood on top before is still there, further down. The test works out all of these numbers on its own from the engine's output (`tests/app_check.mjs`), and it notices 13 of 13 mistakes that were put in on purpose.
 On every page of a whole practice year the dollars add up to the owner's money, and the stocks to the account's value.
 
+## All three in the choice on top, and how they compare (asked for on December 26, 2026)
+
+The owner asked for all three versions in the main choice on top, compared with everything, and for every number to be honest. The choice is short term, long term and special offers now. The third one has the same three parts as the other two: what to buy, how the AI is doing, and what each stock is worth. It starts by saying in plain words what a special offer is, because the owner asked that too. It's only a view of the third practice account: the owner's own money and marks still belong to short or long term.
+
+Under each of them stands the same comparison:
+
+- **So far, with practice money:** what each one made, what the S&P 500 fund made in the same time, the lead, and one graph with all three. One that starts later starts on the fund's line, so nobody gets a head start.
+- **In tests on old prices:** the same years for all of them (`engine/lab_three.py`, plan committed first, no new rule tried). A year:
+
+| Past-data test | Since 2010 | Last 10 years | Since 2023 | Years ahead of the fund | Worst year |
+|---|---|---|---|---|---|
+| Short term | 19.4% | 23.9% | 37.1% | 12 of 17 | -23.1% |
+| Long term | 13.8% | 15.7% | 25.6% | 10 of 17 | -15.2% |
+| Special offers, no broker's fee | 25.9% | 21.5% | 21.0% | 16 of 17 | -5.1% |
+| Special offers, $38 for each | 17.8% | 15.8% | 18.0% | 12 of 17 | -12.7% |
+| S&P 500 fund | 13.0% | 13.3% | 17.8% | | -18.2% |
+| Random stocks | 10.2% | 9.7% | 11.4% | 6 of 17 | -12.7% |
+
+**What the table hides, and what the page therefore says next to it:**
+
+- Short term's number isn't proven. Part of its rule was chosen on these years, and companies that failed are partly missing. In the fairer test with all of them it made 10.4% a year since 2010 and the fund 12.2% (both without dividends), and it was ahead in only 6 of 16 years.
+- Long term is about even with the fund. Without its two newest clues it made 13.5%, and it was behind in 7 of 17 years.
+- The special offers have the best results. They are the only idea that passed exams on cases that nobody had looked at before. But there are only a few a year, at most 99 shares count in each, and the lead got smaller: since 2023 it's 3.2 points a year without a fee and about nothing with $38. With $100 or $500 such a fee eats everything. 30 of the 265 old offers lost money.
+- So nobody can say which one wins from now on.
+
+`tests/app_check.mjs` works out both tables, the graph and the three parts on its own, and it noticed 9 of 9 mistakes that were put in on purpose. `tests/test_lab_three.py` compares the old years with the lab's files.
+
 ## The search for a bigger lead (past-data test, December 23, 2026)
 
 The plan and the rule for judging it were committed before the first result (`engine/lab.py`). Money from $20,000, on 4 start days in the month:

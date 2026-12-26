@@ -27,7 +27,19 @@ WHAT THE APP SHOWS, whatever comes out:
      fifteen), and its analysts showed no clear skill. The special offers passed four exams on offers that nobody had looked at (rounds 16, 17, 21 and 24), but they got weaker, and a fee can eat the lead.
 Nobody gets called the winner because of a number in this table alone. Short term's rule was chosen on some of the same years, and companies that failed are partly missing from its prices.
 
-ONLY FOR INFORMATION: the special offers with $100, $500 and $1,000, because whoever starts with little money should know what's left of the lead then."""
+ONLY FOR INFORMATION: the special offers with $100, $500 and $1,000, because whoever starts with little money should know what's left of the lead then.
+
+THE RESULT (December 26, 2026, past-data test). A year, since 2010 | in the last 10 years | since 2023, then the years ahead of the fund and the worst year:
+  short term                    19.4% | 23.9% | 37.1%    12 of 17    -23.1% (2011)    deepest fall 38%
+  long term                     13.8% | 15.7% | 25.6%    10 of 17    -15.2% (2022)    deepest fall 33%
+  special offers, no fee        25.9% | 21.5% | 21.0%    16 of 17     -5.1% (2022)
+  special offers, $38 each      17.8% | 15.8% | 18.0%    12 of 17    -12.7% (2022)
+  the S&P 500 fund              13.0% | 13.3% | 17.8%                -18.2% (2022)    deepest fall 34%
+  random stocks                 10.2% |  9.7% | 11.4%     6 of 17    -12.7% (2022)
+  Short term in the fairer test, with the companies that failed and without dividends: 10.4% a year since 2010, the fund 12.2%, ahead in 6 of 16 years. So its 19.4% proves nothing, and it never stands alone.
+  Special offers with little money, a year since 2010, without a fee | with $38 each: $100 25.6% | everything lost, $500 28.4% | everything lost, $1,000 29.6% | -9.9%.
+  181 of the 185 offers since 2010 fit into the $5,000 account.
+Counted afterwards, because the owner asked what the special offers are (`made`): 235 of the 265 old offers made money at all without a fee, 30 lost some, and the worst one lost 47%."""
 import json
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date
@@ -56,9 +68,16 @@ def era(e):
     _, which, a, b = e[:4]
     m = history.load(which)
     m.book = pastfacts.book(m)[0]
-    lab_people.clues(m, which)
+    lab_people.add_clues(m, which)
     r = Years(m, config.load(), config.kit()["votes"], backtest.WITH_FILINGS).run(a, b)
     return {k: [(x["day"], x["ai"] / 100, x["fund"] / 100) for x in v] for k, v in r.rows.items()}, r.ends
+
+
+def made():
+    """(old offers that brought more than they cost, all of them, the worst result), without a broker's fee"""
+    _, end, _ = lab_offers.fund()
+    gains = [lead + end[back] / end[b] * (1 - lab_offers.FUND) ** 2 - 1 for b, back, _, lead, *_ in lab_fee.rows()]
+    return int(sum(g > 0 for g in gains)), len(gains), float(min(gains))
 
 
 def yearly(line):
@@ -126,7 +145,8 @@ def main():
                a_year={k: [grew(k, first) ** (1 / length(first)) - 1 for first in PERIODS.values()] for k in NAMES},
                ahead={k: sum(x[k][y] > x["fund"][y] for y in YEARS) for k in NAMES if k != "fund"}, of=len(YEARS), worst={k: min((x[k][y] - 1, y) for y in YEARS) for k in NAMES},
                falls=falls, years=[[y, *(x[k][y] - 1 for k in NAMES)] for y in YEARS], fair=fair(),
-               small={str(m): {str(f): [(float(np.prod([v[y] for y in YEARS if y >= first])) ** (1 / length(first)) - 1) for first in PERIODS.values()] + [n] for f in (0, FEE) for v, n, _ in [offers(x["fund"], m, f)]} for m in SMALL})
+               small={str(m): {str(f): [(float(np.prod([max(0., v[y]) for y in YEARS if y >= first])) ** (1 / length(first)) - 1) for first in PERIODS.values()] + [n] for f in (0, FEE) for v, n, _ in [offers(x["fund"], m, f)]} for m in SMALL})
+    # fees can take more than there is. Then nothing is left, and that's -100%
     print(f"PAST-DATA TEST, {out['first']} to {out['last']}. What each one made a year " + " | ".join(PERIODS) + f", and in how many of {len(YEARS)} years it was ahead of the fund")
     for k in NAMES:
         print(f"   {k:<11}" + " | ".join(f"{v:6.1%}" for v in out["a_year"][k]) + f"   {out['ahead'].get(k, ''):>3}   worst year {out['worst'][k][0]:+.1%} ({out['worst'][k][1]})" + (f"   deepest fall {falls[k]:.0%}" if k in falls else ""))
@@ -135,7 +155,7 @@ def main():
         print(f"   {r[0]}  " + "".join(f"{v:12.1%}" for v in r[1:]))
     print(f"   {took} of {of} offers fit into the account. The fairer test of short term:", {k: {a: round(b, 4) if isinstance(b, float) else b for a, b in v.items()} for k, v in out["fair"].items()})
     print("   with little money, the special offers a year (without a fee, with $38), and how many offers fit:", {m: {f: [round(z, 3) for z in v] for f, v in w.items()} for m, w in out["small"].items()})
-    json.dump(out, open(config.data_dir("lab") / "three.json", "w"), indent=1)
+    json.dump(out, open(config.data_dir("lab") / "three.json", "w"), indent=1, default=float)
 
 
 if __name__ == "__main__":

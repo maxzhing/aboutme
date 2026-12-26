@@ -359,7 +359,7 @@ def main():
 
 
 # ---- looked at afterwards, only to know. Nothing was decided with it ------------------------------------------------
-def clues(m, which):
+def add_clues(m, which):
     """Writes down in a market's company reports what the famous investors and the members of Congress bought."""
     z, at = np.load(raw().parent / f"people_{which}.npz"), {s.lower().replace(".", "-"): s for s in m.syms}
     names = [at.get(str(x)) for x in z["names"]]
@@ -380,7 +380,7 @@ def _replay(args):
     m.book = pastfacts.book(m)[0]
     whole = owners.signals
     if both:
-        clues(m, which)
+        add_clues(m, which)
     else:                                                     # the program as it was: without the two clues, which isn't the same as not knowing them
         owners.signals = lambda v, ok: {k: x for k, x in whole(v, ok).items() if k not in ("congress", "investors")}
     try:

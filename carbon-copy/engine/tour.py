@@ -1,4 +1,4 @@
-"""Opens the finished page in a real browser before it goes online, and goes through every screen of both accounts.
+"""Opens the finished page in a real browser before it goes online, and goes through every screen of all three accounts.
 
 It uses the unlocked copy on this machine. Only the names of broken parts come back, never what the page shows."""
 import html
@@ -21,16 +21,19 @@ WALK = """<script>
   if (!document.body.dataset.ready) bad.push("page: it never started" + (document.body.dataset.broke ? ", " + document.body.dataset.broke : ""));
   else {
     if (document.body.dataset.broke) bad.push("page: " + document.body.dataset.broke);
-    for (const t of document.getElementById("plain") ? ["offers", "ipos"] : []) step(`first page ${t}`, () => { if (!tap(`#plain [data-go=${t}]`)) throw Error("no button"); if (document.getElementById("plain") || document.getElementById("main").textContent.trim().length < 200) throw Error("it didn't open"); if (!tap("main [data-go=tickets]")) throw Error("no way back"); });
+    if (document.getElementById("plain")) step("first page ipos", () => { if (!tap("#plain [data-go=ipos]")) throw Error("no button"); if (document.getElementById("plain") || document.getElementById("main").textContent.trim().length < 200) throw Error("it didn't open"); if (!tap("main [data-go=tickets]")) throw Error("no way back"); });
     step("choose", () => tap("[data-pick=long]"));
     const empty = !document.querySelector("nav.tabs") && document.getElementById("main").textContent.trim().length > 40;          /* a first run without any data has no screens yet */
-    for (const mode of empty ? [] : ["long", "short"]) {
-      step(mode, () => tap(`[data-mode=${mode}]`));
+    const chosen = mode => { if (!document.querySelector(`.pads [data-mode=${mode}][aria-pressed=true]`) || document.querySelectorAll(".pads [aria-pressed=true]").length !== 1) throw Error(`${mode} isn't chosen`); };
+    for (const mode of empty ? [] : ["long", "short", "offers"]) {
+      step(mode, () => { tap(`[data-mode=${mode}]`); chosen(mode); });
       for (const t of ["tickets", "board", "ideas", "booms", "ipos", "report", "settings"]) step(`${mode} ${t}`, () => { if (!tap(`[data-go=${t}]`)) throw Error("no button"); if (document.getElementById("main").textContent.trim().length < 40) throw Error("it is empty"); });
-      step(`${mode} offers`, () => { tap("[data-go=tickets]"); if (!tap("[data-go=offers]")) throw Error("no button"); if (document.getElementById("main").textContent.trim().length < 400) throw Error("it is empty"); });
+      step(`${mode} compared`, () => { tap("[data-go=tickets]"); for (const q of [".first", "table.race", "table.nums", "#main h1"]) if (!document.querySelector(q)) throw Error(`no ${q}`); });
+      if (mode === "offers") { step("offers steps", () => { const there = tap("[data-act=steps]"); if (!there && !/^(Nothing yet|Don't buy)/.test(document.querySelector(".first .do").textContent)) throw Error("no button"); if (document.getElementById("main").textContent.trim().length < (there ? 400 : 40)) throw Error("it is empty"); }); continue; }
       step(`${mode} hours`, () => { tap("[data-go=board]"); if (tap('[data-hall="1"]')) tap('[data-hall="0"]'); for (let i = 0; i < 80 && document.querySelector('[aria-label="The day before"]:not([disabled])'); i++) tap('[aria-label="The day before"]'); });
       step(`${mode} stocks`, () => { tap("[data-go=ideas]"); for (const s of [...new Set(all("[data-stock]").map(e => e.dataset.stock))].slice(0, 12)) { tap(`[data-stock="${s}"]`); tap("[data-act=close]"); } });
       step(`${mode} copy`, () => { tap("[data-go=tickets]"); if (tap("[data-copy]")) { tap(".ask .main"); tap("[data-undo]"); } });
+      step(`${mode} offers`, () => { if (!tap("#plain [data-go=offers]")) throw Error("no button"); chosen("offers"); });
     }
   }
   setTimeout(() => { const p = document.createElement("pre"); p.id = "walked"; p.textContent = JSON.stringify({bad: [...new Set(bad)], seen: seen.length}); document.body.innerHTML = ""; document.body.append(p); }, 400);

@@ -76,7 +76,7 @@ def test_what_the_page_says_about_old_prices_is_what_was_measured():
     for k in ("short", "long"):
         assert x[k]["right"] - x[k]["coin"] < .05 and x[k]["picks"] > 5000 and 0 < x[k]["fund"] < .2
     part = view[view.index("function howGood"):view.index("/* famous companies that aren't")]
-    assert "Past-data test, not a real result" in part and "tried_before" in part and part.index("Past-data test") < part.index("x[k].made")
+    assert "Past-data tests, not real results" in part and part.index("Past-data tests") < part.index("x.fair.short") and "x[k]" not in part         # the results of the tests stand in the comparison (tests/test_lab_three.py)
 
 
 def test_the_fair_exam_on_the_first_screen_is_what_the_table_gives():
@@ -90,4 +90,4 @@ def test_the_fair_exam_on_the_first_screen_is_what_the_table_gives():
         assert x[k] == round(r["rule"], 3) and x["fund"] == round(r["fund"], 3) and x[f"{k}_ahead"] == round(r["ahead"] * r["years"]) and x["of"] == r["years"] and not r["passed"]
     assert x["companies"] == len({r["id"] for rows in table.values() for r in rows})
     view = (config.ROOT / "app/view.js").read_text(encoding="utf-8")
-    assert "Short term's lead isn't proven" in view[view.index("function howGood"):]                                                       # as long as no version of it has passed
+    assert "short term's lead in tests isn't proven" in view[view.index("function howGood"):] and "Short term isn't proven." in view                                                       # as long as no version of it has passed

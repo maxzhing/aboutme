@@ -17,7 +17,7 @@ const nice = (d, year) => { const t = utc(d); return `${MONTHS[t.getUTCMonth()]}
 function Desk(D, saved, clock) {
   /* D: the data in this file. saved: what I marked, kept on this device. clock(): the time now. */
   const closed = new Set(D.closed), half = new Set(D.half);
-  const S = Object.assign({v: 1, mode: null, budget: 100, budgets: [], park: "fund", look: "auto", marks: {}, rounds: [], pins: [], backup: null, first: null, hush: {}}, saved || {});
+  const S = Object.assign({v: 1, mode: null, pad: null, budget: 100, budgets: [], park: "fund", look: "auto", marks: {}, rounds: [], pins: [], backup: null, first: null, hush: {}}, saved || {});
   const eastern = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"})
     .formatToParts(clock()).map(x => [x.type, x.value])); return {day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}`}; };
   const open = d => { const w = weekday(d); return w > 0 && w < 6 && !closed.has(d); };

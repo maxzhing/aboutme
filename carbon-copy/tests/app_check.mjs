@@ -122,7 +122,7 @@ const noon = (opened, big) => D => {
 };
 const idle = D => { for (const m of Object.values(D.modes)) m.tickets = m.tickets.filter(t => t.fill <= BASE.status.data_day); };
 const unfold = p => p.evaluate(() => document.querySelectorAll("#plain details").forEach(d => { d.open = true; }));
-const offers = async p => { await p.click("#plain [data-go=offers]"); await p.waitForSelector("h1:text('Special offers')"); };
+const third = p => p.locator(".pads [data-mode=offers][aria-pressed=true]").count(), offers = async p => { if (!await third(p)) await p.click("#plain [data-go=offers]"); await p.waitForSelector("h1:text('Special offers')"); };
 const all = async p => { await offers(p); await p.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; })); };
 const fee = n => async p => { await offers(p); await p.click(`[data-fee="${n}"]`); await p.locator(`[data-fee="${n}"]`).scrollIntoViewIfNeeded(); };
 const tap = sel => async p => { await tab("board")(p); await p.click(sel); };
@@ -182,6 +182,9 @@ const states = {
     const D = real(D => { const o = D.offers.cash.find(o => o.changed); D.offers.swaps = []; D.offers.cash = [o]; for (const [k, v] of Object.entries(days)) o[k] = v === null ? v : plus(BASE.made_at, v).slice(0, 10); Object.assign(o, rest?.(o)); });
     return [["plain-cash-" + name, [D, S]], ["cash-" + name, [D, L, offers]]]; })),
   ...Object.fromEntries(Object.entries(OWN).flatMap(([name, change]) => { const D = real(D => { change(D.offers.own, D); }); return [["plain-own-" + name, [D, S]], ["own-" + name, [D, L, all]]]; })), "own-none": [real(D => { D.offers.own = null; }), L, offers],
+  ...Object.fromEntries(Object.entries(OWN).map(([name, change]) => ["third-board-" + name, [real(D => { change(D.offers.own, D); }), {...L, pad: "offers"}, tab("board")]])), "third-board": [real(), {...S, pad: "offers"}, tab("board")], "third-board-none": [real(D => { D.offers.own = null; }), {...L, pad: "offers"}, tab("board")],
+  "third-open": [real(), {...L, pad: "offers"}, unfold], "third-first-day-of-the-big-ones": [real(dayOne), {...S, pad: "offers"}, unfold], "third-before-the-big-ones": [real(before), {...S, pad: "offers"}, unfold], "third-alarm": [real(D => { D.status.state = "alarm"; }), {...S, pad: "offers"}], "third-settings": [real(), {...L, pad: "offers"}, tab("settings")],
+  "third-on-the-day": [real(D => { for (const o of [...D.offers.swaps, ...D.offers.cash]) if (o.buy > D.made_at.slice(0, 10)) o.buy = D.made_at.slice(0, 10); }), {...L, pad: "offers", budget: 5000}, unfold],
   "offers-soon": [real(D => { Object.assign(D.offers, {swaps: [], cash: []}); }), L, offers], "offers-soon-late": [real(D => { D.offers.soon[0].late = true; D.offers.soon.push({...D.offers.soon[0], name: "Example Robots", late: false}); }), L, offers], "offers-soon-none": [real(D => { D.offers.soon = []; D.offers.swaps = []; }), L, offers],
   "offers-soon-old": [real(D => { delete D.offers.soon; }), L, offers],
   "plain-offer-none": [real(D => { D.offers.swaps = D.offers.cash = []; }), S], "plain-offers-many": [real(), S], "offers-before-choosing": [real(), null, p => p.click("#plain [data-go=offers]")], "ipos-before-choosing": [real(), null, p => p.click("#plain [data-go=ipos]")],
@@ -221,9 +224,9 @@ const acts = {
   async "switching 100 times changes nothing"() {
     const p = await open("switch", LIVE, {seed: S});
     await p.click('[data-round="0"]'); await copyAll(p, "section[aria-label='To buy']");
-    const look = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem("carbon-copy")); delete s.mode; return JSON.stringify(s) + [...document.querySelectorAll("section[aria-label='To sell'] li")].map(e => e.outerHTML) + document.getElementById("data").textContent.length; });
+    const look = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem("carbon-copy")); delete s.mode; delete s.pad; return JSON.stringify(s) + [...document.querySelectorAll("section[aria-label='To sell'] li")].map(e => e.outerHTML) + document.getElementById("data").textContent.length; });
     const a = await look();
-    for (let i = 0; i < 50; i++) { await p.click("[data-mode=long]"); await p.click("[data-mode=short]"); }
+    for (let i = 0; i < 34; i++) for (const m of ["long", "offers", "short"]) await p.click(`[data-mode=${m}]`);
     say("switching 100 times changes nothing", a === await look());
     await p.context().close();
   },
@@ -381,6 +384,86 @@ const acts = {
     }
     say("what the stocks are worth while the market is open", !out.length, out.join("; "));
   },
+  async "the third choice, worked out by hand"() {                        /* the same three parts for the special offers: read like a person, and compared with the engine's numbers without the page's own code */
+    const out = [], today = NOW.slice(0, 10), own = BASE.offers.own, money = v => "$" + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), small = v => v < 10 ? money(v) : "$" + Math.round(v).toLocaleString("en-US"), sign = (v, d = 1) => (v > 0 ? "+" : "−") + Math.abs(v * 100).toFixed(d) + "%", nice = d => new Date(d.slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", timeZone: "UTC"});
+    const read = p => p.evaluate(() => { const clean = e => (e?.innerText || "").replace(/\s+/g, " ").trim(), [buy, doing, worth] = document.querySelectorAll("#plain .first > div");
+      return {heads: [...document.querySelectorAll("#plain .first h2")].map(clean).join("|"), on: [...document.querySelectorAll(".pads [aria-pressed=true]")].map(e => e.dataset.mode).join(), pads: [...document.querySelectorAll(".pad")].map(e => clean(e.querySelector(".so"))).join("|"), when: clean(buy.querySelector(".do")), list: [...buy.querySelectorAll(".idea")].map(e => ({sym: clean(e.querySelector("b")), day: clean(e.querySelector(".num")), small: clean(e.querySelector(".small"))})), mine: [...buy.querySelectorAll("h3 + ul.lines li")].map(clean).join("|"),
+        buy: clean(buy), doing: clean(doing), lines: doing.querySelectorAll("svg[role=img] .ln").length, totals: [...doing.querySelectorAll(".totals dd small:last-child")].map(clean).join("|"), rows: [...worth.querySelectorAll("tbody tr")].map(r => [clean(r.querySelector("b")), clean(r.cells[1]), clean(r.cells[2].querySelector("b")), clean(r.cells[2].querySelector("small"))].join("|")), worth: clean(worth)}; });
+    const at = async (name, change, {budget = 100, time = NOW} = {}) => { const p = await open("third-" + name, page("third-" + name, real(change)), {seed: {...L, pad: "offers", budget}, now: time}), got = await read(p); await p.context().close();
+      if (/undefined|null|NaN|\$0\.00/.test(got.buy + got.doing + got.worth + got.pads)) out.push(`${name}: a hole in the text`); if (got.heads !== "What to buy|How the AI is doing|What each stock is worth" || got.on !== "offers") out.push(`${name}: ${got.on}, ${got.heads}`); return got; };
+    const every = [...BASE.offers.swaps, ...BASE.offers.cash], next = day => every.filter(o => o.buy > day).sort((a, b) => a.buy < b.buy ? -1 : 1), pad = (v, f, start) => `${Math.abs((v - f) / start * 100).toFixed(1)}% ${v > f ? "ahead" : "behind"}`;
+    /* what to buy: every day, highest price and dollar, with four budgets */
+    const made = BASE.exams.offers.made;
+    if (next(today).length < 3 || !every.some(o => o.kind === "swap") || !every.some(o => o.kind === "range")) out.push("the demo page has too few offers for this check");
+    for (const budget of [100, 250, 3000, 40000]) {
+      const g = await at("buy-" + budget, null, {budget}), want = next(today), brings = [];
+      if (g.list.map(r => r.sym + r.day).join() !== want.map(o => o.sym + nice(o.buy)).join() || g.when !== "Nothing today" || !g.buy.includes(`The next day to buy is Monday, ${nice(want[0].buy)}.`)) out.push(`$${budget}: ${g.when}, ${JSON.stringify(g.list)}`);
+      want.forEach((o, i) => { const price = Math.min(o.price, o.most || o.price), pay = o.kind === "range" ? (Math.max(o.low, price) + o.high) / 2 : o.kind === "swap" ? price * o.worth[0] : o.low, each = o.kind === "swap" ? price * (o.worth[0] * .999 - 1.001) : pay - price * 1.001, n = Math.min(99, Math.floor(budget / price)); brings.push(n * each);
+        const words = [o.kind === "swap" ? `The company swaps them for shares of ${o.partner}. For every $100 you'd get about $${Math.round(100 * o.worth[0])} now. Only buy if it's still at least $103.` : `for each share. One costs ${money(o.price)} now. Don't pay more than ${money(o.most)}.`, o.kind === "swap" ? "" : `The company pays ${o.kind === "fund" ? "" : o.low === o.high ? money(o.low) : `${money(o.low)} to ${money(o.high)}`}`, !n ? `One costs more than your $${budget}.` : n === 99 ? `99 shares should bring about ${small(99 * each)} more than they cost.` : n === 1 ? `Your $${budget} buys one, and it should bring about ${small(each)} more than it costs.` : `Your $${budget.toLocaleString("en-US")} buys ${n}, and they should bring about ${small(n * each)} more than they cost.`]; for (const w of words) if (!g.list[i].small.includes(w)) out.push(`$${budget}, ${o.sym}: "${g.list[i].small}", not "${w}"`); });
+      if (!g.buy.includes("Some take nothing, others $38 for each offer.") || g.buy.includes("so with such a fee leave it") !== Math.max(...brings) < 38 || !g.buy.includes("Never buy more than 99 shares of one company.") || !g.buy.startsWith("What to buy Sometimes a company buys back its own shares, and pays a little more than they cost.") || !g.buy.includes(`It can go wrong: ${made[1] - made[0]} of ${made[1]} old offers lost money (past-data test, without a broker's fee).`)) out.push(`$${budget}: the fee`);
+      if (budget === 100 && !g.mine.startsWith("Own ")) out.push(`what to do with one that I own: ${g.mine}`);
+    }
+    const soon = next(today)[0]; let g = await at("today", null, {time: soon.buy + "T17:00:00Z"}); if (g.when !== "Today" || g.list[0].sym !== soon.sym || g.list[0].day !== "Today" || !g.buy.includes("Before the market closes at 4 PM in New York.") || g.list.slice(1).some(r => r.day === "Today")) out.push(`on the day: ${g.when}, ${JSON.stringify(g.list)}`);
+    g = await at("evening", null, {time: soon.buy + "T22:00:00Z"}); if (g.when !== "Nothing today" || g.list.some(r => r.sym === soon.sym) || !g.mine.includes("Tell your broker now")) out.push(`in the evening: ${g.when}, ${g.mine}`);
+    g = await at("half-day", D => { D.half = [soon.buy]; }, {time: soon.buy + "T17:00:00Z"}); if (!g.buy.includes("Before the market closes at 1 PM in New York.")) out.push("half day");
+    g = await at("none", D => { D.offers.swaps = D.offers.cash = []; }); if (g.when !== "Nothing right now" || g.list.length || g.buy.includes("Ask your broker") || !g.buy.includes("keep the difference")) out.push(`none: ${g.buy}`);
+    for (const [name, change] of [["alarm", D => { D.status.state = "alarm"; }], ["old", D => { D.status.data_day = "2026-11-24"; }]]) { g = await at(name, change); if (g.when !== "Don't buy anything right now" || g.list.length) out.push(`${name}: ${g.buy}`); }
+    g = await at("gone", D => { delete D.offers; }); if (g.when !== "Nothing yet" || !g.doing.includes("There's no practice account for this yet.") || g.pads.split("|")[2]) out.push(`gone: ${g.when}, ${g.doing}`);
+    /* how it's doing, and what each stock is worth */
+    g = await at("account", null); const end = own.marks[own.marks.length - 1], gap = end[1] - end[2], cents = Math.round(Math.abs(gap) / own.start * 1e4);
+    if (g.lines !== 2 || g.totals !== [end[1], end[2]].map(v => `$5,000 is now ${money(v)}`).join("|") || !g.doing.includes(`It's ${money(gap)} ${gap > 0 ? "ahead of" : "behind"} the S&P 500 fund since ${nice(own.marks[0][0])}, ${own.marks[0][0].slice(0, 4)}. For every $100 that's ${money(cents / 100)}.`)) out.push(`the account: ${g.lines} lines, ${g.totals}, ${g.doing}`);
+    const rest = end[1] - own.holds.reduce((a, h) => a + h.now, 0), rows = [...own.holds.map(h => [h.sym, money(h.usd), money(h.now), `${h.now > h.usd ? "+" : "−"}${money(h.now - h.usd)}, ${sign(h.now / h.usd - 1)}`]), ["SPY", "", (rest < 0 ? "−" : "") + money(rest), ""], ["All together", "", money(end[1]), ""]].map(r => r.join("|"));
+    if (own.holds.length < 2 || JSON.stringify(g.rows) !== JSON.stringify(rows) || !g.worth.includes("The money is on the way")) out.push(`worth: ${JSON.stringify(g.rows)}, not ${JSON.stringify(rows)}`);
+    if (g.pads !== [...["short", "long"].map(k => pad(BASE.modes[k].value, BASE.modes[k].bench, 20000)), pad(end[1], end[2], 5000)].join("|")) out.push(`the choice on top: ${g.pads}`);
+    g = await at("new", D => OWN.new(D.offers.own)); if (!g.doing.includes("Starts Monday, Dec 7 It gets $5,000 of practice money") || !g.doing.includes("At most half of it goes into one offer") || g.lines || !g.worth.includes("It owns nothing yet.") || !g.pads.endsWith("|Starts Monday")) out.push(`new: ${g.doing} ${g.pads}`);
+    g = await at("first", D => OWN.first(D.offers.own)); if (JSON.stringify(g.rows) !== JSON.stringify(["SPY||$4,981.20|", "All together||$4,981.20|"]) || !g.doing.includes("It's level with the S&P 500 fund since") || !g.doing.includes("It has run for 1 trading day, and less than a year is mostly luck.") || !g.pads.endsWith("|Level with the fund")) out.push(`first day: ${JSON.stringify(g.rows)} ${g.doing} ${g.pads}`);
+    say("the third choice, worked out by hand", !out.length, out.slice(0, 8).join("; "));
+  },
+  async "all three compared, counted by hand"() {                         /* the live part with the engine's numbers, the tests with engine/exams.json, which tests/test_lab_three.py compares with the lab */
+    const out = [], usd = v => "$" + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), sign = (v, d = 1) => Math.abs(v) < .5 / 10 ** (d + 2) ? (0).toFixed(d) + "%" : (v > 0 ? "+" : "−") + Math.abs(v * 100).toFixed(d) + "%", one = v => (v * 100).toFixed(1) + "%", x = BASE.exams.three, NAMES = {short: "Short term", long: "Long term", offers: "Special offers"};
+    const read = async (name, change, seed = S) => { const p = await open("compared-" + name, page("compared-" + name, real(change)), {seed, w: 1280}); await unfold(p);
+      const got = await p.evaluate(() => { const clean = e => (e?.innerText || "").replace(/\s+/g, " ").trim(), box = [...document.querySelectorAll("#plain > section")].find(s => s.querySelector("h3.how")?.textContent === "All three compared"), cells = t => t && [...t.tBodies[0].rows].map(r => [...r.cells].map(clean)); return {race: cells(box.querySelector(".race")), nums: [...box.querySelectorAll(".nums")].map(cells), bold: [...box.querySelectorAll(".nums")].pop() && [...[...box.querySelectorAll(".nums")].pop().tBodies[0].rows].map(r => [...r.cells].slice(1).map(c => !!c.querySelector("b"))), years: cells(box.querySelector(".tight")), text: clean(box), lines: box.querySelectorAll("svg[role=img] .ln").length}; });
+      if (got.lines) { const g = p.locator("#plain [data-chart=whole]"); await g.locator("svg[role=img]").focus(); await p.keyboard.press("ArrowLeft"); await p.keyboard.press("ArrowRight"); got.last = (await g.locator(".read").innerText()).replace(/\s+/g, " "); await p.keyboard.press("PageUp"); for (let i = 0; i < 15; i++) await p.keyboard.press("PageUp"); got.start = (await g.locator(".read").innerText()).replace(/\s+/g, " "); }
+      await p.context().close(); if (/undefined|null|NaN/.test(got.text)) out.push(`${name}: a hole in the text`); return got; };
+    const side = (D, k) => { if (k === "offers") { const m = D.offers.own.marks, e = m[m.length - 1]; return {v: e[1], f: e[2], start: 5000, from: m[0][0]}; } const m = D.modes[k]; return {v: m.value, f: m.bench, start: 20000, from: m.days_line[0]}; };
+    const long = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"});
+    const check = (name, D, got, on, first) => {
+      const want = Object.keys(NAMES).map(k => { if (!on.includes(k)) return null; const s = side(D, k); return [`${NAMES[k]} Since ${long(s.from)}`, sign(s.v / s.start - 1), sign(s.f / s.start - 1), sign((s.v - s.f) / s.start)]; });
+      want.forEach((w, i) => { if (w ? JSON.stringify(got.race[i]) !== JSON.stringify(w) : got.race[i].slice(1).join() !== "–,–,–") out.push(`${name}: ${got.race[i]}, not ${w}`); });
+      if (got.lines !== on.length + 1) out.push(`${name}: ${got.lines} lines`);
+      const base = side(D, first), road = 100 * base.f / base.start;                                        /* every line stands on the fund's line, by its own lead */
+      for (const k of on) { const s = side(D, k), y = road * s.v / s.f, label = {short: "Short", long: "Long", offers: "Offers"}[k]; if (!got.last.includes(`${label} ${usd(y)}`)) out.push(`${name}: the graph says "${got.last}", not ${label} ${usd(y)}`); }
+      if (!got.last.includes(`S&P 500 ${usd(road)}`)) out.push(`${name}: the graph says "${got.last}", not the fund ${usd(road)}`);
+      for (const k of on) { const s = side(D, k), d = s.v - s.f, w = `${NAMES[k]} ${k === "offers" ? "are" : "is"} ${Math.abs(d) < .5 ? "level with" : `${usd(d)} ${d > 0 ? "ahead of" : "behind"}`} the S&P 500 fund`; if (!got.text.includes(w)) out.push(`${name}: no "${w}"`); }
+    };
+    const calm = f => D => { D.today = null; f?.(D); }, whole = await read("whole", calm()); check("whole", real(calm()), whole, ["short", "long", "offers"], "short");
+    if (!whole.start.includes("Short $100.00") || !whole.start.includes("Offers $100.00") || !whole.start.includes("S&P 500 $100.00")) out.push(`the graph starts with "${whole.start}"`);
+    const D1 = real(calm(D => OWN.first(D.offers.own))), late = await read("late", calm(D => OWN.first(D.offers.own))); check("late", D1, late, ["short", "long", "offers"], "short"); if (!late.text.includes("Special offers began later, so their line starts on the line of the fund.")) out.push("late: it doesn't say so");
+    const D2 = real(calm(dayOne)), young = await read("young", calm(dayOne)); check("young", D2, young, ["short", "long", "offers"], "offers"); if (!young.text.includes("Short term and Long term began later, so their line starts on the line of the fund.")) out.push("young: it doesn't say so");
+    const fresh = await read("new", calm(D => OWN.new(D.offers.own))); check("new", real(calm()), fresh, ["short", "long"], "short"); if (!fresh.text.includes("Special offers Starts Monday, Dec 7") || fresh.text.includes("began later")) out.push("new: when it starts");
+    const alone = await read("alone", calm(before)); check("alone", real(calm()), alone, ["offers"], "offers");
+    const nothing = await read("nothing", calm(D => { before(D); OWN.new(D.offers.own); })); if (nothing.lines || nothing.nums.length !== 1 || nothing.race.some(r => r[1] !== "–")) out.push("nothing: it shows numbers");
+    /* more numbers */
+    const row = n => whole.nums[0].find(r => r[0] === n)?.slice(1).join("|"), all = ["short", "long", "offers"].map(k => side(BASE, k));
+    if (row("Money now") !== all.map(s => usd(s.v)).join("|") || row("Total return") !== all.map(s => sign(s.v / s.start - 1, 2)).join("|") || row("The S&P 500 fund's total return") !== all.map(s => sign(s.f / s.start - 1, 2)).join("|") || row("Money at the start") !== "$20,000|$20,000|$5,000") out.push(`more numbers: ${JSON.stringify(whole.nums[0].slice(0, 4))}`);
+    let top = 0, fall = 0, won = 0; for (const [, v, f] of [[null, 5000, 5000], ...BASE.offers.own.marks]) { top = Math.max(top, v); fall = Math.max(fall, 1 - v / top); won += v > f; } if (row("Biggest fall on the way").split("|")[2] !== `−${one(fall)}` || row("Days that ended ahead of the fund").split("|")[2] !== `${won} of ${BASE.offers.own.marks.length}`) out.push(`the offers' worst fall: ${row("Biggest fall on the way")}, days ${row("Days that ended ahead of the fund")}`);
+    /* the tests on old prices: every number on the page is the one in the file */
+    const table = whole.nums[1], LINES = [["short", "Short term"], ["long", "Long term"], ["offers", "Special offers, no fee"], ["offers_fee", "Special offers, $38 fee"], ["fund", "S&P 500 fund"], ["random", "Random stocks"]], COL = {short: 1, long: 2, offers: 3, fund: 5};
+    LINES.forEach(([k, n], i) => { const w = [`${n} ${k === "fund" ? "" : `Ahead in ${x.ahead[k]} of ${x.of} years. `}Worst year ${sign(x.worst[k][0], 0)}`, ...x.a_year[k].map(one)]; if (JSON.stringify(table[i]) !== JSON.stringify(w) || whole.bold[i].join() !== x.a_year[k].map((v, j) => v > x.a_year.fund[j]).join()) out.push(`old prices: ${table[i]}, not ${w}`); });
+    if (whole.years.length !== x.rows.length || [...x.rows].reverse().some((r, i) => JSON.stringify(whole.years[i]) !== JSON.stringify([String(r[0]), ...Object.values(COL).map(c => sign(r[c]))]))) out.push(`the years: ${JSON.stringify(whole.years.slice(0, 2))}`);
+    const h = BASE.exams.how_good, both = BASE.exams.offers.both, o26 = x.rows[x.rows.length - 1]; for (const w of ["Past-data tests, not real results.", `${BASE.exams.tried_before.toLocaleString("en-US")} recipes were tried`, `it made ${one(x.fair.short)} a year since 2010 and the fund ${one(x.fair.fund)}, both without dividends, and it was ahead in only ${x.fair.ahead} of ${x.fair.of} years`, `${both[1]} of ${both[0]} old offers did better than the fund`,
+      `since 2023 they were ${((x.a_year.offers[2] - x.a_year.fund[2]) * 100).toFixed(1)} points a year ahead`, "and with $38 each time about level", `In 2026 they're behind so far: ${sign(o26[3])}, the fund ${sign(o26[5])}.`, `Short term 1999 to 2026 ${Math.round(h.short.right * 100)}%`, `Long term 2010 to 2026 ${Math.round(h.long.right * 100)}%`, `Special offers 2001 to 2026 ${Math.round(both[1] / both[0] * 100)}%`, "Nobody knows which one wins from now on."]) if (!whole.text.includes(w)) out.push(`no "${w}"`);
+    say("all three compared, counted by hand", !out.length, out.slice(0, 8).join("; "));
+  },
+  async "the comparison fits on every phone"() {
+    const p = await open("fits", page("fits", real()), {seed: S}), out = []; await p.addStyleTag({content: "nav.tabs{display:none!important}"});           /* the tabs have a check of their own */
+    for (const w of [320, 344, 360, 375, 393, 430, 479, 480, 600, 768]) for (const k of ["short", "long", "offers"]) {
+      await p.setViewportSize({width: w, height: 700}); await p.click(`[data-mode=${k}]`); await unfold(p);
+      out.push(...[...await p.evaluate(measure), ...await p.evaluate(() => [...document.querySelectorAll("#plain :is(td,th), .pad *")].filter(e => !e.closest(".vh") && e.clientWidth && e.scrollWidth > e.clientWidth + 1 && !e.querySelector(".vh")).map(e => `too narrow for '${e.textContent.trim().slice(0, 30)}'`))].map(x => `${w}px, ${k}: ${x}`));
+      const tall = await p.evaluate(() => Math.max(...[...document.querySelectorAll("#plain :is(.race,.nums,.tight) tbody tr")].map(r => r.getBoundingClientRect().height))); if (tall > 110) out.push(`${w}px, ${k}: a line of a table is ${Math.round(tall)}px tall`);
+    }
+    say("the comparison fits on every phone", !out.length, [...new Set(out)].slice(0, 12).join("; ")); await p.context().close();
+  },
   async "why it's ahead or behind, counted by hand"() {                    /* the engine's own numbers first, then made-up ones with a known answer */
     const out = [], usd = v => "$" + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), signed = v => (v > 0 ? "+" : "−") + usd(v), NAMES = {short: "Short term", long: "Long term"};
     const read = async (name, change) => { const p = await open(name, page(name, real(change)), {seed: S}), t = (await p.innerText("#plain")).replace(/\s+/g, " "); await p.context().close(); return t; };
@@ -402,19 +485,19 @@ const acts = {
     say("why it's ahead or behind, counted by hand", !out.length, out.join("; "));
   },
   async "how good it is, counted by hand"() {
-    const read = p => p.evaluate(() => { const h = [...document.querySelectorAll("#plain h3.how")].pop(), part = []; for (let e = h.nextElementSibling; e; e = e.nextElementSibling) part.push(e); const text = part.map(e => e.innerText).join("\n");
-      return {verdict: part[0].textContent, cells: [...document.querySelectorAll("#plain .how ~ .three:not(.fair) div")].map(d => d.innerText.replace(/\s+/g, " ").trim()), text, tables: part.filter(e => e.tagName === "TABLE").map(t => [...t.rows].slice(1).map(r => [...r.cells].map(c => c.innerText.replace(/\s+/g, " ").trim())))}; });
+    const read = async p => (await unfold(p), p.evaluate(() => { const h = [...document.querySelectorAll("#plain h3.how")].pop(), part = []; for (let e = h.nextElementSibling; e; e = e.nextElementSibling) part.push(e); const text = part.map(e => e.innerText).join("\n");
+      return {verdict: part[0].textContent, cells: part.filter(e => e.matches(".three:not(.fair)")).flatMap(e => [...e.children]).map(d => d.innerText.replace(/\s+/g, " ").trim()), text, tables: part.filter(e => e.tagName === "TABLE").map(t => [...t.rows].slice(1).map(r => [...r.cells].map(c => c.innerText.replace(/\s+/g, " ").trim())))}; }));
     const own = k => { const by = {}; for (const h of BASE.modes[k].holdings) { const x = by[h.sym] ||= [0, 0]; x[0] += h.made; x[1] += h.fund_made; } const v = Object.values(by); return `${v.filter(x => x[0] > x[1]).length} of ${v.length}`; };
     const sold = BASE.modes.short.sold, more = BASE.modes.long.sold, x = BASE.exams.how_good, c = BASE.report.guesses.checks, whole = v => Math.round(v * 100) + "%", one = v => (v * 100).toFixed(1) + "%";
     const p = await open("good", LIVE, {seed: S}), a = await read(p);
     say("how good it is, counted by hand", a.verdict === "Too early to tell" && JSON.stringify(a.cells) === JSON.stringify([`Short term, now ${own("short")}`, `Long term, now ${own("long")}`, `Already sold ${sold.won + more.won} of ${sold.n + more.n}`])
       && JSON.stringify(a.tables[0].map(r => r.slice(1))) === JSON.stringify(c.filter(q => q.days).map(q => [whole(q.right), whole(q.all), String(q.days)]))
-      && JSON.stringify(a.tables[1].map(r => r.slice(1))) === JSON.stringify([...["short", "long"].map(k => [one(x[k].made), one(x[k].fund), one(x[k].random)]), ...["short", "long"].map(k => [whole(x[k].right), "", whole(x[k].coin)])]) && a.text.includes("Past-data test, not a real result")
-      && [`Short term\n${one(x.fair.short)}`, `The fund\n${one(x.fair.fund)}`, "Short term's lead isn't proven", `ahead of the fund in ${x.fair.short_ahead} of ${x.fair.of} years`, `made ${one(x.fair.five)} and ${one(x.fair.twenty)}`, `${x.fair.five_ahead} and ${x.fair.twenty_ahead} of ${x.fair.of} years`].every(s => a.text.includes(s)), JSON.stringify(a));
+      && a.tables.length === 1 && a.text.includes("Past-data tests, not real results") && a.text.includes(`long term made ${one(x.long.without)} a year in the test`)
+      && [`Short term\n${one(x.fair.short)}`, `The fund\n${one(x.fair.fund)}`, "Why short term's lead in tests isn't proven", `ahead of the fund in ${x.fair.short_ahead} of ${x.fair.of} years`, `made ${one(x.fair.five)} and ${one(x.fair.twenty)}`, `${x.fair.five_ahead} and ${x.fair.twenty_ahead} of ${x.fair.of} years`].every(s => a.text.includes(s)), JSON.stringify(a));
     await p.context().close();
     const young = D => { D.report.days = 0; D.report.guesses = {top: 30, first: "2026-12-01", checks: [[21, "2027-01-02"], [63, "2027-03-03"], [252, "2027-12-02"]].map(([h, due]) => ({h, days: 0, right: null, all: null, due}))}; for (const m of Object.values(D.modes)) m.sold = {n: 0, won: 0}; };
     const q = await open("good-young", page("good-young", real(young)), {seed: S}), b = await read(q);
-    say("the first checks have a date", b.text.includes("since Dec 1. They get checked after 1 month, the first ones on Jan 2, 2027, and after 3 months, the first ones on Mar 3, 2027.") && !b.text.includes("after a year") && b.cells.length === 2 && b.tables.length === 1, JSON.stringify(b));
+    say("the first checks have a date", b.text.includes("since Dec 1. They get checked after 1 month, the first ones on Jan 2, 2027, and after 3 months, the first ones on Mar 3, 2027.") && !b.text.includes("after a year") && b.cells.length === 2 && !b.tables.length, JSON.stringify(b));
     await q.context().close();
     const old = D => { noon(true)(D); for (const m of Object.values(D.today.modes)) for (const h of m.stocks) delete h.fund_made; D.report.days = 400; D.report.chance = .97; };          /* a visit from before the fund was counted: no number is better than a wrong one */
     const r = await open("good-old", page("good-old", real(old)), {seed: S}), d = await read(r);
@@ -515,14 +598,18 @@ const acts = {
     say("news about an opening can't bring anything bad with it", await p.title() === "StockPrediction" && text.includes("<img src=x") && text.includes("<b>x</b>") && links.length > 1 && links.every(l => l === "https: _blank noopener noreferrer"), JSON.stringify(links));
     await p.context().close();
   },
-  async "the two lists open before an account is chosen"() {
-    const p = await open("not-chosen", page("not-chosen", real())), out = [];
-    for (const [go, title] of [["offers", "Special offers"], ["ipos", "On their way"]]) {
-      await p.click(`#plain [data-go=${go}]`); const h = await p.innerText("h1"); if (h !== title) out.push(`${go} shows "${h}"`);
-      if (await p.locator("#plain").count()) out.push(`${go}: the first page is still there`);
-      await p.click("main [data-go=tickets]"); if (!(await p.innerText("main")).includes("Which one do you want to follow?")) out.push(`no way back from ${go}`);
-    }
-    say("the two lists open before an account is chosen", !out.length, out.join("; ")); await p.context().close();
+  async "openings and special offers open before an account is chosen"() {
+    const p = await open("not-chosen", page("not-chosen", real())), out = [], saved = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem("carbon-copy") || "{}"); return [s.mode, s.pad].join(); });
+    await p.click("#plain [data-go=ipos]"); if (await p.innerText("h1") !== "On their way" || await p.locator("#plain").count()) out.push("the openings");
+    await p.click("main [data-go=tickets]"); if (!(await p.innerText("main")).includes("Which one do you want to follow?") || await saved() !== ",") out.push("no way back from the openings");
+    await p.click("#plain [data-go=offers]"); if (await p.innerText("h1") !== "Special offers" || !await third(p) || await p.locator("#plain .first").count() !== 1 || !await p.locator("nav.tabs").count()) out.push("the offers");
+    if (await saved() !== "short,offers" || await p.evaluate(() => document.activeElement.dataset.mode) !== "offers") out.push(`it saved ${await saved()}`);
+    await p.click("[data-act=steps]"); if (await p.evaluate(() => document.activeElement.textContent) !== "Special offers") out.push("the button to the steps");
+    await p.click("[data-mode=long]"); await p.reload(); await p.waitForSelector("body[data-ready]"); if (await saved() !== "long," || await third(p) || !(await p.innerText("#main h1")).includes("Tickets")) out.push(`then long: ${await saved()}`);
+    await p.click("[data-mode=offers]"); await p.reload(); await p.waitForSelector("body[data-ready]"); if (await saved() !== "long,offers" || !await third(p)) out.push(`then the offers: ${await saved()}`);
+    await tab("settings")(p); await p.click('[data-set="mode|short"]'); if (await saved() !== "short," || await third(p)) out.push(`in the settings: ${await saved()}`);
+    const q = await open("chosen-third", LIVE); await q.click("main [data-pick=offers]"); if (!await third(q) || !await q.locator("nav.tabs").count()) out.push("the button below the page"); await q.context().close();
+    say("openings and special offers open before an account is chosen", !out.length, out.join("; ")); await p.context().close();
   },
   async "a swap says the right thing in every state"() {
     const words = {wait: "Don't buy yet", buy: "Buy up to 99 shares of", leave: "It gives only about $101 for every $100 now", "leave-no-price": "A price is missing", tell: "Tell your broker now", turn: "only about $97.30 in", hold: "Wait for your", sell: "Sell your", off: "called its swap off", over: "The swap of", unread: "needs a look", everyone: "Owners of few shares don't go first in it", late: "too soon to buy now"}, out = [];
@@ -609,7 +696,8 @@ const acts = {
     const a = BASE.offers.own, out = [], money = v => "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}), panel = p => p.locator("section.panel:has(> h2:text-is('A practice account that does only this'))"), end = a.marks[a.marks.length - 1], gap = end[1] - end[2], over = a.did.filter(d => d.gain != null);
     let p = await open("own", page("own", real()), {seed: L}), text = await p.innerText("#plain");
     if (!text.includes(`A practice account that does only this has ${money(end[1])}. The same money in the fund: ${money(end[2])}.`)) out.push("first page");
-    await offers(p); text = await panel(p).innerText();
+    await offers(p); text = await panel(p).innerText(); if (await panel(p).locator("svg[role=img]").count() || await p.locator("#plain .first svg[role=img]").count() !== 1) out.push("one graph is enough"); for (const t of [`${over.length} offers are over`, "What it did"]) if (!text.includes(t)) out.push(`below the first page: no "${t}"`);
+    await tab("board")(p); text = await panel(p).innerText();
     for (const t of [money(end[1]), money(end[2]), `${money(Math.abs(gap))} ${gap > 0 ? "ahead of" : "behind"} the fund`, `${over.length} offers are over, and ${over.filter(d => d.gain > d.fund).length} of them did better`, "never puts more than half", ...a.did.filter(d => d.price).slice(-4).map(d => money(d.price))]) if (!text.includes(t)) out.push(`no "${t}"`);
     const graph = panel(p).locator("svg[role=img]"), read = async () => (await panel(p).locator(".read").innerText()).replace(/\s+/g, " "); await graph.focus(); await p.keyboard.press("ArrowLeft"); await p.keyboard.press("ArrowRight");
     const now = await read(); await p.keyboard.press("ArrowLeft"); const then = await read(), was = a.marks[a.marks.length - 2];
@@ -620,7 +708,7 @@ const acts = {
         "One cost $44.90, and at most $42.10 was allowed", "because one cost only $4.02", "The swap gave too little", "because one share costs more than half of its money", "because a price was missing", "12 shares of Example Tools", "1 share of Example Tools", "24.69 shares of", "about $508.90 is on the way", "new shares worth about $508.90 are on the way",
         "Buy Example Tools for up to $604, if one costs at most $42.10.", "if it gives at least $103 for every $100", "It leaves Example Tools out, because one share costs more than half of its money.", "only if one costs more than $44.00 the evening before", "only if the swap gives less than $100 for every $100 by then", "Sell the new shares from Example Tools.", "Sell Example Tools, because the offer was called off."]};
     for (const [name, words] of Object.entries(say2)) {
-      p = await open("own-" + name, page("own-" + name, states["own-" + name][0]), {seed: L}); const first = await p.innerText("#plain"); await all(p); text = (await panel(p).innerText()).replace(/\s+/g, " ");
+      p = await open("own-" + name, page("own-" + name, states["own-" + name][0]), {seed: L}); const first = await p.innerText("#plain"); await all(p); await tab("board")(p); await p.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; })); text = (await panel(p).innerText()).replace(/\s+/g, " ");
       for (const w of words) if (!text.includes(w)) out.push(`${name}: no "${w}"`);
       if (/undefined|null|NaN|\$0\.00/.test(text + first)) out.push(`${name}: a hole in the text`); if (name.startsWith("new") !== first.includes("A practice account that does only this starts")) out.push(`${name}: first page`); await p.context().close();
     }
@@ -701,7 +789,7 @@ for (const [name, {w, like = "iPhone 13", before, typed = PHRASE, wrong, stop}] 
   const b = await p.locator("[data-act=close]").boundingBox();
   if (b.y < 0 || b.x + b.width > full) wide.push("the Close button is off the screen");
   await p.tap("[data-act=close]"); await p.waitForSelector("#dlg:not([open])", {state: "attached"});
-  await p.tap("[data-go=tickets]"); await p.locator("[data-copy]").first().tap(); await p.tap(".ask .main"); await p.waitForSelector("[data-undo]"); await p.tap("[data-undo]"); await p.waitForSelector("[data-undo]", {state: "detached"});
+  await p.tap("[data-go=tickets]"); await p.tap("[data-mode=long]"); await p.locator("[data-copy]").first().tap(); await p.tap(".ask .main"); await p.waitForSelector("[data-undo]"); await p.tap("[data-undo]"); await p.waitForSelector("[data-undo]", {state: "detached"});
   say(`phone: ${name}`, !errors.length && !wide.length, [...errors, ...wide].join("; "));
   await c.close();
 };
