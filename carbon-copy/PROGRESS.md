@@ -274,7 +274,10 @@ After that, 751 pages of a whole practice year were opened in a browser, each at
 The owner found the top too confusing. It has three parts now, in the order the owner asked for, for the version that the switch above them shows:
 
 1. **What to buy:** one list with every stock that belongs in the account, in dollars that add up to the owner's own money. "New", "More" and "Less" mark what changed for somebody who has the last list. What to sell stands under it.
-2. **How the AI is doing:** its money and the same money in the S&P 500 fund, one graph with two lines, and one sentence.
+2. **How the AI is doing:** its money and the same money in the S&P 500 fund, one graph with two lines, and a few words under it: how far it's ahead or behind, also for every $100, which stocks cause most of that, and until
+   when the stock market is closed. As long as the graph covers less than 5% of the money, it says that it's zoomed in. The owner had asked on December 25, 2026 why the fund was still ahead and why by so much, on a day when nothing could
+   move. It was $134 of $20,000 for short term, or 67 cents for every $100, after two days. That's normal: in the past-data test, short term was at least that far
+   behind after two days in 23 of 100 cases, and in 33 of 100 since 2021.
 3. **What each stock is worth:** what the AI paid and what it's worth now. All lines together are the account's value.
 
 Everything that stood on top before is still there, further down. The test works out all of these numbers on its own from the engine's output (`tests/app_check.mjs`), and it notices 13 of 13 mistakes that were put in on purpose.

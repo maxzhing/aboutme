@@ -160,13 +160,27 @@ ${calls().length ? `<h3>Special offers</h3><ul class="lines">${calls().map(t => 
 <p>Buy each one only once. If you bought one from an older list and it isn't here anymore, sell it.${next.late || soon ? "" : ` ${news}`}</p>${list.some(x => x.w * mine < 1) ? `<p class="small quiet">Some of these are under $1, and most brokers want at least $1 for each buy.${k === "long" ? " Short term needs only 5 stocks." : ""}</p>` : ""}
 <details><summary>How do I buy them?</summary><ol class="count"><li>Open your broker's app and search for the letters, for example ${list.length ? esc(list[0].sym) : "SPY"}.</li><li>Choose to buy for dollars, and type the amount that stands here. If a whole share costs more, you get a part of one.</li><li>Do that once for each line.</li><li>Look here again when the next list comes.</li></ol>${start ? `<p>The app can also keep track of what you bought.</p><div class="row"><button class="btn" data-act="begin">Start a round</button></div>` : ""}</details>`;
   }
+  /* why an account is ahead or behind at a point: the fewest stocks that explain at least half of it, and none if the stocks it owns now don't */
+  function causes(k, p) {
+    const g = p.v - p.f, side = Math.sign(g), top = [];
+    let rest = Math.abs(g) / 2;
+    for (const x of owns(k).map(x => ({...x, d: x.made - x.fund})).filter(x => x.d * side > .005).sort((a, b) => side * (b.d - a.d)).slice(0, 3)) if (rest > 0) { top.push(x); rest -= x.d * side; }
+    return Math.abs(g) < .5 || rest > 0 ? [] : top;
+  }
+  /* why nothing moves: the stock market is closed at night, on weekends and on holidays */
+  function shutNow() {
+    const {day, time} = desk.eastern(), next = !desk.open(day) || desk.past(day) ? desk.next(day) : time < "09:30" ? day : null;
+    return next ? `The stock market is closed until ${next === day ? "9:30 AM in New York" : onDay(next).replace(/^on /, "")}, so nothing moves before then.` : "";
+  }
   /* the value of the chosen version, next to the same money in the fund */
   function doing(k, j) {
     const p = z(j.lines[k]), base = D.limits.start, start = usd(base, 0), n = new Set(j.lines[k].slice(1).map(q => q.day)).size, head = "<h2>How the AI is doing</h2>";
     if (!n) return `${head}<p>It starts with ${start} of practice money. The graph starts with the first buys.</p>`;
-    const g = p.v - p.f, total = (name, c, v) => `<div><dt>${KEY(c)}${name}</dt><dd class="${tone(Math.round((v - base) * 100))}">${cents(v - base)}<small>Total return ${signed(v / base - 1)}</small><small>${start} is now ${usd(v)}</small></dd></div>`;
+    const g = p.v - p.f, why = causes(k, p), more = [n < 252 && `It has run for ${plural(n, "trading day")}, and less than a year is mostly luck.`, shutNow()].filter(Boolean).join(" ");
+    const c = Math.round(Math.abs(g) / base * 1e4), size = c < 1 ? "less than a cent" : c < 100 ? plural(c, "cent") : usd(c / 100);              /* of every $100, because $134 of $20,000 sounds like more than it is */
+    const total = (name, c, v) => `<div><dt>${KEY(c)}${name}</dt><dd class="${tone(Math.round((v - base) * 100))}">${cents(v - base)}<small>Total return ${signed(v / base - 1)}</small><small>${start} is now ${usd(v)}</small></dd></div>`;
     return `${head}<dl class="totals">${total("The AI", k === "long" ? "ai" : "alt", p.v)}${total("The S&amp;P 500 fund", "fund", p.f)}</dl><div class="chart" data-chart="mine"></div>
-<p>It's ${Math.abs(g) < .5 ? "level with" : `<b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b>`} the S&amp;P 500 fund since ${nice(j.lines[k][1].day, 1)}.${n < 252 ? ` That's ${plural(n, "trading day")}, and less than a year is mostly luck.` : ""}</p>`;
+<p>It's ${Math.abs(g) < .5 ? "level with" : `<b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b>`} the S&amp;P 500 fund since ${nice(j.lines[k][1].day, 1)}${why.length ? `, mostly because of ${and(why.map(x => esc(brief(x.name))))}` : ""}.${Math.abs(g) < .5 ? "" : ` For every $100 that's ${size}.`}</p>${more ? `<p>${more}</p>` : ""}`;
   }
   /* every stock that the AI bought: the money it put in, and what that is worth now. All lines together are the value in the graph. A cent or two can be left over from rounding, and that's no money in the fund */
   function valued(k, j) {
@@ -211,13 +225,7 @@ ${more ? `<section class="panel"><div class="ways">${more}</div></section>` : ""
     if (!on.length) return "";
     const now = Object.fromEntries(on.map(k => [k, z(j.lines[k])])), fund = now[j.fund], n = j.days.length, newest = on.map(k => now[k]).sort((a, c) => c.x - a.x)[0];
     const total = (name, c, v) => `<div><dt>${KEY(c)}${name}</dt><dd class="${tone(Math.round((v - base) * 100))}">${cents(v - base)}<small>Total return ${signed(v / base - 1)}</small><small>${money} is now ${usd(v)}</small></dd></div>`;
-    /* why it's ahead or behind: the fewest stocks that explain at least half of it, and nothing if the stocks it owns now don't */
-    const cause = k => {
-      const g = now[k].v - now[k].f, side = Math.sign(g), top = [];
-      let rest = Math.abs(g) / 2;
-      for (const x of owns(k).map(x => ({sym: x.sym, d: x.made - x.fund})).filter(x => x.d * side > .005).sort((a, b) => side * (b.d - a.d)).slice(0, 3)) if (rest > 0) { top.push(x); rest -= x.d * side; }
-      return Math.abs(g) < .5 || rest > 0 ? "" : `, mostly because of ${and(top.map(x => `${esc(x.sym)} <span class="num">(${cents(x.d)})</span>`))}`;
-    };
+    const cause = k => { const top = causes(k, now[k]); return top.length ? `, mostly because of ${and(top.map(x => `${esc(x.sym)} <span class="num">(${cents(x.d)})</span>`))}` : ""; };
     const race = k => { const g = now[k].v - now[k].f; return Math.abs(g) < .5 ? `${NAME[k]} is level with the S&amp;P 500 fund` : `${NAME[k]} is <b>${usd(Math.abs(g))} ${g > 0 ? "ahead of" : "behind"}</b> the S&amp;P 500 fund${cause(k)}`; };
     const fell = k => drop(j.lines[k].map(p => p.v)), own = Object.fromEntries(on.map(k => [k, owns(k)])), won = k => j.lines[k].filter((p, i, a) => p.end && a[i + 1]?.day !== p.day).reduce((x, p) => x + (p.v > p.f), 0);
     const row = (name, f) => `<tr><th scope="row">${name}</th>${on.map(k => `<td>${f(k)}</td>`).join("")}</tr>`, stock = x => x ? `${esc(x.sym)} ${dir(x.made / x.put)}` : "None";
@@ -417,7 +425,7 @@ ${x.odd.length ? `<section class="panel"><h2>Not read</h2><p class="small quiet"
     const svg = el.querySelector("svg"), read = el.querySelector(".read"), cross = el.querySelector(".cross"), stops = [...new Set(set.flatMap(s => s.pts.map(p => p.x)))].sort((a, b) => a - b), n = stops.length, by = (s, q) => { let r = null; for (const p of s.pts) if (p.x <= q + 1e-9) r = p; return r; };
     let i = n - 1;
     const show = (k, on = true) => { i = Math.max(0, Math.min(n - 1, k)); const got = set.map(s => [s, by(s, stops[i])]).filter(g => g[1]), when = got.map(g => g[1]).sort((a, b) => b.x - a.x)[0];
-      read.innerHTML = on ? `<span>${when.name}</span>${got.map(([s, p]) => `<span>${esc(s.name)} <b style="color:var(--text)">${usd(p.y)}</b></span>`).join("")}` : `<span>Slide along the graph to read any moment.</span>`;
+      read.innerHTML = on ? `<span>${when.name}</span>${got.map(([s, p]) => `<span>${esc(s.name)} <b style="color:var(--text)">${usd(p.y)}</b></span>`).join("")}` : `<span>Slide along the graph to read any moment.${hi - lo < base * .05 ? " It's zoomed in, so small gaps look big." : ""}</span>`;
       cross.toggleAttribute("hidden", !on); cross.firstChild.setAttribute("x1", x(stops[i])); cross.firstChild.setAttribute("x2", x(stops[i])); };
     show(n - 1, false);
     svg.addEventListener("pointermove", e => { const q = svg.getBoundingClientRect(), at = (e.clientX - q.left) * W / q.width; show(stops.reduce((a, p, k) => Math.abs(x(p) - at) < Math.abs(x(stops[a]) - at) ? k : a, 0)); });
