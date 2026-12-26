@@ -24,7 +24,7 @@ nothing from you. One thing only you can find out: what your broker takes for a 
 The first screen answers it now, in two parts that never mix:
 
 - **Real:** how many of the stocks it owns or sold did better than the fund, and how many of its 30 best ideas of each morning did, 1 month, 3 months and a year later, next to all stocks it scored. The first morning was December 23, 2026, so the first answers come on January 26 and March 26, 2027. Until 252 days are checked, it says "Too early to tell".
-- **Past-data test** (more than 39,797 recipes were tried, and the best of many tries is partly luck):
+- **Past-data test** (more than 39,799 recipes were tried, and the best of many tries is partly luck):
 
 | | The AI | The fund | Random stocks |
 |---|---|---|---|
@@ -332,6 +332,21 @@ Every month, own the kind of fund that grew the most in the last 12 months: big,
 | The last 10 years | 16.1% | 14.3% | 15.2% |
 
 **It failed, so it isn't built in.** Over 99 years the best two were far ahead, and luck alone hardly explains that. But the papers about it came out in 1999 and 2002, and since then almost nothing of the lead is left. Many ideas in this file went the same way: a lead that everybody can read about goes away. The special offers held up longer, because they're too small for big investors. But they got weaker too, and a broker's fee can eat the lead.
+
+### Would the analysts' brake help the Rider and short term too? (round 38, December 26, 2026)
+
+Their own brakes are at 40% and 50% behind the fund, and then the money stays in the fund until the owner takes the brake off. The test gave both the analysts' numbers: 20% behind, 6 months in the fund, then back (`engine/lab_stop.py`, plan committed first, 2 tries).
+
+| Without the brake, with it | The Rider | Short term | The fund |
+|---|---|---|---|
+| Groups of US stocks, 1927 to 2026, a year | 15.6%, 15.6% | 15.9%, 16.0% | 10.3% |
+| Furthest behind the fund | 28%, 28% | 32%, 32% | |
+| Real companies, US since 1996 and Hong Kong since 2004, a year | 9.4%, 9.1% | 11.6%, 12.0% | 8.2% |
+| Furthest behind the fund | 66%, 62% | 58%, 58% | |
+
+**It failed for both, so nothing changed.** On the groups it went off only 3 and 5 times in 99 years. On real companies it helped in some years and cost in others, and the worst stretch against the fund stayed almost as bad.
+
+The two rules look far ahead in this table, but that's no promise. Nobody can buy whole groups of stocks with a few orders, and the lead on them is unclear since 2010: a little behind the fund until 2019, ahead since then, and luck can't be ruled out. In the prices of real companies most of the ones that failed are missing.
 
 ### Would only the calmer half of that list do better?
 

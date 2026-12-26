@@ -24,7 +24,22 @@ IT PASSES FOR A RULE IF ALL OF THIS HOLDS, always with the brake against no brak
 2 tries, one for each rule. How often the brake went off, and how the rule did in the 6 months after that, is written down too.
 
 WHAT HAPPENS THEN. If it passes for a rule, the owner hears in plain words what the brake would change, and decides, because the brakes are the owner's rules. If it fails, both brakes stay as they are, and this isn't tried again
-on these numbers."""
+on these numbers.
+
+THE RESULT (December 26, 2026, past-data test, 2 tries). It FAILED for both rules. Without the brake, with it, and the fund:
+                                             the Rider                    short term
+  A. groups of stocks, 99 years, a year      15.6%, 15.6%, 10.3%          15.9%, 16.0%, 10.3%
+     furthest behind the fund                28%, 28%                     32%, 32%
+     how often it went off                   3 times                      5 times
+  B. real companies, all six sets, a year     9.4%,  9.1%,  8.2%          11.6%, 12.0%,  8.2%
+     furthest behind the fund                66%, 62%                     58%, 58%
+     how often it went off, 4 start days     69 times                     60 times
+     ahead of the fund in the next 6 months  29 of 69                     21 of 57
+In A it hardly ever went off (1937, 1984 and 2008, for short term also 2018 and 2025), and in the 6 months after that the rule did about as well as the fund. So it changed nothing. In B it helped in some years and cost in others: the
+Rider made 0.8% a year less with it from 2013 to 2020 and 3.8% more since 2021. The middle of the differences, start day by start day, was +0.4% and +1.1% a year, so condition 3 held. But the worst stretch against the fund stayed almost
+as bad, and that's what a brake is for (conditions 1 and 4). The Rider keeps its brake at 40% and short term keeps its one at 50%.
+Don't read a promise in these numbers. A has whole groups of stocks, which nobody can buy with a few orders. There both rules were a little behind the fund from 2010 to 2019 (13.3% and 12.9% a year, the fund 13.6%) and ahead of it since
+2020 (19.3% and 22.2%, the fund 15.0%), and neither lead is clear enough to rule out luck (t 0.7 and 1.0). In B most of the companies that failed are missing, so every rule looks better there than it was."""
 import json
 
 import numpy as np

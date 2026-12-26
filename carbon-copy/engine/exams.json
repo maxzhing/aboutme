@@ -1,6 +1,6 @@
 {
  "note": "Past-data tests. The best of many tries is usually luck, so the number of tries is shown next to them.",
- "tried_before": 39797,
+ "tried_before": 39799,
  "rows": [
   {
    "group": "Can it fool itself?",
@@ -239,6 +239,13 @@
    "result": "With the brakes the real 8 stocks made 1.7% a year more, and 40 small ones 0.5%. The deepest fall was 73% with them and 79% without them",
    "verdict": "good",
    "say": "So they stay. When the analysts were 20% behind the fund, they sold everything, and a year later that had been right in 89 of 151 cases, many of them on the same days"
+  },
+  {
+   "group": "The same brake for the other two? December 2026",
+   "name": "When the Rider or short term is 20% behind the fund: sell everything and wait in the fund for 6 months",
+   "result": "US stocks since 1996 and Hong Kong since 2004: the Rider made 9.1% a year with it and 9.4% without it, short term 12.0% and 11.6%. The fund made 8.2%",
+   "verdict": "bad",
+   "say": "The worst stretch against the fund stayed almost as bad, and that's what a brake is for. So nothing changed. Most companies that failed are missing here, so all of these numbers look better than they were"
   },
   {
    "group": "Is there an easier way? December 2026",
